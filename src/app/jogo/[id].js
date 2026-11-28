@@ -1,9 +1,8 @@
 import { useCallback, useState } from 'react';
-import { ActivityIndicator, Pressable, ScrollView, Text, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { ActivityIndicator, ScrollView, Text, View } from 'react-native';
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { Aviso, Botao, Cartao, Rotulo, Texto, Titulo } from '../../components/ui';
-import { IconeVoltar } from '../../components/icons';
+import { TopoJogo } from '../../components/TopoJogo';
 import { Capa, Chip, CreditoIGDB, Opcoes } from '../../components/jogos';
 import { Estrelas } from '../../components/Estrelas';
 import { useAuth } from '../../lib/auth';
@@ -12,7 +11,7 @@ import { useJogo } from '../../lib/useJogo';
 import { STATUS, alternarFavorito, estatisticasJogo, favoritosDe, meuRegistro, salvarRegistro } from '../../lib/registros';
 import { reviewsDoJogo } from '../../lib/social';
 import { CartaoReview } from '../../components/social';
-import { ALVO_TOQUE, palette, useTheme } from '../../theme';
+import { useTheme } from '../../theme';
 
 function Estatistica({ valor, rotulo, cor, estrelas }) {
   const { cores, fonts } = useTheme();
@@ -84,18 +83,7 @@ export default function PaginaJogo() {
   return (
     <View style={{ flex: 1, backgroundColor: cores.fundo }}>
       <ScrollView contentContainerStyle={{ paddingBottom: 40 }}>
-        <View style={{ height: 190, backgroundColor: '#3a0a18', borderBottomWidth: 3, borderColor: cores.borda }}>
-          <SafeAreaView edges={['top']}>
-            <Pressable
-              role="button"
-              aria-label="Voltar"
-              onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))}
-              style={{ margin: 12, width: ALVO_TOQUE, height: ALVO_TOQUE, borderRadius: 22, borderWidth: 3, borderColor: palette.tinta, backgroundColor: palette.creme, alignItems: 'center', justifyContent: 'center' }}
-            >
-              <IconeVoltar cor={palette.tinta} tamanho={20} />
-            </Pressable>
-          </SafeAreaView>
-        </View>
+        <TopoJogo jogo={jogo} onVoltar={() => (router.canGoBack() ? router.back() : router.replace('/'))} />
 
         <View style={{ paddingHorizontal: 20, gap: 16 }}>
           <View style={{ flexDirection: 'row', gap: 16, marginTop: -64 }}>

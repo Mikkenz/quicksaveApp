@@ -127,6 +127,29 @@ function formatar(x: any, detalhado: boolean) {
   };
 }
 
+/** A maior arte oficial; sem arte, a primeira captura de tela. */
+function arteDoTopo(x: any): string {
+  const valida = (i: any) => typeof i?.image_id === 'string' && /^[a-z0-9]{1,40}$/.test(i.image_id);
+  const artes = (x.artworks ?? []).filter(valida);
+  if (artes.length) {
+    const area = (a: any) => (a.width ?? 0) * (a.height ?? 0);
+    return [...artes].sort((a, b) => area(b) - area(a))[0].image_id;
+  }
+  return (x.screenshots ?? []).find(valida)?.image_id ?? '';
+}
+
+/** O vídeo chamado "Trailer" (o oficial, de preferência); senão, o primeiro da lista. */
+function trailerDoJogo(x: any): string {
+  const videos = (x.videos ?? []).filter((v: any) => typeof v?.video_id === 'string' && /^[A-Za-z0-9_-]{6,20}$/.test(v.video_id));
+  const nome = (v: any) => String(v.name ?? '').toLowerCase();
+  const escolhido =
+    videos.find((v: any) => nome(v) === 'trailer') ??
+    videos.find((v: any) => nome(v).includes('launch trailer')) ??
+    videos.find((v: any) => nome(v).includes('trailer')) ??
+    videos[0];
+  return escolhido?.video_id ?? '';
+}
+
 /**
  * Busca jogos com a classificação indicativa. Se o IGDB recusar os campos de classificação
  * (mudança na API deles), busca de novo sem eles para o app não parar.
@@ -175,7 +198,9 @@ async function jogo(idBruto: unknown, userId: string) {
   const { data: salvo } = await admin.from('games').select('*').eq('igdb_id', id).maybeSingle();
   // Fichas guardadas antes da 0.2.0 não têm os ids das plataformas: essas buscam de novo
   const semIds = salvo?.platforms?.length && !salvo?.platform_ids?.length;
-  if (salvo?.detailed && !semIds && Date.now() - new Date(salvo.fetched_at).getTime() < CACHE_JOGO_MS) {
+  // E as de antes da etapa 5 não têm a arte do topo nem o trailer
+  const semTopo = salvo?.header_image_id === null || salvo?.trailer_youtube_id === null;
+  if (salvo?.detailed && !semIds && !semTopo && Date.now() - new Date(salvo.fetched_at).getTime() < CACHE_JOGO_MS) {
     return { jogo: salvo };
   }
 
@@ -184,9 +209,13 @@ async function jogo(idBruto: unknown, userId: string) {
     return salvo ? { jogo: salvo } : { erro: 'limite', mensagem: 'Muitos pedidos em pouco tempo. Espere um minuto.' };
   }
 
-  const [x] = await consultarJogos(', summary, similar_games', `where id = ${id}; limit 1;`);
+  const [x] = await consultarJogos(
+    ', summary, similar_games, artworks.image_id, artworks.width, artworks.height, screenshots.image_id, videos.video_id, videos.name',
+    `where id = ${id}; limit 1;`,
+  );
   if (!x) return salvo ? { jogo: salvo } : { erro: 'nao_encontrado' };
-  const linha = formatar(x, true);
+  // Arte do topo e trailer só vêm aqui, na ficha da página do jogo ('' = o IGDB não tem)
+  const linha = { ...formatar(x, true), header_image_id: arteDoTopo(x), trailer_youtube_id: trailerDoJogo(x) };
   const { data } = await admin.from('games').upsert(linha, { onConflict: 'igdb_id' }).select('*').single();
   return { jogo: data ?? linha };
 }
