@@ -102,7 +102,7 @@ export default function Comunidades() {
           <View style={{ gap: 2 }}>
             <Rotulo>Suas comunidades</Rotulo>
             {carregou && minhas.length === 0 ? (
-              <Texto suave style={{ fontSize: 15 }}>Você ainda não participa de nenhuma. Veja as que estão em alta ou busque um tema.</Texto>
+              <Texto suave style={{ fontSize: 15 }}>Você ainda não participa de nenhuma.</Texto>
             ) : null}
             {minhas.map((c) => (
               <LinhaComunidade key={c.id} c={c} detalhe={c.my_role === 'owner' ? 'você criou' : c.my_role === 'mod' ? 'você modera' : null} />
@@ -111,7 +111,7 @@ export default function Comunidades() {
 
           <View style={{ gap: 2 }}>
             <Rotulo>Em alta</Rotulo>
-            {carregou && alta.length === 0 ? <Texto suave style={{ fontSize: 15 }}>Ainda não há comunidades. Crie a primeira!</Texto> : null}
+            {carregou && alta.length === 0 ? <Texto suave style={{ fontSize: 15 }}>Ainda não há comunidades.</Texto> : null}
             {alta.map((c) => (
               <LinhaComunidade
                 key={c.id}

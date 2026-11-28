@@ -7,14 +7,25 @@ export const STATUS = [
   { valor: 'dropped', rotulo: 'Larguei', longo: 'Larguei' },
 ];
 
-export const PLATAFORMAS = ['PS5', 'PS4', 'Xbox Series', 'Xbox One', 'Switch 2', 'Switch', 'PC', 'Steam Deck', 'Celular', 'Outra'];
-
 export const VISIBILIDADE = [
   { valor: 'friends', rotulo: 'Amigos' },
   { valor: 'public', rotulo: 'Todos' },
 ];
 
 export const rotuloStatus = (v) => STATUS.find((s) => s.valor === v)?.longo || v;
+
+/**
+ * Nota de 1 a 10 em estrelas, por extenso: "3,5 de 5 estrelas" (ou "3,5 estrelas", com curto).
+ * Médias com casas decimais ficam com uma casa: 7,8 vira "3,9".
+ */
+export function textoEstrelas(valor, curto = false) {
+  if (valor === null || valor === undefined) return '';
+  const n = Math.round(Number(valor) * 5) / 10;
+  const numero = String(n).replace('.', ',');
+  if (!curto) return `${numero} de 5 estrelas`;
+  if (n === 0.5) return 'meia estrela';
+  return `${numero} ${n === 1 ? 'estrela' : 'estrelas'}`;
+}
 
 const MESES = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'];
 export function dataCurta(iso, comAno = false) {
@@ -90,5 +101,14 @@ export async function favoritosDe(userId) {
     .select('position, game_id, games(igdb_id, name, cover_image_id)')
     .eq('user_id', userId)
     .order('position');
-  return data || [];
+  if (!data?.length) return [];
+  // Capa que a pessoa escolheu no registro de cada favorito (se ela escolheu)
+  const { data: capas } = await supabase
+    .from('logs')
+    .select('game_id, custom_cover')
+    .eq('user_id', userId)
+    .in('game_id', data.map((f) => f.game_id))
+    .not('custom_cover', 'is', null);
+  const porJogo = new Map((capas || []).map((c) => [c.game_id, c.custom_cover]));
+  return data.map((f) => ({ ...f, custom_cover: porJogo.get(f.game_id) || null }));
 }

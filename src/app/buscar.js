@@ -20,9 +20,8 @@ export default function Buscar() {
       {carregando ? <ActivityIndicator color={cores.link} style={{ marginTop: 12 }} accessibilityLabel="Buscando" /> : null}
       <Aviso>{erro}</Aviso>
       {!carregando && !erro && q.length >= 2 && itens.length === 0 ? (
-        <Texto suave>Nenhum jogo encontrado para “{q}”. Tente o nome em inglês.</Texto>
+        <Texto suave>Nenhum jogo encontrado para “{q}”.</Texto>
       ) : null}
-      {q.length < 2 ? <Texto suave>Digite o nome de um jogo. Para encontrar pessoas, use a aba Amigos.</Texto> : null}
       <View>
         {itens.map((j) => (
           <LinhaJogo key={j.igdb_id} jogo={j} />

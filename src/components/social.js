@@ -2,7 +2,8 @@ import { useState } from 'react';
 import { Image, Pressable, Text, View } from 'react-native';
 import { router } from 'expo-router';
 import { Cartao } from './ui';
-import { Capa, Chip, Nota } from './jogos';
+import { Capa, Chip } from './jogos';
+import { Estrelas } from './Estrelas';
 import { IconeComentario, IconeCoracao, IconeMarcador, IconeTrofeu } from './icons';
 import {
   REACOES,
@@ -248,9 +249,10 @@ export function CartaoAtividade({ item, aoMudar, comComentarios = true, reviewCo
     <Cartao style={{ gap: 10, padding: 14 }}>
       <View style={{ flexDirection: 'row', gap: 12 }}>
         <Pressable role="link" aria-label={`Abrir ${item.game_name}`} onPress={() => router.push(`/jogo/${item.game_id}`)}>
-          <Capa imageId={item.cover_image_id} nome={item.game_name} largura={52} tamanho="t_cover_small" />
+          <Capa imageId={item.cover_image_id} pessoal={item.custom_cover} nome={item.game_name} largura={52} tamanho="t_cover_small" />
         </Pressable>
         <View style={{ flex: 1, gap: 4 }}>
+          <Estrelas valor={item.rating} tamanho={reviewCompleta ? 20 : 13} />
           <Text style={{ fontFamily: fonts.corpo, fontSize: 16, lineHeight: 22, color: cores.texto }}>
             <Text role="link" onPress={() => router.push(`/u/${item.username}`)} style={{ fontFamily: fonts.display, color: cores.link }}>
               @{item.username}
@@ -262,7 +264,6 @@ export function CartaoAtividade({ item, aoMudar, comComentarios = true, reviewCo
           </Text>
           <Text style={{ fontFamily: fonts.mono, fontSize: 12, color: cores.textoSuave }}>{meta}</Text>
         </View>
-        <Nota valor={item.rating} tamanho={38} />
       </View>
       <TextoReview texto={item.review} spoiler={item.has_spoilers} aberto={item.user_id === meuId} linhas={reviewCompleta ? undefined : 5} />
       <BarraReacoes item={item} aoMudar={aoMudar} comComentarios={comComentarios} />
@@ -308,10 +309,10 @@ export function CartaoReview({ r, jogo, aoMudar }) {
               @{r.username}
             </Text>
           </Pressable>
+          <Estrelas valor={r.rating} tamanho={13} />
         </View>
         {r.is_friend ? <Chip texto="Amigo" /> : null}
         {r.platform ? <Chip texto={r.platform} /> : null}
-        <Nota valor={r.rating} tamanho={36} />
       </View>
       <TextoReview texto={r.review} spoiler={r.has_spoilers} aberto={r.user_id === meuId} linhas={r.game_name ? 6 : undefined} />
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>

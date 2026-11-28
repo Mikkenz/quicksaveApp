@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import { Campo } from './ui';
 import { supabase } from '../lib/supabase';
-import { IDADE_RESPONSAVEL, MAIORIDADE, erroUsuario, idade, lerData, mascaraData, normalizarUsuario } from '../lib/validacao';
+import { IDADE_RESPONSAVEL, erroUsuario, idade, lerData, mascaraData, normalizarUsuario } from '../lib/validacao';
 import { ALVO_TOQUE, useTheme } from '../theme';
 
 /** Verifica no banco, com atraso de 400 ms, se o @ está livre. */
@@ -72,11 +72,6 @@ export function CamposIdade({ nascimento, setNascimento, responsavel, setRespons
         keyboardType="number-pad"
         maxLength={10}
         erro={erroData}
-        dica={
-          anos !== null && anos < MAIORIDADE
-            ? 'Menores de 18 anos começam com o perfil visível só para amigos.'
-            : 'Não aparece no seu perfil.'
-        }
       />
       {precisaResponsavel ? (
         <Campo

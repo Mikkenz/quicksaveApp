@@ -1,17 +1,89 @@
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, Modal, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { router, useLocalSearchParams } from 'expo-router';
 import { Aviso, Botao, Campo, LinkTexto, Rotulo, Texto, Titulo } from '../../components/ui';
 import { Caixa } from '../../components/CamposPerfil';
 import { Capa, Opcoes } from '../../components/jogos';
 import { SeletorDataTermino, deData, paraData } from '../../components/DataAproximada';
+import { SeletorEstrelas } from '../../components/Estrelas';
+import { SeletorPlataformas } from '../../components/SeletorPlataformas';
 import { useAuth } from '../../lib/auth';
+import { capasDoJogo } from '../../lib/igdb';
+import { listarPlataformas, rotuloPlataforma } from '../../lib/plataformas';
 import { useJogo } from '../../lib/useJogo';
-import { PLATAFORMAS, STATUS, VISIBILIDADE, apagarRegistro, dataComPrecisao, dataCurta, meuRegistro, salvarRegistro } from '../../lib/registros';
-import { ALVO_TOQUE, useTheme } from '../../theme';
+import { STATUS, VISIBILIDADE, apagarRegistro, dataComPrecisao, dataCurta, meuRegistro, salvarRegistro } from '../../lib/registros';
+import { ALVO_TOQUE, sombra, useTheme } from '../../theme';
 
-const NOTAS = Array.from({ length: 10 }, (_, i) => ({ valor: i + 1, rotulo: String(i + 1), mono: true, descricao: `Nota ${i + 1}` }));
+/**
+ * Escolha da capa pessoal: a oficial e até 4 artes do IGDB.
+ * Abre ao tocar na capa do topo, sem nenhum aviso na tela (é uma surpresa para quem descobre).
+ */
+function EscolherCapa({ visivel, gameId, oficial, nome, valor, onEscolher, onFechar }) {
+  const { cores, borda } = useTheme();
+  const [capas, setCapas] = useState(null);
+  const [erro, setErro] = useState(null);
+
+  useEffect(() => {
+    if (!visivel || capas) return;
+    capasDoJogo(gameId).then((r) => {
+      setCapas(r.capas);
+      setErro(r.erro || null);
+    });
+  }, [visivel, gameId, capas]);
+
+  const opcoes = [{ id: null, rotulo: 'Capa oficial' }, ...(capas || []).map((c, i) => ({ id: c, rotulo: `Arte ${i + 1}` }))];
+
+  return (
+    <Modal visible={visivel} transparent animationType="fade" onRequestClose={onFechar}>
+      <View style={{ flex: 1, backgroundColor: cores.fundoMenu, justifyContent: 'center', padding: 20 }}>
+        <View
+          role="dialog"
+          aria-label="Capa no seu perfil"
+          style={[
+            { backgroundColor: cores.fundo, borderWidth: borda.largura, borderColor: cores.borda, borderRadius: borda.raioCartao, padding: 18, gap: 14 },
+            sombra(cores, 4),
+          ]}
+        >
+          <View style={{ gap: 4 }}>
+            <Titulo nivel={2}>Capa no seu perfil</Titulo>
+          </View>
+          {capas === null ? <ActivityIndicator color={cores.link} /> : null}
+          <Aviso>{erro}</Aviso>
+          {capas !== null && capas.length === 0 && !erro ? (
+            <Texto suave style={{ fontSize: 15 }}>Este jogo ainda não tem outras artes no IGDB.</Texto>
+          ) : null}
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
+            {(capas === null ? [] : opcoes).map((o) => {
+              const marcada = (valor || null) === o.id;
+              return (
+                <Pressable
+                  key={o.id || 'oficial'}
+                  role="radio"
+                  aria-checked={marcada}
+                  aria-label={o.rotulo}
+                  onPress={() => onEscolher(o.id)}
+                  style={[{ width: '30%', flexGrow: 1, maxWidth: 110, borderRadius: 10 }, marcada ? sombra(cores, 3) : null]}
+                >
+                  <Capa
+                    imageId={oficial}
+                    pessoal={o.id}
+                    nome={nome}
+                    largura={90}
+                    style={{ width: '100%', height: undefined, aspectRatio: 3 / 4, borderColor: marcada ? cores.primario : cores.borda }}
+                  />
+                </Pressable>
+              );
+            })}
+          </View>
+          <View style={{ alignItems: 'flex-end' }}>
+            <LinkTexto titulo="Fechar" onPress={onFechar} />
+          </View>
+        </View>
+      </View>
+    </Modal>
+  );
+}
 
 export default function Registrar() {
   const { id, jaJoguei } = useLocalSearchParams();
@@ -24,7 +96,13 @@ export default function Registrar() {
   const [carregado, setCarregado] = useState(false);
   const [existe, setExiste] = useState(false);
   const [status, setStatus] = useState('playing');
-  const [plataforma, setPlataforma] = useState(null);
+  // Plataforma: id do IGDB; o texto antigo fica para registros de antes (ex.: "Steam Deck")
+  const [plataformaId, setPlataformaId] = useState(null);
+  const [plataformaTexto, setPlataformaTexto] = useState(null);
+  const [plataformaMexida, setPlataformaMexida] = useState(false);
+  const [capa, setCapa] = useState(null);
+  const [capaMexida, setCapaMexida] = useState(false);
+  const [escolherCapa, setEscolherCapa] = useState(false);
   const [nota, setNota] = useState(null);
   const [horas, setHoras] = useState('');
   const [review, setReview] = useState('');
@@ -45,7 +123,9 @@ export default function Registrar() {
       if (r) {
         setExiste(true);
         setStatus(r.status);
-        setPlataforma(r.platform);
+        setPlataformaId(r.platform_id ?? null);
+        setPlataformaTexto(r.platform);
+        setCapa(r.custom_cover ?? null);
         setNota(r.rating);
         setHoras(r.hours_played != null ? String(r.hours_played) : '');
         setReview(r.review || '');
@@ -71,7 +151,6 @@ export default function Registrar() {
     setErro(null);
     const campos = {
       status,
-      platform: plataforma,
       rating: nota,
       review: review.trim() || null,
       has_spoilers: spoiler,
@@ -92,6 +171,13 @@ export default function Registrar() {
       campos.finished_at = data;
       campos.finished_precision = precisao;
     }
+    // Só mexe na plataforma se a pessoa mexeu: registros antigos guardam o texto que tinham
+    if (plataformaMexida) {
+      const p = plataformaId ? (await listarPlataformas()).find((x) => x.igdb_id === plataformaId) : null;
+      campos.platform_id = plataformaId;
+      campos.platform = p ? rotuloPlataforma(p).slice(0, 30) : plataformaId ? plataformaTexto : null;
+    }
+    if (capaMexida) campos.custom_cover = capa;
     setSalvando(true);
     const r = await salvarRegistro(userId, gameId, campos);
     setSalvando(false);
@@ -114,32 +200,45 @@ export default function Registrar() {
   const pedeHoras = status === 'finished' || status === 'dropped';
 
   const escolhida = paraData(termino);
+  // Só mostra datas que já existem ou que a pessoa escolheu
   const textoData =
     status === 'finished' && dataMexida && escolhida.data
       ? `Terminei em ${dataComPrecisao(escolhida.data, escolhida.precisao)}`
       : status === 'finished' && datas.finished_at && !dataMexida
-      ? `Terminei em ${dataComPrecisao(datas.finished_at, datas.precisao)}`
-      : status === 'playing' && datas.started_at
-        ? `Comecei em ${dataCurta(datas.started_at, true)}`
-        : status === 'finished'
-          ? 'A data de hoje fica como término.'
-          : status === 'playing'
-            ? 'A data de hoje fica como início.'
-            : null;
+        ? `Terminei em ${dataComPrecisao(datas.finished_at, datas.precisao)}`
+        : status === 'playing' && datas.started_at
+          ? `Comecei em ${dataCurta(datas.started_at, true)}`
+          : null;
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: cores.fundo }} edges={['top', 'bottom']}>
       <ScrollView contentContainerStyle={{ padding: 20, gap: 18 }} keyboardShouldPersistTaps="handled">
-        <View style={{ flexDirection: 'row', gap: 12, alignItems: 'center' }}>
-          <Capa imageId={jogo?.cover_image_id} nome={jogo?.name} largura={48} tamanho="t_cover_small" />
+        <View style={{ flexDirection: 'row', gap: 14, alignItems: 'center' }}>
+          <Pressable role="button" aria-label="Trocar a capa no seu perfil" onPress={() => jogo && setEscolherCapa(true)}>
+            <Capa imageId={jogo?.cover_image_id} pessoal={capa} nome={jogo?.name} largura={104} />
+          </Pressable>
           <View style={{ flex: 1 }}>
             <Rotulo>{existe ? 'Editar registro' : 'Registrar'}</Rotulo>
             <Titulo nivel={2} style={{ fontSize: 22 }}>{jogo?.name || ' '}</Titulo>
           </View>
-          <Pressable role="button" aria-label="Fechar" onPress={fechar} style={{ width: ALVO_TOQUE, height: ALVO_TOQUE, alignItems: 'center', justifyContent: 'center' }}>
+          <Pressable role="button" aria-label="Fechar" onPress={fechar} style={{ alignSelf: 'flex-start', width: ALVO_TOQUE, height: ALVO_TOQUE, alignItems: 'center', justifyContent: 'center' }}>
             <Text style={{ fontSize: 26, color: cores.texto, fontFamily: fonts.display }}>×</Text>
           </Pressable>
         </View>
+
+        <EscolherCapa
+          visivel={escolherCapa}
+          gameId={gameId}
+          oficial={jogo?.cover_image_id}
+          nome={jogo?.name}
+          valor={capa}
+          onFechar={() => setEscolherCapa(false)}
+          onEscolher={(id) => {
+            setCapa(id);
+            setCapaMexida(true);
+            setEscolherCapa(false);
+          }}
+        />
 
         <Aviso>{erroJogo}</Aviso>
         {!carregado ? <ActivityIndicator color={cores.link} /> : null}
@@ -175,19 +274,29 @@ export default function Registrar() {
             inputMode="numeric"
             placeholder="Ex.: 42"
             maxLength={4}
-            dica="Aparece no seu perfil e no feed dos amigos."
           />
         ) : null}
 
         <View style={{ gap: 8 }}>
           <Rotulo>Plataforma</Rotulo>
-          <Opcoes rotulo="Plataforma" opcoes={PLATAFORMAS.map((p) => ({ valor: p, rotulo: p, mono: true }))} valor={plataforma} onChange={setPlataforma} permitirLimpar />
+          <SeletorPlataformas
+            multiplo={false}
+            rotulo="Plataforma"
+            disponiveis={jogo?.platform_ids}
+            valor={plataformaId ? [plataformaId] : []}
+            onChange={(ids) => {
+              setPlataformaId(ids[0] ?? null);
+              setPlataformaMexida(true);
+            }}
+          />
+          {plataformaTexto && !plataformaId && !plataformaMexida ? (
+            <Text style={{ fontFamily: fonts.mono, fontSize: 12, color: cores.textoSuave }}>{`Registrado como ${plataformaTexto}.`}</Text>
+          ) : null}
         </View>
 
-        <View style={{ gap: 8 }}>
-          <Rotulo>Nota (1 a 10)</Rotulo>
-          <Opcoes rotulo="Nota de 1 a 10" opcoes={NOTAS} valor={nota} onChange={setNota} colunas={5} permitirLimpar />
-          <Text style={{ fontFamily: fonts.mono, fontSize: 12, color: cores.textoSuave }}>Toque de novo na nota para tirar.</Text>
+        <View style={{ gap: 4 }}>
+          <Rotulo>Nota</Rotulo>
+          <SeletorEstrelas valor={nota} onChange={setNota} />
         </View>
 
         <View style={{ gap: 8 }}>

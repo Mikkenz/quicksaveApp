@@ -42,7 +42,7 @@ export default function RegistrarAba() {
       ) : (
         <View style={{ gap: 10 }}>
           <Rotulo>Você está jogando</Rotulo>
-          {jogando.length === 0 ? <Texto suave>Nada por aqui ainda. Busque um jogo acima e marque como “Jogando”.</Texto> : null}
+          {jogando.length === 0 ? <Texto suave>Nada por aqui ainda.</Texto> : null}
           {jogando.map((r) => (
             <Pressable
               key={r.game_id}
@@ -51,7 +51,7 @@ export default function RegistrarAba() {
               onPress={() => router.push(`/registro/${r.game_id}`)}
               style={{ flexDirection: 'row', gap: 12, alignItems: 'center', paddingVertical: 8, borderBottomWidth: 2, borderColor: cores.divisor }}
             >
-              <Capa imageId={r.games?.cover_image_id} nome={r.games?.name} largura={44} tamanho="t_cover_small" />
+              <Capa imageId={r.games?.cover_image_id} pessoal={r.custom_cover} nome={r.games?.name} largura={44} tamanho="t_cover_small" />
               <Text style={{ flex: 1, fontFamily: fonts.display, fontSize: 16, color: cores.texto }} numberOfLines={2}>{r.games?.name}</Text>
               {r.platform ? <Chip texto={r.platform} /> : null}
             </Pressable>

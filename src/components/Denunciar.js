@@ -69,7 +69,7 @@ export function Denunciar({ tipo, alvo, descricao = 'este conteúdo', compacto }
                 </>
               ) : (
                 <>
-                  <Texto suave style={{ fontSize: 15 }}>Por que você está denunciando {descricao}? Quem publicou não fica sabendo quem denunciou.</Texto>
+                  <Texto suave style={{ fontSize: 15 }}>Por que você está denunciando {descricao}?</Texto>
                   <Opcoes rotulo="Motivo da denúncia" opcoes={MOTIVOS_DENUNCIA} valor={motivo} onChange={setMotivo} colunas={1} />
                   <View style={{ gap: 6 }}>
                     <Rotulo>Detalhes (opcional)</Rotulo>

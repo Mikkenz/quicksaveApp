@@ -113,7 +113,6 @@ export default function GerenciarComunidade() {
 
       <View style={{ gap: 4 }}>
         <Rotulo>Membros ({membros.length})</Rotulo>
-        {dono ? <Texto suave style={{ fontSize: 14 }}>Você pode nomear até 5 moderadores. Eles fixam, trancam e removem tópicos e banem pessoas.</Texto> : null}
         {membros.map((m) => {
           const eu = m.user_id === userId;
           const podeBanir = !eu && m.role !== 'owner' && (m.role !== 'mod' || dono);

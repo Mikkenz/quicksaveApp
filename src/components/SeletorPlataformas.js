@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { FlatList, Modal, Pressable, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Botao, Campo, Texto, Titulo } from './ui';
-import { PRINCIPAIS, listarPlataformas, normalizar, rotuloPlataforma } from '../lib/plataformas';
+import { PRINCIPAIS, corDaMarca, listarPlataformas, normalizar, rotuloPlataforma } from '../lib/plataformas';
 import { ALVO_TOQUE, sombra, useTheme } from '../theme';
 
 /** Botão de uma plataforma. As principais têm a cor da marca; as outras, o roxo. */
@@ -52,11 +52,20 @@ function BotaoPlataforma({ rotulo, nomeCompleto, cor, marcado, onPress }) {
   );
 }
 
+/** Posição entre as quatro principais (as outras ficam depois). */
+function ordemPrincipal(p) {
+  const i = PRINCIPAIS.findIndex((x) => x.nome === p.name);
+  return i === -1 ? PRINCIPAIS.length : i;
+}
+
 /**
- * Escolha de plataformas: as quatro atuais à mostra e um "+" que abre a lista completa com busca.
- * valor: ids do IGDB marcados. multiplo: permite mais de uma (no cadastro); senão, uma só.
+ * Escolha de plataformas e um "+" que abre a lista completa com busca.
+ * Sem "disponiveis": as quatro atuais à mostra (cadastro, perfil).
+ * Com "disponiveis" (ids das plataformas do jogo): só as do jogo, no máximo "limite",
+ * com as principais e as mais novas primeiro; na lista do "+", as do jogo vêm no topo.
+ * valor: ids do IGDB marcados. multiplo: permite mais de uma; senão, uma só.
  */
-export function SeletorPlataformas({ valor = [], onChange, multiplo = true, rotulo = 'Plataformas' }) {
+export function SeletorPlataformas({ valor = [], onChange, multiplo = true, rotulo = 'Plataformas', disponiveis, limite = 6 }) {
   const { cores, fonts, borda } = useTheme();
   const [todas, setTodas] = useState(null);
   const [aberto, setAberto] = useState(false);
@@ -70,23 +79,44 @@ export function SeletorPlataformas({ valor = [], onChange, multiplo = true, rotu
     };
   }, []);
 
-  const principais = useMemo(
-    () => PRINCIPAIS.map((p) => ({ ...p, plataforma: (todas || []).find((x) => x.name === p.nome) })).filter((p) => p.plataforma),
+  const doJogo = Array.isArray(disponiveis) && disponiveis.length > 0;
+  const idsPrincipais = useMemo(
+    () => new Set((todas || []).filter((p) => ordemPrincipal(p) < PRINCIPAIS.length).map((p) => p.igdb_id)),
     [todas]
   );
-  const idsPrincipais = new Set(principais.map((p) => p.plataforma.igdb_id));
-  const extras = (todas || []).filter((p) => valor.includes(p.igdb_id) && !idsPrincipais.has(p.igdb_id));
+
+  // Botões à mostra, mais as marcadas que vieram da lista do "+"
+  const visiveis = useMemo(() => {
+    const lista = todas || [];
+    const base = doJogo
+      ? lista
+          .filter((p) => disponiveis.includes(p.igdb_id))
+          .sort((a, b) => ordemPrincipal(a) - ordemPrincipal(b) || (b.generation || 0) - (a.generation || 0) || a.name.localeCompare(b.name))
+          .slice(0, limite)
+      : PRINCIPAIS.map((x) => lista.find((p) => p.name === x.nome)).filter(Boolean);
+    const ids = new Set(base.map((p) => p.igdb_id));
+    return [...base, ...lista.filter((p) => valor.includes(p.igdb_id) && !ids.has(p.igdb_id))];
+  }, [todas, doJogo, disponiveis, limite, valor]);
 
   const filtradas = useMemo(() => {
     const termo = normalizar(busca.trim());
-    const base = (todas || []).filter((p) => !idsPrincipais.has(p.igdb_id));
+    let base = todas || [];
+    if (doJogo) {
+      const doJogoIds = new Set(disponiveis);
+      base = [...base.filter((p) => doJogoIds.has(p.igdb_id)), ...base.filter((p) => !doJogoIds.has(p.igdb_id))];
+    } else {
+      base = base.filter((p) => !idsPrincipais.has(p.igdb_id));
+    }
     if (!termo) return base;
     return base.filter((p) => normalizar(`${p.name} ${p.abbreviation || ''}`).includes(termo));
-  }, [todas, busca]);
+  }, [todas, busca, doJogo, disponiveis, idsPrincipais]);
 
   function alternar(id) {
     if (!multiplo) {
-      onChange(valor.includes(id) ? [] : [id]);
+      const marcando = !valor.includes(id);
+      onChange(marcando ? [id] : []);
+      // Escolha única: escolheu na lista, a lista fecha
+      if (marcando && aberto) fecharLista();
       return;
     }
     onChange(valor.includes(id) ? valor.filter((v) => v !== id) : [...valor, id]);
@@ -99,22 +129,13 @@ export function SeletorPlataformas({ valor = [], onChange, multiplo = true, rotu
 
   return (
     <View role="group" aria-label={rotulo} style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-      {principais.map((p) => (
-        <BotaoPlataforma
-          key={p.plataforma.igdb_id}
-          rotulo={p.rotulo}
-          nomeCompleto={p.plataforma.name}
-          cor={p.cor}
-          marcado={valor.includes(p.plataforma.igdb_id)}
-          onPress={() => alternar(p.plataforma.igdb_id)}
-        />
-      ))}
-      {extras.map((p) => (
+      {visiveis.map((p) => (
         <BotaoPlataforma
           key={p.igdb_id}
           rotulo={rotuloPlataforma(p)}
           nomeCompleto={p.name}
-          marcado
+          cor={corDaMarca(p.name)}
+          marcado={valor.includes(p.igdb_id)}
           onPress={() => alternar(p.igdb_id)}
         />
       ))}

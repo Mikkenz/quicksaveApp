@@ -34,7 +34,7 @@ export default function Notificacoes() {
       <Cabecalho titulo="Notificações" />
       {itens === null ? <ActivityIndicator color={cores.link} /> : null}
       {itens && itens.length === 0 ? (
-        <Texto suave>Nada por aqui ainda. Pedidos de amizade, convites, reações e comentários aparecem nesta tela.</Texto>
+        <Texto suave>Nada por aqui ainda.</Texto>
       ) : null}
       <View>
         {(itens || []).map((n) => {
