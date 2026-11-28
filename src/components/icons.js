@@ -54,3 +54,6 @@ export const IconeOlhoFechado = (p) => (
 export const IconeGrupo = (p) => (
   <Base {...p}><Circle cx="12" cy="7.5" r="3" /><Circle cx="5.5" cy="10" r="2.2" /><Circle cx="18.5" cy="10" r="2.2" /><Path d="M7 20c0-3 2.2-5 5-5s5 2 5 5M2 18.5c0-2 1.4-3.4 3.5-3.4M22 18.5c0-2-1.4-3.4-3.5-3.4" /></Base>
 );
+export const IconePlay = (p) => (
+  <Base {...p}><Path d="M8 5.5v13l10.5-6.5z" /></Base>
+);
