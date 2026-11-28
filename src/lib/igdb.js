@@ -27,6 +27,36 @@ export async function carregarJogo(id) {
   return r.erro ? { erro: r.erro } : { jogo: r.jogo };
 }
 
+/** Atualiza a lista de plataformas no banco (a função só busca no IGDB se ela tiver mais de 30 dias). */
+export async function sincronizarPlataformas() {
+  return chamar({ acao: 'plataformas' });
+}
+
+/** Sugestão do dia. Com trocar, pede outra (até 3 por dia). */
+const ESPERA_SUGESTAO_MS = 45000;
+
+export async function sugestaoDoDia(trocar = false) {
+  // A primeira sugestão monta a lista de jogos e pode demorar; sem resposta, desiste em vez de girar para sempre
+  const limite = new Promise((resolve) =>
+    setTimeout(() => resolve({ data: null, error: { message: 'tempo esgotado' } }), ESPERA_SUGESTAO_MS)
+  );
+  const { data, error } = await Promise.race([
+    supabase.functions.invoke('igdb', { body: { acao: 'sugestao', trocar } }),
+    limite,
+  ]);
+  if (error) {
+    console.warn('sugestao falhou:', error.message);
+    return { erro: 'Não foi possível buscar a sugestão agora. Tente de novo.' };
+  }
+  // Com limite_trocas, a resposta traz a sugestão atual e a mensagem
+  if (data?.erro) return { ...data, erro: data.mensagem || 'Não foi possível buscar a sugestão agora.' };
+  return data || {};
+}
+
+export async function dispensarSugestao() {
+  return chamar({ acao: 'dispensar' });
+}
+
 /** Endereço da capa no servidor de imagens do IGDB. Tamanhos: t_cover_small, t_cover_big, t_720p */
 export function urlCapa(imageId, tamanho = 't_cover_big') {
   return imageId ? `https://images.igdb.com/igdb/image/upload/${tamanho}/${imageId}.jpg` : null;
