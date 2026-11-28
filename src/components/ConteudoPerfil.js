@@ -2,7 +2,8 @@ import { useCallback, useMemo, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import { router, useFocusEffect } from 'expo-router';
 import { Aviso, Cartao, Rotulo, Texto } from './ui';
-import { Capa, Nota, Opcoes } from './jogos';
+import { Capa, Opcoes } from './jogos';
+import { Estrelas } from './Estrelas';
 import { ListaAtividades } from './social';
 import { ConteudoSpoiler } from './Spoiler';
 import { dataCurta, favoritosDe, meusRegistros, rotuloStatus } from '../lib/registros';
@@ -69,7 +70,7 @@ function LinhaRegistro({ r, aba, meu }) {
       {aba === 'diario' ? (
         <Text style={{ width: 48, fontFamily: fonts.mono, fontSize: 12, color: cores.textoSuave }}>{dataCurta(r.updated_at)}</Text>
       ) : null}
-      <Capa imageId={r.games?.cover_image_id} nome={r.games?.name} largura={40} tamanho="t_cover_small" />
+      <Capa imageId={r.games?.cover_image_id} pessoal={r.custom_cover} nome={r.games?.name} largura={40} tamanho="t_cover_small" />
       <View style={{ flex: 1, gap: 2 }}>
         <Text style={{ fontFamily: fonts.display, fontSize: 16, color: cores.texto }} numberOfLines={2}>{r.games?.name}</Text>
         {aba === 'reviews' ? (
@@ -82,7 +83,7 @@ function LinhaRegistro({ r, aba, meu }) {
           </Text>
         )}
       </View>
-      <Nota valor={r.rating} tamanho={36} />
+      <Estrelas valor={r.rating} tamanho={12} />
     </Pressable>
   );
 }
@@ -148,14 +149,13 @@ export function ConteudoPerfil({ userId, meu, children }) {
           {vagas.map((f, i) =>
             f ? (
               <Pressable key={i} role="link" aria-label={`Favorito: ${f.games?.name}`} onPress={() => router.push(`/jogo/${f.game_id}`)} style={{ flex: 1 }}>
-                <Capa imageId={f.games?.cover_image_id} nome={f.games?.name} largura={76} style={{ width: '100%', height: undefined, aspectRatio: 3 / 4 }} />
+                <Capa imageId={f.games?.cover_image_id} pessoal={f.custom_cover} nome={f.games?.name} largura={76} style={{ width: '100%', height: undefined, aspectRatio: 3 / 4 }} />
               </Pressable>
             ) : (
               <View key={i} style={{ flex: 1, aspectRatio: 3 / 4, borderWidth: borda.largura, borderStyle: 'dashed', borderColor: cores.textoSuave, borderRadius: 10 }} />
             )
           )}
         </View>
-        {meu && favoritos.length === 0 ? <Texto suave style={{ fontSize: 14 }}>Escolha até 4 favoritos na página de cada jogo.</Texto> : null}
       </View>
 
       <Opcoes rotulo="Lista do perfil" opcoes={ABAS} valor={aba} onChange={setAba} colunas={2} />

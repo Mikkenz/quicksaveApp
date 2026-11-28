@@ -193,7 +193,7 @@ export default function Grupo() {
       <ListaAtividades
         {...feed}
         aoErro={setErro}
-        vazio={<Texto suave>Ainda não há atividade. Quando alguém do grupo registrar um jogo, aparece aqui.</Texto>}
+        vazio={<Texto suave>Ainda não há atividade.</Texto>}
       />
     </Tela>
   );

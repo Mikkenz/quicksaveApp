@@ -173,7 +173,9 @@ async function jogo(idBruto: unknown, userId: string) {
   if (!Number.isInteger(id) || id <= 0) return { erro: 'id_invalido' };
 
   const { data: salvo } = await admin.from('games').select('*').eq('igdb_id', id).maybeSingle();
-  if (salvo?.detailed && Date.now() - new Date(salvo.fetched_at).getTime() < CACHE_JOGO_MS) {
+  // Fichas guardadas antes da 0.2.0 não têm os ids das plataformas: essas buscam de novo
+  const semIds = salvo?.platforms?.length && !salvo?.platform_ids?.length;
+  if (salvo?.detailed && !semIds && Date.now() - new Date(salvo.fetched_at).getTime() < CACHE_JOGO_MS) {
     return { jogo: salvo };
   }
 
@@ -187,6 +189,22 @@ async function jogo(idBruto: unknown, userId: string) {
   const linha = formatar(x, true);
   const { data } = await admin.from('games').upsert(linha, { onConflict: 'igdb_id' }).select('*').single();
   return { jogo: data ?? linha };
+}
+
+// ---------- capas (artes oficiais, para a capa pessoal do registro) ----------
+async function capas(idBruto: unknown, userId: string) {
+  const id = Number(idBruto);
+  if (!Number.isInteger(id) || id <= 0) return { erro: 'id_invalido' };
+  const { data: dentro } = await admin.rpc('igdb_rate_hit', { p_user: userId, p_max: BUSCAS_POR_MINUTO });
+  if (dentro === false) return { erro: 'limite', mensagem: 'Muitos pedidos em pouco tempo. Espere um minuto.' };
+  const brutos = await igdb('artworks', `fields image_id, width, height; where game = ${id}; limit 12;`);
+  // As maiores primeiro (ficam melhores cortadas no formato da capa)
+  const ids = brutos
+    .filter((a: any) => typeof a.image_id === 'string' && /^[a-z0-9]{1,40}$/.test(a.image_id))
+    .sort((a: any, b: any) => (b.width ?? 0) * (b.height ?? 0) - (a.width ?? 0) * (a.height ?? 0))
+    .map((a: any) => a.image_id)
+    .slice(0, 4);
+  return { capas: ids };
 }
 
 // ---------- plataformas ----------
@@ -476,6 +494,7 @@ Deno.serve(async (req) => {
     if (corpo.acao === 'buscar') return resposta(await buscar(corpo.q, usuario.user.id));
     if (corpo.acao === 'jogo') return resposta(await jogo(corpo.id, usuario.user.id));
     if (corpo.acao === 'plataformas') return resposta(await plataformas());
+    if (corpo.acao === 'capas') return resposta(await capas(corpo.id, usuario.user.id));
     if (corpo.acao === 'sugestao') {
       const inicio = Date.now();
       const r: any = await sugestao(usuario.user.id, corpo.trocar === true);

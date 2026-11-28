@@ -155,7 +155,7 @@ export function SugestaoDoDia() {
     return (
       <Cartao style={{ gap: 8 }}>
         <Rotulo>O que jogar hoje</Rotulo>
-        <Texto suave style={{ fontSize: 15 }}>Não achamos uma sugestão nova para as suas plataformas hoje. Volte amanhã.</Texto>
+        <Texto suave style={{ fontSize: 15 }}>Não achamos uma sugestão nova para as suas plataformas hoje.</Texto>
       </Cartao>
     );
   }

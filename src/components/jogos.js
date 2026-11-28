@@ -2,11 +2,14 @@ import { Image, Pressable, Text, View } from 'react-native';
 import { urlCapa } from '../lib/igdb';
 import { ALVO_TOQUE, palette, sombra, useTheme } from '../theme';
 
-/** Capa do jogo com borda grossa. Sem imagem, mostra o nome sobre um fundo de cor. */
-export function Capa({ imageId, nome, largura = 56, altura, tamanho = 't_cover_big', style, inclinada }) {
+/**
+ * Capa do jogo com borda grossa. Sem imagem, mostra o nome sobre um fundo de cor.
+ * pessoal: arte oficial que a pessoa escolheu no registro (é deitada, então aparece cortada no centro).
+ */
+export function Capa({ imageId, pessoal, nome, largura = 56, altura, tamanho = 't_cover_big', style, inclinada }) {
   const { cores, borda } = useTheme();
   const h = altura || Math.round(largura * 4 / 3);
-  const url = urlCapa(imageId, tamanho);
+  const url = pessoal ? urlCapa(pessoal, largura > 80 ? 't_720p' : 't_screenshot_med') : urlCapa(imageId, tamanho);
   return (
     <View
       accessible={false}
@@ -78,31 +81,6 @@ export function Opcoes({ opcoes, valor, onChange, rotulo, colunas, compacto, per
           </Pressable>
         );
       })}
-    </View>
-  );
-}
-
-/** Círculo com a nota (1 a 10). */
-export function Nota({ valor, tamanho = 40, destaque }) {
-  const { cores, fonts } = useTheme();
-  if (valor === null || valor === undefined) return null;
-  return (
-    <View
-      aria-label={`Nota ${valor}`}
-      style={{
-        width: tamanho,
-        height: tamanho,
-        borderRadius: tamanho / 2,
-        borderWidth: 3,
-        borderColor: cores.borda,
-        backgroundColor: destaque ? cores.destaque : cores.primario,
-        alignItems: 'center',
-        justifyContent: 'center',
-      }}
-    >
-      <Text style={{ fontFamily: fonts.monoMedia, fontSize: tamanho * 0.38, color: destaque ? cores.textoNoDestaque : cores.textoNoPrimario }}>
-        {String(valor).replace('.', ',')}
-      </Text>
     </View>
   );
 }

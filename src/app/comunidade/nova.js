@@ -59,7 +59,7 @@ export default function NovaComunidade() {
         autoCapitalize="none"
         autoCorrect={false}
         maxLength={36}
-        dica={`Endereço no app: /comunidade/${enderecoFinal || 'endereco'}. Não muda depois.`}
+        dica={`/comunidade/${enderecoFinal || 'endereco'}`}
       />
       <Campo rotulo="Descrição (opcional)" value={descricao} onChangeText={setDescricao} maxLength={300} multiline dica={`${descricao.length}/300`} />
       <Campo
@@ -69,7 +69,6 @@ export default function NovaComunidade() {
         maxLength={2000}
         multiline
         placeholder="Ex.: Marque spoilers. Sem ofensas. Indicações com o motivo."
-        dica="Aparecem para quem for participar."
       />
       <Aviso>{erro}</Aviso>
       <View style={{ flex: 1 }} />

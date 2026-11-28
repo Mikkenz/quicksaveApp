@@ -97,7 +97,7 @@ export default function CriarConta() {
       <Campo rotulo="Nome" value={nome} onChangeText={setNome} autoComplete="name" maxLength={50} erro={erros.nome} />
       <CampoUsuario valor={usuario} onChange={setUsuario} estado={disponibilidade} />
       <Campo rotulo="E-mail" value={email} onChangeText={setEmail} autoCapitalize="none" autoComplete="email" keyboardType="email-address" erro={erros.email} />
-      <Campo rotulo="Senha" value={senha} onChangeText={setSenha} secureTextEntry autoComplete="new-password" textContentType="newPassword" erro={erros.senha} dica="Mínimo de 8 caracteres" />
+      <Campo rotulo="Senha" value={senha} onChangeText={setSenha} secureTextEntry autoComplete="new-password" textContentType="newPassword" erro={erros.senha} />
       <CamposIdade
         nascimento={nascimento}
         setNascimento={setNascimento}
@@ -117,7 +117,6 @@ export default function CriarConta() {
       <Aviso>{erroGeral}</Aviso>
       <View style={{ flex: 1 }} />
       <Botao titulo="Criar conta" variante="destaque" onPress={criar} carregando={carregando} />
-      <Texto suave style={{ fontSize: 14, textAlign: 'center' }}>Enviaremos um link para confirmar seu e-mail.</Texto>
     </Tela>
   );
 }

@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { View } from 'react-native';
 import { router } from 'expo-router';
-import { Aviso, Botao, Campo, Rotulo, Tela, Texto } from '../components/ui';
+import { Aviso, Botao, Campo, Rotulo, Tela } from '../components/ui';
 import { Cabecalho } from '../components/Cabecalho';
 import { SeletorPlataformas } from '../components/SeletorPlataformas';
 import { useAuth } from '../lib/auth';
@@ -45,7 +45,6 @@ export default function EditarPerfil() {
   return (
     <Tela rodape>
       <Cabecalho titulo="Editar perfil" />
-      <Texto suave style={{ fontSize: 15 }}>O @{perfil?.username} não pode ser trocado por aqui.</Texto>
       <Campo rotulo="Nome" value={nome} onChangeText={setNome} maxLength={50} />
       <Campo rotulo="Bio" value={bio} onChangeText={setBio} maxLength={160} multiline dica={`${bio.length}/160`} />
       <View style={{ gap: 8 }}>

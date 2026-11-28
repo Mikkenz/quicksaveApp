@@ -72,7 +72,6 @@ export default function NovoTopico() {
         />
         <Texto suave style={{ fontSize: 13 }}>{texto.length}/5000</Texto>
         <MarcarSpoiler valor={spoiler} onChange={setSpoiler} />
-        <Texto suave style={{ fontSize: 13 }}>O título continua visível. Não coloque o spoiler no título.</Texto>
       </View>
       <SeletorJogos valor={jogos} onChange={setJogos} maximo={5} />
       <Aviso>{erro}</Aviso>

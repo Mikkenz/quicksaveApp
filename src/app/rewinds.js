@@ -20,10 +20,9 @@ export default function Rewinds() {
   return (
     <Tela>
       <Cabecalho titulo="Rewinds" />
-      <Texto suave style={{ fontSize: 15 }}>Sua retrospectiva de cada mês e de cada ano. Só você vê, a não ser que compartilhe a imagem.</Texto>
       {itens === null ? <ActivityIndicator color={cores.link} /> : null}
       {itens && itens.length === 0 ? (
-        <Texto suave>Nenhum Rewind ainda. O mensal chega no dia 1 de cada mês, se você tiver registrado jogos no mês anterior.</Texto>
+        <Texto suave>Nenhum Rewind ainda.</Texto>
       ) : null}
       <View style={{ gap: 14 }}>
         {(itens || []).map((r) => <CartaoRewindLista key={r.id} r={r} />)}

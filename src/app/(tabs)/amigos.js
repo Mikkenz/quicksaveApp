@@ -55,7 +55,7 @@ function BuscaPessoas({ texto, aoErro }) {
   return (
     <Secao titulo="Pessoas">
       {!buscando && itens.length === 0 ? (
-        <Texto suave style={{ fontSize: 15 }}>Ninguém encontrado. Para menores de 18, digite o @ exato.</Texto>
+        <Texto suave style={{ fontSize: 15 }}>Ninguém encontrado.</Texto>
       ) : null}
       {itens.map((p) => (
         <LinhaPessoa key={p.id} pessoa={p}>
@@ -185,9 +185,6 @@ export default function Amigos() {
           ) : null}
 
           <Secao titulo="Grupos">
-            {carregou && membro.length === 0 ? (
-              <Texto suave style={{ fontSize: 15 }}>Crie um grupo privado para acompanhar o que um círculo de amigos está jogando.</Texto>
-            ) : null}
             {membro.map((g) => <LinhaGrupo key={g.id} g={g} />)}
             <View style={{ marginTop: 8 }}>
               <Botao titulo="Criar grupo" onPress={() => router.push('/grupo/novo')} />
@@ -195,9 +192,6 @@ export default function Amigos() {
           </Secao>
 
           <Secao titulo={`Amigos (${amigos.length})`}>
-            {carregou && amigos.length === 0 ? (
-              <Texto suave style={{ fontSize: 15 }}>Busque pessoas pelo @ ou pelo nome no campo acima.</Texto>
-            ) : null}
             {amigos.map((a) => <LinhaPessoa key={a.id} pessoa={a} />)}
           </Secao>
 

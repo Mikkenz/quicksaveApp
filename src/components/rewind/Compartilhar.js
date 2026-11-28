@@ -1,4 +1,5 @@
 import { forwardRef, useRef, useState } from 'react';
+import { textoEstrelas } from '../../lib/registros';
 import { Image, Platform, Text, View } from 'react-native';
 import { captureRef } from 'react-native-view-shot';
 import { urlCapa } from '../../lib/igdb';
@@ -57,7 +58,7 @@ export const CartaoRewind = forwardRef(function CartaoRewind({ rewind, semCapa }
           <View style={{ flex: 1, gap: 2 }}>
             <Text style={{ fontFamily: fonts.monoMedia, fontSize: 10, letterSpacing: 1.4, color: palette.lilas }}>MAIOR NOTA</Text>
             <Text style={{ fontFamily: fonts.display, fontSize: 20, lineHeight: 23, color: palette.creme }} numberOfLines={3}>{favorito.name}</Text>
-            <Text style={{ fontFamily: fonts.monoMedia, fontSize: 13, color: palette.creme }}>Nota {favorito.rating}</Text>
+            <Text style={{ fontFamily: fonts.monoMedia, fontSize: 13, color: palette.creme }}>{textoEstrelas(favorito.rating, true)}</Text>
           </View>
         </View>
       ) : (

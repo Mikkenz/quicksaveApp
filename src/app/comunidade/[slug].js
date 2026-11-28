@@ -163,8 +163,6 @@ export default function PaginaComunidade() {
         <Botao titulo="Novo tópico" variante="destaque" onPress={() => router.push(`/topico/novo?comunidade=${c.id}&nome=${encodeURIComponent(c.name)}`)} />
       ) : c.my_role && menorDeIdade ? (
         <Aviso tipo="info">Você pode ler e curtir. Postar e responder fica liberado a partir dos 18 anos.</Aviso>
-      ) : !c.my_role && !c.banned ? (
-        <Texto suave style={{ fontSize: 15 }}>Toque em Participar para postar e responder.</Texto>
       ) : null}
 
       <BotaoPequeno
@@ -179,9 +177,7 @@ export default function PaginaComunidade() {
         <View style={{ gap: 12 }}>
           <CampoBusca valor={busca} onChange={setBusca} placeholder={`Buscar em ${c.name}`} autoFocus />
           {buscando ? <ActivityIndicator color={cores.link} /> : null}
-          {busca.trim().length < 2 ? (
-            <Texto suave style={{ fontSize: 15 }}>Digite pelo menos 2 letras. A busca olha o título e o texto dos tópicos.</Texto>
-          ) : !buscando && achados.length === 0 ? (
+          {busca.trim().length < 2 ? null : !buscando && achados.length === 0 ? (
             <Texto suave style={{ fontSize: 15 }}>Nenhum tópico encontrado.</Texto>
           ) : null}
           {achados.map((t) => <CartaoTopico key={t.id} t={{ ...t, community_name: null }} />)}

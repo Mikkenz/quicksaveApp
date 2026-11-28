@@ -4,7 +4,8 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { Aviso, Botao, Cartao, Rotulo, Texto, Titulo } from '../../components/ui';
 import { IconeVoltar } from '../../components/icons';
-import { Capa, Chip, CreditoIGDB, Nota, Opcoes } from '../../components/jogos';
+import { Capa, Chip, CreditoIGDB, Opcoes } from '../../components/jogos';
+import { Estrelas } from '../../components/Estrelas';
 import { useAuth } from '../../lib/auth';
 import { anoDe } from '../../lib/igdb';
 import { useJogo } from '../../lib/useJogo';
@@ -13,11 +14,12 @@ import { reviewsDoJogo } from '../../lib/social';
 import { CartaoReview } from '../../components/social';
 import { ALVO_TOQUE, palette, useTheme } from '../../theme';
 
-function Estatistica({ valor, rotulo, cor }) {
+function Estatistica({ valor, rotulo, cor, estrelas }) {
   const { cores, fonts } = useTheme();
   return (
     <View style={{ flex: 1, alignItems: 'center', gap: 2 }}>
       <Text style={{ fontFamily: fonts.display, fontSize: 22, color: cor || cores.texto }}>{valor}</Text>
+      {estrelas ? <Estrelas valor={estrelas} tamanho={11} /> : null}
       <Text style={{ fontFamily: fonts.mono, fontSize: 11, letterSpacing: 1, textTransform: 'uppercase', color: cores.textoSuave }}>{rotulo}</Text>
     </View>
   );
@@ -110,7 +112,12 @@ export default function PaginaJogo() {
           {jogo ? (
             <>
               <Cartao style={{ flexDirection: 'row', paddingVertical: 12, paddingHorizontal: 6 }}>
-                <Estatistica valor={stats?.media ? String(stats.media).replace('.', ',') : '–'} rotulo="Média" cor={cores.destaque} />
+                <Estatistica
+                  valor={stats?.media ? String(Math.round(stats.media * 5) / 10).replace('.', ',') : '–'}
+                  estrelas={stats?.media}
+                  rotulo="Média"
+                  cor={cores.destaque}
+                />
                 <Estatistica valor={stats?.registros ?? 0} rotulo="Registros" />
                 <Estatistica valor={reviews.length} rotulo="Reviews" />
               </Cartao>
@@ -128,8 +135,8 @@ export default function PaginaJogo() {
 
               {registro?.rating ? (
                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-                  <Nota valor={registro.rating} />
                   <Texto>Sua nota{registro.platform ? ` · ${registro.platform}` : ''}</Texto>
+                  <Estrelas valor={registro.rating} tamanho={22} />
                 </View>
               ) : null}
 

@@ -27,6 +27,12 @@ export async function carregarJogo(id) {
   return r.erro ? { erro: r.erro } : { jogo: r.jogo };
 }
 
+/** Até 4 artes oficiais do jogo, para a capa pessoal do registro (só os ids das imagens). */
+export async function capasDoJogo(id) {
+  const r = await chamar({ acao: 'capas', id: Number(id) });
+  return r.erro ? { erro: r.erro, capas: [] } : { capas: r.capas || [] };
+}
+
 /** Atualiza a lista de plataformas no banco (a função só busca no IGDB se ela tiver mais de 30 dias). */
 export async function sincronizarPlataformas() {
   return chamar({ acao: 'plataformas' });

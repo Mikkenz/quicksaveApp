@@ -1,4 +1,5 @@
 import { Text, View } from 'react-native';
+import { textoEstrelas } from '../../lib/registros';
 import { Capa } from '../jogos';
 import { Aviso, Botao } from '../ui';
 import { CartaoRewind } from './Compartilhar';
@@ -77,14 +78,14 @@ export function montarTelas(rewind, extras) {
     add(
       'top',
       'vermelho',
-      `Sua maior nota: ${primeiro.name}, nota ${primeiro.rating}. ${resto.map((j, i) => `${i + 2}º ${j.name}`).join(', ')}`,
+      `Sua maior nota: ${primeiro.name}, ${textoEstrelas(primeiro.rating)}. ${resto.map((j, i) => `${i + 2}º ${j.name}`).join(', ')}`,
       <View style={{ gap: 16 }}>
         <Rotulo cor={cV}>Sua maior nota</Rotulo>
         <View style={{ flexDirection: 'row', gap: 16, alignItems: 'center' }}>
           <Capa imageId={primeiro.cover} nome={primeiro.name} largura={110} />
           <View style={{ flex: 1, gap: 6 }}>
             <Grande cor={cV} tamanho={28}>{primeiro.name}</Grande>
-            <Text style={{ fontFamily: fonts.monoMedia, fontSize: 18, color: cV }}>Nota {primeiro.rating}</Text>
+            <Text style={{ fontFamily: fonts.monoMedia, fontSize: 18, color: cV }}>{textoEstrelas(primeiro.rating, true)}</Text>
           </View>
         </View>
         {resto.length ? (

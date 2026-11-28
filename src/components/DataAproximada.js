@@ -112,9 +112,6 @@ export function SeletorDataTermino({ visivel, valor, anoMinimo, onEscolher, onFe
           <View style={{ gap: 4 }}>
             <Rotulo>{`Passo ${passo} de 3`}</Rotulo>
             <Titulo nivel={2}>{titulos[passo]}</Titulo>
-            {passo > 1 ? (
-              <Text style={{ fontFamily: fonts.mono, fontSize: 12, color: cores.textoSuave }}>Não lembra? Pode parar aqui.</Text>
-            ) : null}
           </View>
 
           {passo === 1 ? (
