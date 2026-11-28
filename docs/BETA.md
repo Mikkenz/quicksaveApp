@@ -87,15 +87,27 @@ Para abrir um backup no futuro: `gpg -d quicksave-app-AAAA-MM-DD.tar.gz.gpg > ba
 npx.cmd eas-cli@latest build --profile preview --platform android
 ```
 1. Quando terminar, baixe o `.apk` pelo link do EAS.
-2. GitHub do app > **Releases > Draft a new release** > tag `v0.1.0`, título "Beta 0.1.0".
-3. Anexe o APK com o nome **`quicksave.apk`** (o link da página /app sempre aponta para esse nome na versão mais recente). Publique.
+2. GitHub do app > **Releases > Draft a new release** > tag com o número da versão (ex.: `0.2.0`), título "Beta 0.2.0".
+3. Anexe o APK com o nome **`quicksave.apk`** (o link da página /app sempre aponta para esse nome na versão mais recente). Marque "Set as the latest release" e publique.
+
+O EAS sobe sozinho o número interno do Android (`versionCode`) a cada build do perfil `preview`, então o APK novo sempre instala por cima do antigo.
 
 ### Atualizações sem APK novo
-Mudanças só de JavaScript chegam sozinhas para quem tem o APK do beta:
+Mudanças só de JavaScript chegam sozinhas para quem tem o APK da mesma versão (o número em `app.json`):
 ```powershell
-npx.cmd eas-cli@latest update --branch preview --message "o que mudou"
+npx.cmd eas-cli@latest update --branch preview --environment preview --message "o que mudou"
 ```
 Se a mudança adicionar biblioteca nativa, aí sim é preciso um APK novo (e subir a versão em `app.json`).
+
+### Lançar uma versão nova (ex.: 0.3.0)
+Cada versão em `app.json` só recebe as atualizações feitas com aquele mesmo número. Por isso dá para testar a versão nova sem que todo mundo receba.
+1. Suba a versão em `app.json` (ex.: `"version": "0.3.0"`) e gere o APK de teste com o comando acima.
+2. Teste com `eas update` (só quem tem o APK 0.3.0 recebe).
+3. Quando estiver pronto: gere o APK final, publique a release no GitHub (passos 1 a 3) e, no SQL Editor, avise quem está na versão antiga:
+```sql
+update public.app_versions set latest = '0.3.0', updated_at = now() where platform = 'android';
+```
+O app mostra o card "Nova versão disponível" na tela Início para quem estiver numa versão mais antiga.
 
 ## 7. Testes finais
 - Criar conta com e-mail: o e-mail de confirmação chega pelo Resend.

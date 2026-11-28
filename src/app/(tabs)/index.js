@@ -13,6 +13,7 @@ import { useFeed } from '../../lib/useFeed';
 import { meusRewinds } from '../../lib/rewind';
 import { CartaoRewindLista } from '../../components/rewind/CartaoLista';
 import { AvisoSuspensa } from '../../components/AvisoConta';
+import { AvisoVersao } from '../../components/AvisoVersao';
 import { SugestaoDoDia } from '../../components/SugestaoDoDia';
 import { ALVO_TOQUE, useTheme } from '../../theme';
 
@@ -170,6 +171,7 @@ export default function Inicio() {
       >
         <Opcoes rotulo="O que mostrar" opcoes={ABAS} valor={aba} onChange={setAba} colunas={2} />
       </CabecalhoAba>
+      <AvisoVersao />
       <AvisoSuspensa />
       {rewind ? <CartaoRewindLista r={rewind} destaque /> : null}
       {aba === 'amigos' ? <FeedAmigos /> : <Popular />}
