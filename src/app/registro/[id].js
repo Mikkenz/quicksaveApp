@@ -2,18 +2,19 @@ import { useEffect, useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { router, useLocalSearchParams } from 'expo-router';
-import { Aviso, Botao, Campo, Rotulo, Texto, Titulo } from '../../components/ui';
+import { Aviso, Botao, Campo, LinkTexto, Rotulo, Texto, Titulo } from '../../components/ui';
 import { Caixa } from '../../components/CamposPerfil';
 import { Capa, Opcoes } from '../../components/jogos';
+import { SeletorDataTermino, deData, paraData } from '../../components/DataAproximada';
 import { useAuth } from '../../lib/auth';
 import { useJogo } from '../../lib/useJogo';
-import { PLATAFORMAS, STATUS, VISIBILIDADE, apagarRegistro, dataCurta, meuRegistro, salvarRegistro } from '../../lib/registros';
+import { PLATAFORMAS, STATUS, VISIBILIDADE, apagarRegistro, dataComPrecisao, dataCurta, meuRegistro, salvarRegistro } from '../../lib/registros';
 import { ALVO_TOQUE, useTheme } from '../../theme';
 
 const NOTAS = Array.from({ length: 10 }, (_, i) => ({ valor: i + 1, rotulo: String(i + 1), mono: true, descricao: `Nota ${i + 1}` }));
 
 export default function Registrar() {
-  const { id } = useLocalSearchParams();
+  const { id, jaJoguei } = useLocalSearchParams();
   const gameId = Number(id);
   const { sessao, menorDeIdade } = useAuth();
   const userId = sessao?.user?.id;
@@ -30,6 +31,10 @@ export default function Registrar() {
   const [spoiler, setSpoiler] = useState(false);
   const [visibilidade, setVisibilidade] = useState('friends');
   const [datas, setDatas] = useState({});
+  // Data de término escolhida à mão ("Já joguei" ou "Mudar data")
+  const [termino, setTermino] = useState({ ano: null, mes: null, dia: null });
+  const [editarData, setEditarData] = useState(false);
+  const [dataMexida, setDataMexida] = useState(false);
   const [erro, setErro] = useState(null);
   const [salvando, setSalvando] = useState(false);
   const [confirmarApagar, setConfirmarApagar] = useState(false);
@@ -46,7 +51,12 @@ export default function Registrar() {
         setReview(r.review || '');
         setSpoiler(r.has_spoilers);
         setVisibilidade(r.visibility);
-        setDatas({ started_at: r.started_at, finished_at: r.finished_at });
+        setDatas({ started_at: r.started_at, finished_at: r.finished_at, precisao: r.finished_precision });
+        setTermino(deData(r.finished_at, r.finished_precision));
+      } else if (jaJoguei) {
+        // Veio do "Já joguei" da sugestão: já abre como Zerei e pergunta quando
+        setStatus('finished');
+        setEditarData(true);
       }
       setCarregado(true);
     });
@@ -76,6 +86,12 @@ export default function Registrar() {
       }
       campos.hours_played = h ? Number(h) : null;
     }
+    if (status === 'finished' && dataMexida) {
+      const { data, precisao } = paraData(termino);
+      // Sem data escolhida, o banco usa a de hoje
+      campos.finished_at = data;
+      campos.finished_precision = precisao;
+    }
     setSalvando(true);
     const r = await salvarRegistro(userId, gameId, campos);
     setSalvando(false);
@@ -97,9 +113,12 @@ export default function Registrar() {
 
   const pedeHoras = status === 'finished' || status === 'dropped';
 
+  const escolhida = paraData(termino);
   const textoData =
-    status === 'finished' && datas.finished_at
-      ? `Terminei em ${dataCurta(datas.finished_at, true)}`
+    status === 'finished' && dataMexida && escolhida.data
+      ? `Terminei em ${dataComPrecisao(escolhida.data, escolhida.precisao)}`
+      : status === 'finished' && datas.finished_at && !dataMexida
+      ? `Terminei em ${dataComPrecisao(datas.finished_at, datas.precisao)}`
       : status === 'playing' && datas.started_at
         ? `Comecei em ${dataCurta(datas.started_at, true)}`
         : status === 'finished'
@@ -129,6 +148,22 @@ export default function Registrar() {
           <Rotulo>Status</Rotulo>
           <Opcoes rotulo="Status" colunas={4} opcoes={STATUS.map((s) => ({ valor: s.valor, rotulo: s.rotulo, descricao: s.longo }))} valor={status} onChange={setStatus} />
           {textoData ? <Text style={{ fontFamily: fonts.mono, fontSize: 12, color: cores.textoSuave }}>{textoData}</Text> : null}
+          {status === 'finished' ? (
+            <View style={{ alignItems: 'flex-start' }}>
+              <LinkTexto titulo="Escolher a data em que zerou" onPress={() => setEditarData(true)} />
+            </View>
+          ) : null}
+          <SeletorDataTermino
+            visivel={status === 'finished' && editarData}
+            valor={termino}
+            anoMinimo={jogo?.first_release ? Number(String(jogo.first_release).slice(0, 4)) : undefined}
+            onFechar={() => setEditarData(false)}
+            onEscolher={(v) => {
+              setTermino(v);
+              setDataMexida(true);
+              setEditarData(false);
+            }}
+          />
         </View>
 
         {pedeHoras ? (

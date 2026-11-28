@@ -23,6 +23,18 @@ export function dataCurta(iso, comAno = false) {
   return `${Number(d)} ${MESES[Number(m) - 1]}${comAno ? ` ${a}` : ''}`;
 }
 
+const MESES_LONGOS = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'];
+export const NOMES_MESES = MESES;
+
+/** Data respeitando o quanto a pessoa lembra: "12 mar 2019", "março de 2019" ou "2019". */
+export function dataComPrecisao(iso, precisao = 'day') {
+  if (!iso) return '';
+  const [a, m] = String(iso).slice(0, 10).split('-');
+  if (precisao === 'year') return a;
+  if (precisao === 'month') return `${MESES_LONGOS[Number(m) - 1]} de ${a}`;
+  return dataCurta(iso, true);
+}
+
 export async function meuRegistro(userId, gameId) {
   const { data } = await supabase.from('logs').select('*').eq('user_id', userId).eq('game_id', gameId).maybeSingle();
   return data;

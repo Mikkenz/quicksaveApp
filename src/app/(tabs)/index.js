@@ -13,6 +13,7 @@ import { useFeed } from '../../lib/useFeed';
 import { meusRewinds } from '../../lib/rewind';
 import { CartaoRewindLista } from '../../components/rewind/CartaoLista';
 import { AvisoSuspensa } from '../../components/AvisoConta';
+import { SugestaoDoDia } from '../../components/SugestaoDoDia';
 import { ALVO_TOQUE, useTheme } from '../../theme';
 
 const ABAS = [
@@ -64,6 +65,7 @@ function FeedAmigos() {
 
   return (
     <View style={{ gap: 14 }}>
+      <SugestaoDoDia />
       <Aviso>{erro}</Aviso>
       <ListaAtividades
         {...feed}

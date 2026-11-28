@@ -2,6 +2,7 @@
 // - Só aceita quem está logado (verify_jwt ligado + conferência do usuário).
 // - Guarda o token da Twitch, as buscas (24 h) e os jogos (tabela games).
 // - Limita as buscas por pessoa e tenta de novo se o IGDB pedir para esperar.
+// - Guarda as plataformas do IGDB e escolhe a sugestão do dia ("O que jogar hoje").
 // Segredos necessários (Supabase > Edge Functions > Secrets): TWITCH_CLIENT_ID e TWITCH_CLIENT_SECRET.
 
 import { createClient } from 'npm:@supabase/supabase-js@2';
@@ -81,13 +82,24 @@ async function igdb(endpoint: string, corpo: string, tentativa = 0): Promise<any
     return igdb(endpoint, corpo, tentativa + 1);
   }
   const dados = await r.json().catch(() => null);
-  if (!Array.isArray(dados)) throw new Error(`IGDB respondeu ${r.status}`);
+  // Erro do IGDB também vem como lista ([{ title, status }]): confere o status antes
+  if (!r.ok || !Array.isArray(dados)) {
+    console.error('igdb:', endpoint, r.status, JSON.stringify(dados)?.slice(0, 300));
+    throw new Error(`IGDB respondeu ${r.status}`);
+  }
   return dados;
 }
 
 // ---------- formato dos jogos ----------
-const CAMPOS_BASE = `name, slug, first_release_date, game_type, cover.image_id, genres.name, themes.id,
-  platforms.abbreviation, platforms.name, involved_companies.developer, involved_companies.company.name`;
+const CAMPOS_BASE = `name, slug, first_release_date, game_type, cover.image_id, genres.name, themes.id, total_rating,
+  platforms.id, platforms.abbreviation, platforms.name, involved_companies.developer, involved_companies.company.name`;
+// Classificação indicativa (para esconder jogos 18+ de menores)
+const CAMPOS_IDADE = 'age_ratings.rating_category.rating';
+const CLASSIFICACAO_ADULTA = /18|EIGHTEEN|^AO$|^M$|^Z$|MATURE|ADULTS/i;
+
+function ehAdulto(x: any): boolean {
+  return (x.age_ratings ?? []).some((a: any) => CLASSIFICACAO_ADULTA.test(String(a?.rating_category?.rating ?? '')));
+}
 
 function formatar(x: any, detalhado: boolean) {
   const empresas = (x.involved_companies ?? []).filter((c: any) => c?.company?.name);
@@ -99,13 +111,34 @@ function formatar(x: any, detalhado: boolean) {
     cover_image_id: x.cover?.image_id ?? null,
     first_release: x.first_release_date ? new Date(x.first_release_date * 1000).toISOString().slice(0, 10) : null,
     platforms: [...new Set((x.platforms ?? []).map((p: any) => p.abbreviation || p.name).filter(Boolean))].slice(0, 12),
+    platform_ids: [...new Set((x.platforms ?? []).map((p: any) => p.id).filter(Number.isInteger))].slice(0, 40),
     genres: (x.genres ?? []).map((g: any) => g.name).filter(Boolean).slice(0, 6),
     developer: dev ? String(dev).slice(0, 120) : null,
+    adult: ehAdulto(x),
+    total_rating: typeof x.total_rating === 'number' ? x.total_rating : null,
     ...(detalhado
-      ? { summary: x.summary ? String(x.summary).slice(0, 3000) : null, detailed: true }
+      ? {
+          summary: x.summary ? String(x.summary).slice(0, 3000) : null,
+          similar_ids: (x.similar_games ?? []).filter(Number.isInteger).slice(0, 30),
+          detailed: true,
+        }
       : {}),
     fetched_at: new Date().toISOString(),
   };
+}
+
+/**
+ * Busca jogos com a classificação indicativa. Se o IGDB recusar os campos de classificação
+ * (mudança na API deles), busca de novo sem eles para o app não parar.
+ */
+async function consultarJogos(extras: string, resto: string): Promise<any[]> {
+  try {
+    return await igdb('games', `fields ${CAMPOS_BASE}, ${CAMPOS_IDADE}${extras}; ${resto}`);
+  } catch (e) {
+    if (!String((e as Error).message).includes('400')) throw e;
+    console.warn('igdb: classificação indicativa recusada, buscando sem ela');
+    return igdb('games', `fields ${CAMPOS_BASE}${extras}; ${resto}`);
+  }
 }
 
 const ehJogoValido = (x: any) =>
@@ -124,7 +157,7 @@ async function buscar(qBruto: string, userId: string) {
   const { data: dentro } = await admin.rpc('igdb_rate_hit', { p_user: userId, p_max: BUSCAS_POR_MINUTO });
   if (dentro === false) return { erro: 'limite', mensagem: 'Muitas buscas em pouco tempo. Espere um minuto.' };
 
-  const brutos = await igdb('games', `search "${q}"; fields ${CAMPOS_BASE}; limit 30;`);
+  const brutos = await consultarJogos('', `search "${q}"; limit 30;`);
   const itens = brutos.filter(ehJogoValido).slice(0, 20).map((x) => formatar(x, false));
 
   if (itens.length) {
@@ -149,11 +182,284 @@ async function jogo(idBruto: unknown, userId: string) {
     return salvo ? { jogo: salvo } : { erro: 'limite', mensagem: 'Muitos pedidos em pouco tempo. Espere um minuto.' };
   }
 
-  const [x] = await igdb('games', `fields ${CAMPOS_BASE}, summary; where id = ${id}; limit 1;`);
+  const [x] = await consultarJogos(', summary, similar_games', `where id = ${id}; limit 1;`);
   if (!x) return salvo ? { jogo: salvo } : { erro: 'nao_encontrado' };
   const linha = formatar(x, true);
   const { data } = await admin.from('games').upsert(linha, { onConflict: 'igdb_id' }).select('*').single();
   return { jogo: data ?? linha };
+}
+
+// ---------- plataformas ----------
+const PLATAFORMAS_VALIDADE_MS = 30 * 24 * 60 * 60 * 1000;
+
+/** Copia a lista de plataformas do IGDB para a tabela platforms (uma vez por mês). */
+async function plataformas() {
+  const { data: maisAntiga } = await admin
+    .from('platforms')
+    .select('synced_at')
+    .order('synced_at', { ascending: true })
+    .limit(1)
+    .maybeSingle();
+  if (maisAntiga && Date.now() - new Date(maisAntiga.synced_at).getTime() < PLATAFORMAS_VALIDADE_MS) {
+    return { ok: true };
+  }
+  const brutos = await igdb('platforms', 'fields name, abbreviation, slug, generation, platform_type; limit 500;');
+  const linhas = brutos
+    .filter((p) => Number.isInteger(p.id) && p.name)
+    .map((p) => ({
+      igdb_id: p.id,
+      name: String(p.name).slice(0, 120),
+      abbreviation: p.abbreviation ? String(p.abbreviation).slice(0, 40) : null,
+      slug: p.slug ?? null,
+      generation: Number.isInteger(p.generation) ? p.generation : null,
+      platform_type: Number.isInteger(p.platform_type) ? p.platform_type : null,
+      synced_at: new Date().toISOString(),
+    }));
+  if (linhas.length) await admin.from('platforms').upsert(linhas, { onConflict: 'igdb_id' });
+  return { ok: true };
+}
+
+// Jogos da geração anterior que rodam na atual entram na sugestão
+const COMPATIVEIS: Record<string, string[]> = {
+  'PlayStation 5': ['PlayStation 4'],
+  'Xbox Series X|S': ['Xbox One'],
+  'Nintendo Switch 2': ['Nintendo Switch'],
+};
+
+async function expandirPlataformas(ids: number[]): Promise<Set<number>> {
+  const todas = new Set(ids);
+  const { data: minhas } = await admin.from('platforms').select('name').in('igdb_id', ids);
+  const nomes = (minhas ?? []).flatMap((p) => COMPATIVEIS[p.name] ?? []);
+  if (nomes.length) {
+    const { data: extras } = await admin.from('platforms').select('igdb_id').in('name', nomes);
+    (extras ?? []).forEach((p) => todas.add(p.igdb_id));
+  }
+  return todas;
+}
+
+// ---------- sugestão do dia ----------
+const TROCAS_POR_DIA = 3;
+const POOL_VALIDADE_MS = 7 * 24 * 60 * 60 * 1000;
+const POOL_PLATAFORMAS_POR_VEZ = 6;
+
+type Jogo = { igdb_id: number; name: string; cover_image_id: string | null; platform_ids: number[]; adult: boolean };
+const COLUNAS_JOGO = 'igdb_id, name, cover_image_id, first_release, platform_ids, adult';
+
+const hojeNoBrasil = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo' }).format(new Date());
+const sortear = <T,>(lista: T[]): T | null => (lista.length ? lista[Math.floor(Math.random() * lista.length)] : null);
+
+function menorDeIdade(nascimento: string | null | undefined): boolean {
+  if (!nascimento) return false;
+  const [a, m, d] = nascimento.split('-').map(Number);
+  const hoje = new Date();
+  let anos = hoje.getFullYear() - a;
+  if (hoje.getMonth() + 1 < m || (hoje.getMonth() + 1 === m && hoje.getDate() < d)) anos--;
+  return anos < 18;
+}
+
+/** Lista de jogos bem avaliados de cada plataforma, refeita uma vez por semana. */
+async function garantirPool(plataformasIds: number[]) {
+  const { data: metas } = await admin.from('suggestion_pool_meta').select('platform_id, built_at').in('platform_id', plataformasIds);
+  const prontas = new Map<number, number>((metas ?? []).map((m: any) => [m.platform_id, new Date(m.built_at).getTime()]));
+  const velhas = plataformasIds
+    .filter((id) => !prontas.has(id) || Date.now() - prontas.get(id)! > POOL_VALIDADE_MS)
+    .slice(0, POOL_PLATAFORMAS_POR_VEZ);
+
+  // Até 3 plataformas ao mesmo tempo (o IGDB aceita 4 pedidos por segundo)
+  for (let i = 0; i < velhas.length; i += 3) {
+    await Promise.all(velhas.slice(i, i + 3).map(montarPool));
+  }
+}
+
+async function montarPool(id: number) {
+  const inicio = Date.now();
+  const brutos = await consultarJogos(
+    '',
+    `where platforms = (${id}) & total_rating >= 78 & total_rating_count >= 20; sort total_rating_count desc; limit 150;`,
+  );
+  const itens = brutos.filter(ehJogoValido).map((x) => formatar(x, false));
+  if (itens.length) {
+    const { error: e1 } = await admin.from('games').upsert(itens, { onConflict: 'igdb_id' });
+    if (e1) console.error('pool: games', id, e1.message);
+    await admin.from('suggestion_pool').delete().eq('platform_id', id);
+    const { error: e2 } = await admin.from('suggestion_pool').insert(itens.map((g) => ({ platform_id: id, game_id: g.igdb_id })));
+    if (e2) console.error('pool: lista', id, e2.message);
+  }
+  await admin.from('suggestion_pool_meta').upsert({ platform_id: id, built_at: new Date().toISOString() });
+  console.log(`pool: plataforma ${id}, ${itens.length} jogos, ${Date.now() - inicio} ms`);
+}
+
+/** Jogos com a ficha mínima para filtrar; busca no IGDB os que ainda não temos. */
+async function jogosPorId(ids: number[]): Promise<Map<number, Jogo>> {
+  const mapa = new Map<number, Jogo>();
+  if (!ids.length) return mapa;
+  const { data } = await admin.from('games').select(COLUNAS_JOGO).in('igdb_id', ids);
+  (data ?? []).forEach((g) => mapa.set(g.igdb_id, g));
+  // Jogos guardados antes da 0.2.0 não têm platform_ids: busca de novo
+  const faltam = ids.filter((id) => !mapa.get(id)?.platform_ids?.length).slice(0, 50);
+  if (faltam.length) {
+    const brutos = await consultarJogos('', `where id = (${faltam.join(',')}); limit ${faltam.length};`);
+    const itens = brutos.filter(ehJogoValido).map((x) => formatar(x, false));
+    if (itens.length) {
+      await admin.from('games').upsert(itens, { onConflict: 'igdb_id' });
+      itens.forEach((g) => mapa.set(g.igdb_id, g as Jogo));
+    }
+  }
+  return mapa;
+}
+
+/** Sugestão a partir dos jogos parecidos com o que a pessoa joga ou avaliou bem. */
+async function porHistorico(sementes: number[], serve: (g?: Jogo) => boolean): Promise<{ jogo: Jogo; motivo: number } | null> {
+  const { data: salvos } = await admin.from('games').select('igdb_id, name, similar_ids').in('igdb_id', sementes);
+  const fichas = new Map<number, any>((salvos ?? []).map((g: any) => [g.igdb_id, g]));
+  const semParecidos = sementes.filter((id) => !Array.isArray(fichas.get(id)?.similar_ids));
+  if (semParecidos.length) {
+    const brutos = await consultarJogos(', summary, similar_games', `where id = (${semParecidos.join(',')}); limit ${semParecidos.length};`);
+    const linhas = brutos.filter((x) => x?.name).map((x) => formatar(x, true));
+    if (linhas.length) {
+      await admin.from('games').upsert(linhas, { onConflict: 'igdb_id' });
+      linhas.forEach((g) => fichas.set(g.igdb_id, { igdb_id: g.igdb_id, name: g.name, similar_ids: g.similar_ids }));
+    }
+  }
+
+  // Candidatos na ordem das sementes (o que está jogando vem primeiro)
+  const motivoDe = new Map<number, number>();
+  for (const id of sementes) {
+    for (const parecido of fichas.get(id)?.similar_ids ?? []) {
+      if (!motivoDe.has(parecido)) motivoDe.set(parecido, id);
+    }
+  }
+  const jogos = await jogosPorId([...motivoDe.keys()]);
+  const bons = [...motivoDe.keys()].map((id) => jogos.get(id)).filter(serve) as Jogo[];
+  const escolha = sortear(bons);
+  return escolha ? { jogo: escolha, motivo: motivoDe.get(escolha.igdb_id)! } : null;
+}
+
+async function doPool(plataformasIds: number[], serve: (g?: Jogo) => boolean): Promise<Jogo | null> {
+  await garantirPool(plataformasIds);
+  const { data } = await admin
+    .from('suggestion_pool')
+    .select(`game_id, games(${COLUNAS_JOGO})`)
+    .in('platform_id', plataformasIds)
+    .limit(3000);
+  const vistos = new Set<number>();
+  const bons = (data ?? [])
+    .map((l: any) => l.games as Jogo)
+    .filter((g) => g && !vistos.has(g.igdb_id) && vistos.add(g.igdb_id) && serve(g));
+  return sortear(bons);
+}
+
+async function montar(linha: any, plataformasIds: Set<number>) {
+  const ids = [linha.game_id, linha.reason_game_id].filter(Boolean);
+  const { data: jogos } = await admin.from('games').select(COLUNAS_JOGO).in('igdb_id', ids);
+  const jogo = (jogos ?? []).find((g) => g.igdb_id === linha.game_id);
+  const motivo = (jogos ?? []).find((g) => g.igdb_id === linha.reason_game_id);
+  const nas = (jogo?.platform_ids ?? []).filter((p: number) => plataformasIds.has(p));
+  const { data: nomes } = nas.length
+    ? await admin.from('platforms').select('igdb_id, name, abbreviation').in('igdb_id', nas)
+    : { data: [] };
+  return {
+    sugestao: {
+      dia: linha.day,
+      jogo: jogo
+        ? { igdb_id: jogo.igdb_id, name: jogo.name, cover_image_id: jogo.cover_image_id, first_release: jogo.first_release }
+        : null,
+      plataformas: (nomes ?? []).map((p) => ({ igdb_id: p.igdb_id, name: p.name, abbreviation: p.abbreviation })),
+      motivo: motivo ? { igdb_id: motivo.igdb_id, name: motivo.name } : null,
+      trocas_restantes: Math.max(0, TROCAS_POR_DIA - linha.swaps),
+      dispensada: linha.dismissed,
+    },
+  };
+}
+
+async function sugestao(userId: string, trocar: boolean) {
+  const hoje = hojeNoBrasil();
+  const [{ data: perfil, error: erroPerfil }, { data: privado }, { data: atual }, { data: registros, error: erroRegistros }] = await Promise.all([
+    admin.from('profiles').select('platforms').eq('id', userId).maybeSingle(),
+    admin.from('profile_private').select('birth_date').eq('id', userId).maybeSingle(),
+    admin.from('daily_suggestions').select('*').eq('user_id', userId).eq('day', hoje).maybeSingle(),
+    admin.from('logs').select('game_id, status, rating, updated_at').eq('user_id', userId),
+  ]);
+  if (erroPerfil) console.error('sugestao: perfil', erroPerfil.message, erroPerfil.code);
+  if (erroRegistros) console.error('sugestao: registros', erroRegistros.message);
+  const minhas: number[] = perfil?.platforms ?? [];
+  if (!minhas.length) return { precisa_plataformas: true };
+  const plataformasIds = await expandirPlataformas(minhas);
+
+  if (atual && !trocar) return montar(atual, plataformasIds);
+
+  const registrados = new Set((registros ?? []).map((r) => r.game_id));
+  let trocas = 0;
+  if (atual) {
+    // Se a pessoa já registrou o jogo sugerido ("Quero jogar" ou "Já joguei"), a próxima não conta como troca
+    const gratis = registrados.has(atual.game_id);
+    if (!gratis && atual.swaps >= TROCAS_POR_DIA) {
+      return {
+        ...(await montar(atual, plataformasIds)),
+        erro: 'limite_trocas',
+        mensagem: 'Você já trocou 3 vezes hoje. Amanhã tem outra sugestão.',
+      };
+    }
+    trocas = atual.swaps + (gratis ? 0 : 1);
+  }
+
+  const { data: dentro } = await admin.rpc('igdb_rate_hit', { p_user: userId, p_max: BUSCAS_POR_MINUTO });
+  if (dentro === false) return { erro: 'limite', mensagem: 'Muitos pedidos em pouco tempo. Espere um minuto.' };
+
+  const menor = menorDeIdade(privado?.birth_date);
+  const { data: vistosLinhas } = await admin.from('suggestion_seen').select('game_id').eq('user_id', userId);
+  const vistos = new Set((vistosLinhas ?? []).map((v) => v.game_id));
+  if (atual) vistos.add(atual.game_id);
+  const serveCom = (ignorarVistos: boolean) => (g?: Jogo) =>
+    Boolean(g) &&
+    !registrados.has(g!.igdb_id) &&
+    (ignorarVistos || !vistos.has(g!.igdb_id)) &&
+    !(menor && g!.adult) &&
+    (g!.platform_ids ?? []).some((p) => plataformasIds.has(p));
+
+  // Sementes: o que está jogando primeiro, depois o que zerou com nota boa (7+)
+  const sementes = (registros ?? [])
+    .filter((r) => r.status === 'playing' || (r.status === 'finished' && (r.rating == null || r.rating >= 7)))
+    .sort((a, b) => (a.status === b.status ? b.updated_at.localeCompare(a.updated_at) : a.status === 'playing' ? -1 : 1))
+    .slice(0, 5)
+    .map((r) => r.game_id);
+
+  let escolha: Jogo | null = null;
+  let motivo: number | null = null;
+  if (sementes.length) {
+    const r = await porHistorico(sementes, serveCom(false));
+    if (r) {
+      escolha = r.jogo;
+      motivo = r.motivo;
+    }
+  }
+  const lista = [...plataformasIds];
+  if (!escolha) escolha = await doPool(lista, serveCom(false));
+  if (!escolha && vistos.size) {
+    // Já viu tudo: recomeça a lista
+    await admin.from('suggestion_seen').delete().eq('user_id', userId);
+    escolha = await doPool(lista, serveCom(true));
+  }
+  if (!escolha) return { vazio: true };
+
+  const linha = {
+    user_id: userId,
+    day: hoje,
+    game_id: escolha.igdb_id,
+    reason_game_id: motivo,
+    swaps: trocas,
+    dismissed: false,
+    updated_at: new Date().toISOString(),
+  };
+  const { error: erroLinha } = await admin.from('daily_suggestions').upsert(linha, { onConflict: 'user_id,day' });
+  if (erroLinha) console.error('sugestao: salvar', erroLinha.message);
+  await admin.from('suggestion_seen').upsert({ user_id: userId, game_id: escolha.igdb_id }, { onConflict: 'user_id,game_id' });
+  return montar(linha, plataformasIds);
+}
+
+async function dispensar(userId: string) {
+  await admin.from('daily_suggestions').update({ dismissed: true }).eq('user_id', userId).eq('day', hojeNoBrasil());
+  return { ok: true };
 }
 
 // ---------- entrada ----------
@@ -169,6 +475,15 @@ Deno.serve(async (req) => {
     const corpo = await req.json().catch(() => ({}));
     if (corpo.acao === 'buscar') return resposta(await buscar(corpo.q, usuario.user.id));
     if (corpo.acao === 'jogo') return resposta(await jogo(corpo.id, usuario.user.id));
+    if (corpo.acao === 'plataformas') return resposta(await plataformas());
+    if (corpo.acao === 'sugestao') {
+      const inicio = Date.now();
+      const r: any = await sugestao(usuario.user.id, corpo.trocar === true);
+      const tipo = r.precisa_plataformas ? 'sem plataformas' : r.vazio ? 'vazia' : r.erro ? `erro ${r.erro}` : `jogo ${r.sugestao?.jogo?.igdb_id}`;
+      console.log(`sugestao: ${tipo}, ${Date.now() - inicio} ms`);
+      return resposta(r);
+    }
+    if (corpo.acao === 'dispensar') return resposta(await dispensar(usuario.user.id));
     return resposta({ erro: 'acao' }, 400);
   } catch (e) {
     console.error('igdb:', (e as Error).message);
