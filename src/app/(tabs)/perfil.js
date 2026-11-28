@@ -3,6 +3,7 @@ import { Pressable, View } from 'react-native';
 import { Aviso, Tela, Texto, Titulo } from '../../components/ui';
 import { ConteudoPerfil } from '../../components/ConteudoPerfil';
 import { MenuPerfil } from '../../components/MenuPerfil';
+import { SelosPlataformas } from '../../components/SeletorPlataformas';
 import { Avatar } from '../../components/social';
 import { useAuth } from '../../lib/auth';
 import { useTheme } from '../../theme';
@@ -37,6 +38,7 @@ export default function Perfil() {
           <Titulo style={{ fontSize: 28 }}>@{perfil?.username}</Titulo>
           {perfil?.display_name ? <Texto>{perfil.display_name}</Texto> : null}
           {perfil?.bio ? <Texto suave style={{ fontSize: 15 }}>{perfil.bio}</Texto> : null}
+          <SelosPlataformas ids={perfil?.platforms} />
         </View>
       </View>
 

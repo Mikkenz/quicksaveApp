@@ -5,6 +5,8 @@ import { Aviso, Tela, Texto, Titulo } from '../../components/ui';
 import { Cabecalho } from '../../components/Cabecalho';
 import { ConteudoPerfil } from '../../components/ConteudoPerfil';
 import { Denunciar } from '../../components/Denunciar';
+import { SelosPlataformas } from '../../components/SeletorPlataformas';
+import { minhasPlataformas } from '../../lib/plataformas';
 import { Avatar, BotaoPequeno, BotaoRelacao } from '../../components/social';
 import { atualizarContagens } from '../../lib/contagens';
 import { bloquear, desfazerAmizade, perfilPublico } from '../../lib/social';
@@ -14,6 +16,7 @@ export default function PerfilPublico() {
   const { username } = useLocalSearchParams();
   const { cores } = useTheme();
   const [perfil, setPerfil] = useState(undefined);
+  const [plataformas, setPlataformas] = useState([]);
   const [erro, setErro] = useState(null);
   const [opcoes, setOpcoes] = useState(false);
   const [confirmar, setConfirmar] = useState(null); // 'bloquear' | 'desfazer'
@@ -26,6 +29,7 @@ export default function PerfilPublico() {
       return;
     }
     setPerfil(r.perfil);
+    if (r.perfil?.id) minhasPlataformas(r.perfil.id).then(setPlataformas);
   }, [username]);
 
   useFocusEffect(
@@ -78,6 +82,7 @@ export default function PerfilPublico() {
         <View style={{ flex: 1, gap: 2 }}>
           {perfil.display_name ? <Titulo nivel={2}>{perfil.display_name}</Titulo> : null}
           {perfil.bio ? <Texto suave style={{ fontSize: 15 }}>{perfil.bio}</Texto> : null}
+          {bloqueado ? null : <SelosPlataformas ids={plataformas} />}
         </View>
       </View>
 

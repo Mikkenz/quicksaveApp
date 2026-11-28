@@ -1,6 +1,8 @@
 import { useState } from 'react';
 import { View } from 'react-native';
-import { Aviso, Botao, LinkTexto, Tela, Texto, Titulo } from '../components/ui';
+import { Aviso, Botao, LinkTexto, Rotulo, Tela, Texto, Titulo } from '../components/ui';
+import { SeletorPlataformas } from '../components/SeletorPlataformas';
+import { salvarMinhasPlataformas } from '../lib/plataformas';
 import { Caixa, CampoUsuario, CamposIdade, useUsuarioDisponivel } from '../components/CamposPerfil';
 import { LinksTermos } from '../components/LinksTermos';
 import { useAuth } from '../lib/auth';
@@ -24,7 +26,8 @@ function dataParaTexto(iso) {
 }
 
 export default function CompletarPerfil() {
-  const { perfil, privado, recarregarPerfil, sair } = useAuth();
+  const { perfil, privado, sessao, recarregarPerfil, sair } = useAuth();
+  const [plataformas, setPlataformas] = useState(perfil?.platforms || []);
   const [usuario, setUsuario] = useState(perfil?.username || '');
   const [nascimento, setNascimento] = useState(dataParaTexto(privado?.birth_date));
   const [responsavel, setResponsavel] = useState(privado?.guardian_email || '');
@@ -57,6 +60,9 @@ export default function CompletarPerfil() {
       return;
     }
     setCarregando(true);
+    // As plataformas vão antes: depois do complete_profile o app já troca de tela.
+    // Se falhar, a pessoa segue; dá para escolher depois em Editar perfil.
+    if (!soTermos && sessao?.user?.id) await salvarMinhasPlataformas(sessao.user.id, plataformas);
     const { error } = await supabase.rpc('complete_profile', {
       p_username: usuario,
       p_birth_date: iso,
@@ -93,6 +99,12 @@ export default function CompletarPerfil() {
         erroData={erros.data}
         erroResponsavel={erros.responsavel}
       />
+      {soTermos ? null : (
+        <View style={{ gap: 8 }}>
+          <Rotulo>Em quais plataformas você joga?</Rotulo>
+          <SeletorPlataformas valor={plataformas} onChange={setPlataformas} rotulo="Em quais plataformas você joga?" />
+        </View>
+      )}
       <Caixa marcado={aceite} onChange={setAceite}>
         <Texto style={{ fontSize: 15, lineHeight: 21 }}>Li e aceito os termos de uso e a política de privacidade.</Texto>
       </Caixa>

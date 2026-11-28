@@ -8,7 +8,7 @@ const AuthContext = createContext(null);
 
 async function buscarPerfil(userId) {
   const [{ data: perfil }, { data: privado }] = await Promise.all([
-    supabase.from('profiles').select('id, username, display_name, avatar_url, bio, role, suspended_at, suspended_reason').eq('id', userId).maybeSingle(),
+    supabase.from('profiles').select('id, username, display_name, avatar_url, bio, platforms, role, suspended_at, suspended_reason').eq('id', userId).maybeSingle(),
     supabase.from('profile_private').select('birth_date, guardian_email, guardian_consent_at, terms_version, terms_accepted_at').eq('id', userId).maybeSingle(),
   ]);
   return { perfil, privado };

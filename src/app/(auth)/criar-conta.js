@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { View } from 'react-native';
-import { Aviso, Botao, Campo, Tela, Texto } from '../../components/ui';
+import { Aviso, Botao, Campo, Rotulo, Tela, Texto } from '../../components/ui';
+import { SeletorPlataformas } from '../../components/SeletorPlataformas';
 import { Cabecalho } from '../../components/Cabecalho';
 import { Caixa, CampoUsuario, CamposIdade, useUsuarioDisponivel } from '../../components/CamposPerfil';
 import { LinksTermos } from '../../components/LinksTermos';
@@ -15,6 +16,7 @@ export default function CriarConta() {
   const [senha, setSenha] = useState('');
   const [nascimento, setNascimento] = useState('');
   const [responsavel, setResponsavel] = useState('');
+  const [plataformas, setPlataformas] = useState([]);
   const [aceite, setAceite] = useState(false);
   const [erros, setErros] = useState({});
   const [erroGeral, setErroGeral] = useState(null);
@@ -62,6 +64,7 @@ export default function CriarConta() {
           birth_date: iso,
           guardian_email: precisaResponsavel ? responsavel.trim() : null,
           terms_version: VERSAO_TERMOS,
+          platforms: plataformas,
         },
       },
     });
@@ -103,6 +106,10 @@ export default function CriarConta() {
         erroData={erros.data}
         erroResponsavel={erros.responsavel}
       />
+      <View style={{ gap: 8 }}>
+        <Rotulo>Em quais plataformas você joga?</Rotulo>
+        <SeletorPlataformas valor={plataformas} onChange={setPlataformas} rotulo="Em quais plataformas você joga?" />
+      </View>
       <Caixa marcado={aceite} onChange={setAceite}>
         <Texto style={{ fontSize: 15, lineHeight: 21 }}>Li e aceito os termos de uso e a política de privacidade.</Texto>
       </Caixa>
