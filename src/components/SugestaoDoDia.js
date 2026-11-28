@@ -33,7 +33,7 @@ function ChipPlataforma({ plataforma }) {
 
 /** "O que jogar hoje": um jogo por dia, no topo da aba Amigos. */
 export function SugestaoDoDia() {
-  const { sessao } = useAuth();
+  const { sessao, recarregarPerfil } = useAuth();
   const userId = sessao?.user?.id;
   const { cores, fonts } = useTheme();
   // carregando | plataformas | sugestao | vazio | escondida
@@ -97,6 +97,7 @@ export function SugestaoDoDia() {
       setErro(r.erro);
       return;
     }
+    recarregarPerfil();
     const s = await sugestaoDoDia();
     setOcupado(null);
     aplicar(s);

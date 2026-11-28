@@ -184,3 +184,57 @@ export function SeletorPlataformas({ valor = [], onChange, multiplo = true, rotu
     </View>
   );
 }
+
+/** Selos com as plataformas da pessoa, para o perfil. Não aparece nada se ela não escolheu nenhuma. */
+export function SelosPlataformas({ ids = [] }) {
+  const { cores, fonts } = useTheme();
+  const [todas, setTodas] = useState(null);
+
+  useEffect(() => {
+    if (!ids?.length) return;
+    let ativo = true;
+    listarPlataformas().then((l) => ativo && setTodas(l));
+    return () => {
+      ativo = false;
+    };
+  }, [ids?.length]);
+
+  if (!ids?.length || !todas?.length) return null;
+  // As quatro principais primeiro, na ordem de sempre; depois as outras, na ordem da lista
+  const escolhidas = todas.filter((p) => ids.includes(p.igdb_id));
+  const ordem = (p) => {
+    const i = PRINCIPAIS.findIndex((x) => x.nome === p.name);
+    return i === -1 ? PRINCIPAIS.length : i;
+  };
+  const selos = [...escolhidas].sort((a, b) => ordem(a) - ordem(b));
+  if (!selos.length) return null;
+
+  return (
+    <View
+      accessible
+      aria-label={`Joga em: ${selos.map((p) => rotuloPlataforma(p)).join(', ')}`}
+      style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 4 }}
+    >
+      {selos.map((p) => {
+        const cor = PRINCIPAIS.find((x) => x.nome === p.name)?.cor;
+        return (
+          <View
+            key={p.igdb_id}
+            style={{
+              paddingHorizontal: 8,
+              paddingVertical: 3,
+              borderWidth: 2,
+              borderColor: cores.borda,
+              borderRadius: 8,
+              backgroundColor: cor || cores.primario,
+            }}
+          >
+            <Text style={{ fontFamily: fonts.monoMedia, fontSize: 12, color: cor ? '#ffffff' : cores.textoNoPrimario }}>
+              {rotuloPlataforma(p)}
+            </Text>
+          </View>
+        );
+      })}
+    </View>
+  );
+}
