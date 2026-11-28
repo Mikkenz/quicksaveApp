@@ -76,6 +76,28 @@ export function criarEndereco(nome) {
     .replace(/-+$/g, '');
 }
 
+// ---------- Regras ----------
+// Valem em todas as comunidades e ninguém edita. Ficam no app, não no banco.
+export const REGRAS_FIXAS = ['Marque spoilers.', 'Respeite todo mundo.', 'Sem ódio nem difamação.'];
+export const MAX_REGRAS = 10;
+export const TAMANHO_REGRA = 150;
+
+/** Regras do dono, guardadas uma por linha, viram lista (sem "1." ou "-" do começo). */
+export function regrasDoTexto(texto) {
+  return String(texto || '')
+    .split(/\r?\n/)
+    .map((s) => s.replace(/^\s*(\d+[.)]|[-*•])\s*/, '').trim())
+    .filter(Boolean);
+}
+
+/** Lista de regras do dono → texto para guardar (uma por linha, sem as vazias). */
+export function textoDasRegras(lista) {
+  return lista
+    .map((s) => String(s).replace(/\s+/g, ' ').trim())
+    .filter(Boolean)
+    .join('\n');
+}
+
 // ---------- Comunidades ----------
 export const criarComunidade = (nome, endereco, descricao, regras) =>
   rpc('create_community', { p_name: nome, p_slug: endereco, p_description: descricao, p_rules: regras });

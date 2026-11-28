@@ -57,3 +57,9 @@ export const IconeGrupo = (p) => (
 export const IconePlay = (p) => (
   <Base {...p}><Path d="M8 5.5v13l10.5-6.5z" /></Base>
 );
+export const IconeCadeado = (p) => (
+  <Base {...p}><Path d="M6 11h12v9H6zM8.5 11V8a3.5 3.5 0 0 1 7 0v3" /></Base>
+);
+export const IconeFechar = (p) => (
+  <Base {...p}><Path d="M6 6l12 12M18 6L6 18" /></Base>
+);
