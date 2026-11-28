@@ -8,6 +8,7 @@ import { BotaoPequeno } from '../../components/social';
 import { CartaoTopico } from '../../components/comunidades';
 import { Denunciar } from '../../components/Denunciar';
 import { CampoBusca } from '../../components/busca';
+import { ListaRegras } from '../../components/Regras';
 import { useAuth } from '../../lib/auth';
 import {
   TIPOS_TOPICO,
@@ -16,6 +17,7 @@ import {
   comunidade,
   marcarVista,
   participar,
+  regrasDoTexto,
   sairDaComunidade,
   topicos,
 } from '../../lib/comunidades';
@@ -84,8 +86,8 @@ export default function PaginaComunidade() {
   );
 
   async function entrar() {
-    // Mostra as regras antes de entrar
-    if (c.rules && !confirmarEntrada) {
+    // Toda comunidade tem regras (pelo menos as fixas): mostra e pede o aceite antes de entrar
+    if (!confirmarEntrada) {
       setConfirmarEntrada(true);
       setVerRegras(true);
       return;
@@ -142,7 +144,7 @@ export default function PaginaComunidade() {
         ) : c.my_role === 'owner' ? null : (
           <BotaoPequeno titulo={confirmarSaida ? 'Toque de novo para sair' : 'Sair da comunidade'} onPress={sair} />
         )}
-        {c.rules ? <BotaoPequeno titulo={verRegras ? 'Esconder regras' : 'Regras'} onPress={() => setVerRegras(!verRegras)} /> : null}
+        <BotaoPequeno titulo={verRegras ? 'Esconder regras' : 'Regras'} onPress={() => setVerRegras(!verRegras)} />
         {c.can_moderate ? <BotaoPequeno titulo="Gerenciar" onPress={() => router.push(`/comunidade/gerenciar/${c.slug}`)} /> : null}
         {c.can_moderate && c.open_reports ? (
           <BotaoPequeno titulo={`Denúncias (${c.open_reports})`} variante="destaque" onPress={() => router.push('/denuncias')} />
@@ -150,10 +152,10 @@ export default function PaginaComunidade() {
         {c.my_role === 'owner' ? null : <Denunciar tipo="community" alvo={c.id} descricao="esta comunidade" />}
       </View>
 
-      {verRegras && c.rules ? (
+      {verRegras ? (
         <Cartao style={{ gap: 6 }}>
           <Rotulo>Regras</Rotulo>
-          <Texto style={{ fontSize: 16 }}>{c.rules}</Texto>
+          <ListaRegras regras={regrasDoTexto(c.rules)} />
         </Cartao>
       ) : null}
 

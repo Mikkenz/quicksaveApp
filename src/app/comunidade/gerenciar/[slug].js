@@ -4,6 +4,7 @@ import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { Aviso, Botao, Campo, Rotulo, Tela, Texto } from '../../../components/ui';
 import { Cabecalho } from '../../../components/Cabecalho';
 import { BotaoPequeno, LinhaPessoa } from '../../../components/social';
+import { EditorRegras } from '../../../components/Regras';
 import { useAuth } from '../../../lib/auth';
 import {
   apagarComunidade,
@@ -14,6 +15,8 @@ import {
   desbanir,
   editarComunidade,
   membrosDaComunidade,
+  regrasDoTexto,
+  textoDasRegras,
 } from '../../../lib/comunidades';
 import { useTheme } from '../../../theme';
 
@@ -29,7 +32,7 @@ export default function GerenciarComunidade() {
   const [banidos, setBanidos] = useState([]);
   const [nome, setNome] = useState('');
   const [descricao, setDescricao] = useState('');
-  const [regras, setRegras] = useState('');
+  const [regras, setRegras] = useState([]);
   const [confirmar, setConfirmar] = useState(null);
   const [erro, setErro] = useState(null);
   const [ok, setOk] = useState(null);
@@ -41,7 +44,7 @@ export default function GerenciarComunidade() {
     if (!com) return;
     setNome(com.name);
     setDescricao(com.description || '');
-    setRegras(com.rules || '');
+    setRegras(regrasDoTexto(com.rules));
     const [m, b] = await Promise.all([membrosDaComunidade(com.id), banidosDaComunidade(com.id)]);
     setMembros(m);
     setBanidos(b);
@@ -71,7 +74,7 @@ export default function GerenciarComunidade() {
   async function salvar() {
     if (nome.trim().length < 3) return setErro('O nome precisa ter pelo menos 3 letras.');
     setSalvando(true);
-    await acao(editarComunidade(c.id, nome.trim(), descricao.trim(), regras.trim()), 'Informações salvas.');
+    await acao(editarComunidade(c.id, nome.trim(), descricao.trim(), textoDasRegras(regras)), 'Informações salvas.');
     setSalvando(false);
   }
 
@@ -106,7 +109,10 @@ export default function GerenciarComunidade() {
           <Rotulo>Informações</Rotulo>
           <Campo rotulo="Nome" value={nome} onChangeText={setNome} maxLength={50} />
           <Campo rotulo="Descrição" value={descricao} onChangeText={setDescricao} maxLength={300} multiline dica={`${descricao.length}/300`} />
-          <Campo rotulo="Regras" value={regras} onChangeText={setRegras} maxLength={2000} multiline dica={`${regras.length}/2000`} />
+          <View style={{ gap: 8 }}>
+            <Rotulo>Regras</Rotulo>
+            <EditorRegras valor={regras} onChange={setRegras} />
+          </View>
           <Botao titulo="Salvar informações" variante="primario" onPress={salvar} carregando={salvando} />
         </View>
       ) : null}
