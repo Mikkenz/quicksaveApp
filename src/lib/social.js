@@ -121,6 +121,7 @@ const VERBOS = {
   dropped: 'largou',
   rated: 'avaliou',
   reviewed: 'escreveu sobre',
+  week: 'jogou nesta semana',
 };
 export const verboAtividade = (tipo) => VERBOS[tipo] || 'registrou';
 

@@ -156,7 +156,7 @@ export default function Registrar() {
       has_spoilers: spoiler,
       visibility: menorDeIdade ? 'friends' : visibilidade,
     };
-    // Horas só valem para "Zerei" e "Larguei"; nos outros status, o valor guardado fica como está
+    // Horas valem para todos menos "Quero jogar"; nele, o valor guardado fica como está
     if (pedeHoras) {
       const h = horas.trim();
       if (h && !/^\d{1,4}$/.test(h)) {
@@ -197,7 +197,7 @@ export default function Registrar() {
     else fechar();
   }
 
-  const pedeHoras = status === 'finished' || status === 'dropped';
+  const pedeHoras = status !== 'wishlist';
 
   const escolhida = paraData(termino);
   // Só mostra datas que já existem ou que a pessoa escolheu
