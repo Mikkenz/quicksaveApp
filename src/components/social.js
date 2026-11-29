@@ -240,6 +240,44 @@ function BarraReacoes({ item, aoMudar, comComentarios = true }) {
 }
 
 /** Cartão de uma atividade do feed: "@ana zerou Hades em 38 h". */
+const MAX_JOGOS_RESUMO = 5;
+const STATUS_RESUMO = { finished: 'zerou', dropped: 'largou' };
+
+/** Texto do resumo da semana no feed: "@ana jogou 15 h nesta semana" e os jogos, com as horas de cada. */
+function ResumoDaSemana({ item }) {
+  const { cores, fonts } = useTheme();
+  const jogos = Array.isArray(item.details?.games) ? item.details.games : [];
+  const mostrados = jogos.slice(0, MAX_JOGOS_RESUMO);
+  const resto = jogos.length - mostrados.length;
+  return (
+    <View style={{ flex: 1, gap: 4 }}>
+      <Text style={{ fontFamily: fonts.corpo, fontSize: 16, lineHeight: 22, color: cores.texto }}>
+        <Text role="link" onPress={() => router.push(`/u/${item.username}`)} style={{ fontFamily: fonts.display, color: cores.link }}>
+          @{item.username}
+        </Text>
+        {' jogou '}
+        <Text style={{ fontFamily: fonts.display }}>{`${item.details?.hours ?? 0} h`}</Text>
+        {' nesta semana'}
+      </Text>
+      {mostrados.map((j) => (
+        <Text
+          key={j.id}
+          role="link"
+          onPress={() => router.push(`/jogo/${j.id}`)}
+          style={{ fontFamily: fonts.mono, fontSize: 12, lineHeight: 18, color: cores.textoSuave }}
+          numberOfLines={1}
+        >
+          {`${j.name} · ${j.hours} h${STATUS_RESUMO[j.status] ? ` (${STATUS_RESUMO[j.status]})` : ''}`}
+        </Text>
+      ))}
+      {resto > 0 ? (
+        <Text style={{ fontFamily: fonts.mono, fontSize: 12, color: cores.textoSuave }}>{`e mais ${resto} ${resto === 1 ? 'jogo' : 'jogos'}`}</Text>
+      ) : null}
+      <Text style={{ fontFamily: fonts.mono, fontSize: 12, color: cores.textoSuave }}>{tempoRelativo(item.created_at)}</Text>
+    </View>
+  );
+}
+
 export function CartaoAtividade({ item, aoMudar, comComentarios = true, reviewCompleta }) {
   const { cores, fonts } = useTheme();
   const meuId = useAuth().sessao?.user?.id;
@@ -251,19 +289,23 @@ export function CartaoAtividade({ item, aoMudar, comComentarios = true, reviewCo
         <Pressable role="link" aria-label={`Abrir ${item.game_name}`} onPress={() => router.push(`/jogo/${item.game_id}`)}>
           <Capa imageId={item.cover_image_id} pessoal={item.custom_cover} nome={item.game_name} largura={52} tamanho="t_cover_small" />
         </Pressable>
-        <View style={{ flex: 1, gap: 4 }}>
-          <Estrelas valor={item.rating} tamanho={reviewCompleta ? 20 : 13} />
-          <Text style={{ fontFamily: fonts.corpo, fontSize: 16, lineHeight: 22, color: cores.texto }}>
-            <Text role="link" onPress={() => router.push(`/u/${item.username}`)} style={{ fontFamily: fonts.display, color: cores.link }}>
-              @{item.username}
+        {item.type === 'week' ? (
+          <ResumoDaSemana item={item} />
+        ) : (
+          <View style={{ flex: 1, gap: 4 }}>
+            <Estrelas valor={item.rating} tamanho={reviewCompleta ? 20 : 13} />
+            <Text style={{ fontFamily: fonts.corpo, fontSize: 16, lineHeight: 22, color: cores.texto }}>
+              <Text role="link" onPress={() => router.push(`/u/${item.username}`)} style={{ fontFamily: fonts.display, color: cores.link }}>
+                @{item.username}
+              </Text>
+              {` ${verboAtividade(item.type)} `}
+              <Text role="link" onPress={() => router.push(`/jogo/${item.game_id}`)} style={{ fontFamily: fonts.display }}>
+                {item.game_name}
+              </Text>
             </Text>
-            {` ${verboAtividade(item.type)} `}
-            <Text role="link" onPress={() => router.push(`/jogo/${item.game_id}`)} style={{ fontFamily: fonts.display }}>
-              {item.game_name}
-            </Text>
-          </Text>
-          <Text style={{ fontFamily: fonts.mono, fontSize: 12, color: cores.textoSuave }}>{meta}</Text>
-        </View>
+            <Text style={{ fontFamily: fonts.mono, fontSize: 12, color: cores.textoSuave }}>{meta}</Text>
+          </View>
+        )}
       </View>
       <TextoReview texto={item.review} spoiler={item.has_spoilers} aberto={item.user_id === meuId} linhas={reviewCompleta ? undefined : 5} />
       <BarraReacoes item={item} aoMudar={aoMudar} comComentarios={comComentarios} />

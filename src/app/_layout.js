@@ -98,6 +98,7 @@ function Navegacao() {
           <Stack.Screen name="rewind/[periodo]" options={{ presentation: 'fullScreenModal', animation: 'fade' }} />
           <Stack.Screen name="admin/rewind" />
           <Stack.Screen name="conta" />
+          <Stack.Screen name="semana" />
         </Stack.Protected>
         {/* Aberta pelo link do e-mail, logado ou não */}
         <Stack.Protected guard={recuperando}>
