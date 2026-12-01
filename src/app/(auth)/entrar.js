@@ -3,6 +3,8 @@ import { View } from 'react-native';
 import { router } from 'expo-router';
 import { Aviso, Botao, Campo, LinkTexto, Tela } from '../../components/ui';
 import { Cabecalho } from '../../components/Cabecalho';
+import { BotaoPequeno } from '../../components/social';
+import { reenviarConfirmacao } from '../../lib/conta';
 import { supabase } from '../../lib/supabase';
 import { erroEmail } from '../../lib/validacao';
 
@@ -11,6 +13,8 @@ export default function Entrar() {
   const [senha, setSenha] = useState('');
   const [erro, setErro] = useState(null);
   const [carregando, setCarregando] = useState(false);
+  const [naoConfirmado, setNaoConfirmado] = useState(false);
+  const [reenvio, setReenvio] = useState(null);
 
   async function entrar() {
     setErro(null);
@@ -18,9 +22,11 @@ export default function Entrar() {
       setErro('Preencha e-mail e senha.');
       return;
     }
+    setReenvio(null);
     setCarregando(true);
     const { error } = await supabase.auth.signInWithPassword({ email: email.trim(), password: senha });
     setCarregando(false);
+    setNaoConfirmado(error?.code === 'email_not_confirmed');
     if (error) {
       if (error.code === 'email_not_confirmed') setErro('Confirme seu e-mail pelo link que enviamos antes de entrar.');
       else if (error.code === 'invalid_credentials') setErro('E-mail ou senha incorretos.');
@@ -29,12 +35,24 @@ export default function Entrar() {
     // Com sucesso, a navegação troca de tela sozinha (Stack.Protected no _layout)
   }
 
+  async function reenviar() {
+    setReenvio({ enviando: true });
+    const r = await reenviarConfirmacao(email);
+    setReenvio(r.erro ? { tipo: 'erro', msg: r.erro } : { tipo: 'sucesso', msg: 'Enviamos de novo. Olhe também a caixa de spam.' });
+  }
+
   return (
     <Tela rodape>
       <Cabecalho titulo="Entrar" />
       <Campo rotulo="E-mail" value={email} onChangeText={setEmail} autoCapitalize="none" autoComplete="email" keyboardType="email-address" textContentType="emailAddress" />
       <Campo rotulo="Senha" value={senha} onChangeText={setSenha} secureTextEntry autoComplete="current-password" textContentType="password" onSubmitEditing={entrar} />
       <Aviso>{erro}</Aviso>
+      {naoConfirmado ? (
+        <View style={{ gap: 8, alignItems: 'flex-start' }}>
+          <BotaoPequeno titulo={reenvio?.enviando ? 'Enviando...' : 'Reenviar e-mail de confirmação'} onPress={reenviar} desabilitado={reenvio?.enviando} />
+          {reenvio?.msg ? <Aviso tipo={reenvio.tipo}>{reenvio.msg}</Aviso> : null}
+        </View>
+      ) : null}
       <View style={{ alignItems: 'flex-start' }}>
         <LinkTexto titulo="Esqueci minha senha" onPress={() => router.push('/esqueci-senha')} />
       </View>
