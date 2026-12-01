@@ -20,13 +20,43 @@ function Numero({ valor, rotulo }) {
   );
 }
 
+/** Um jogo em destaque no cartão: capa, rótulo (maior nota, mais jogado), nome e detalhe. */
+function Destaque({ jogo, semCapa }) {
+  const { fonts } = useTheme();
+  const capa = !semCapa ? urlCapa(jogo.cover, 't_cover_big') : null;
+  return (
+    <View style={{ flexDirection: 'row', gap: 12, alignItems: 'center' }}>
+      <View style={{ width: 56, height: 75, borderWidth: 3, borderColor: palette.tinta, borderRadius: 9, overflow: 'hidden', backgroundColor: '#5c1024', justifyContent: 'flex-end' }}>
+        {capa ? (
+          <Image source={{ uri: capa }} style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }} resizeMode="cover" />
+        ) : (
+          <Text numberOfLines={4} style={{ color: palette.creme, fontSize: 9, padding: 3, fontFamily: fonts.displayMedia }}>{jogo.name}</Text>
+        )}
+      </View>
+      <View style={{ flex: 1, gap: 1 }}>
+        <Text style={{ fontFamily: fonts.monoMedia, fontSize: 9, letterSpacing: 1.2, color: palette.lilas }}>{jogo.rotulo}</Text>
+        <Text style={{ fontFamily: fonts.display, fontSize: 16, lineHeight: 19, color: palette.creme }} numberOfLines={2}>{jogo.name}</Text>
+        <Text style={{ fontFamily: fonts.monoMedia, fontSize: 12, color: palette.creme }}>{jogo.detalhe}</Text>
+      </View>
+    </View>
+  );
+}
+
 /** O cartão que vira imagem. "semCapa" é usado na web se a capa não puder entrar na imagem. */
 export const CartaoRewind = forwardRef(function CartaoRewind({ rewind, semCapa }, ref) {
   const { fonts } = useTheme();
   const d = rewind.data || {};
   const favorito = (d.top || [])[0];
   const perfil = perfilDeJogador(d, rewind.kind);
-  const capa = favorito && !semCapa ? urlCapa(favorito.cover, 't_cover_big') : null;
+  const maisJogado = d.mais_jogado;
+  // Maior nota e maior tempo jogado; se for o mesmo jogo, aparece uma vez só com os dois
+  const destaques = [];
+  if (favorito && maisJogado && favorito.id === maisJogado.id) {
+    destaques.push({ ...favorito, rotulo: 'MAIOR NOTA E MAIS JOGADO', detalhe: `${textoEstrelas(favorito.rating, true)} · ${maisJogado.horas} h` });
+  } else {
+    if (favorito) destaques.push({ ...favorito, rotulo: 'MAIOR NOTA', detalhe: textoEstrelas(favorito.rating, true) });
+    if (maisJogado) destaques.push({ ...maisJogado, rotulo: 'MAIOR TEMPO JOGADO', detalhe: `${maisJogado.horas} h` });
+  }
 
   return (
     <View
@@ -46,20 +76,11 @@ export const CartaoRewind = forwardRef(function CartaoRewind({ rewind, semCapa }
         <Numero valor={d.horas} rotulo="Horas" />
       </View>
 
-      {favorito ? (
-        <View style={{ flexDirection: 'row', gap: 12, alignItems: 'center' }}>
-          <View style={{ width: 74, height: 99, borderWidth: 3, borderColor: palette.tinta, borderRadius: 10, overflow: 'hidden', backgroundColor: '#5c1024', justifyContent: 'flex-end' }}>
-            {capa ? (
-              <Image source={{ uri: capa }} style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }} resizeMode="cover" />
-            ) : (
-              <Text numberOfLines={4} style={{ color: palette.creme, fontSize: 10, padding: 4, fontFamily: fonts.displayMedia }}>{favorito.name}</Text>
-            )}
-          </View>
-          <View style={{ flex: 1, gap: 2 }}>
-            <Text style={{ fontFamily: fonts.monoMedia, fontSize: 10, letterSpacing: 1.4, color: palette.lilas }}>MAIOR NOTA</Text>
-            <Text style={{ fontFamily: fonts.display, fontSize: 20, lineHeight: 23, color: palette.creme }} numberOfLines={3}>{favorito.name}</Text>
-            <Text style={{ fontFamily: fonts.monoMedia, fontSize: 13, color: palette.creme }}>{textoEstrelas(favorito.rating, true)}</Text>
-          </View>
+      {destaques.length ? (
+        <View style={{ gap: 10 }}>
+          {destaques.map((j) => (
+            <Destaque key={j.rotulo} jogo={j} semCapa={semCapa} />
+          ))}
         </View>
       ) : (
         <View />
