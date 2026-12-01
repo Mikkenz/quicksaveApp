@@ -26,9 +26,23 @@ export async function excluirConta(confirmacao) {
   return {};
 }
 
-/** Envia (ou reenvia) o e-mail de autorização ao responsável. */
-export async function pedirAutorizacao() {
-  const r = await invocar('responsavel');
+/** Manda de novo o e-mail de confirmação do cadastro. */
+export async function reenviarConfirmacao(email) {
+  const { error } = await supabase.auth.resend({ type: 'signup', email: String(email || '').trim() });
+  if (!error) return { ok: true };
+  console.warn('reenviarConfirmacao:', error.code || error.message);
+  if (error.code === 'over_email_send_rate_limit' || error.status === 429) {
+    return { erro: 'Um e-mail foi enviado há pouco. Espere alguns minutos para pedir de novo.' };
+  }
+  return { erro: 'Não foi possível reenviar agora. Tente de novo mais tarde.' };
+}
+
+/**
+ * Envia (ou reenvia) o e-mail de autorização ao responsável.
+ * automatico: pedido feito pelo próprio app na primeira entrada; a função só envia se nunca enviou.
+ */
+export async function pedirAutorizacao(automatico = false) {
+  const r = await invocar('responsavel', automatico ? { automatico: true } : undefined);
   if (!r.erro) return { ok: true, jaAutorizado: Boolean(r.dados?.ja_autorizado) };
   if (r.erro === 'aguarde') return { erro: 'Um e-mail foi enviado há pouco. Espere 10 minutos para pedir de novo.' };
   if (r.erro === 'sem_responsavel') return { erro: 'Falta o e-mail do responsável no seu perfil.' };

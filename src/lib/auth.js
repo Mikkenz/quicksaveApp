@@ -54,6 +54,22 @@ export function AuthProvider({ children }) {
     };
   }, [carregarPerfil]);
 
+  // Criança (menos de 12) sem autorização: na primeira entrada, pede o e-mail ao responsável.
+  // No cadastro com e-mail ainda não há sessão, então o pedido só pode sair aqui.
+  // A função só envia se nunca enviou para essa conta (o "Reenviar e-mail" continua nas abas).
+  const [pedidoFeitoPara, setPedidoFeitoPara] = useState(null);
+  useEffect(() => {
+    const userId = sessao?.user?.id;
+    if (!userId || perfilDe !== userId || pedidoFeitoPara === userId) return;
+    const anos = privado?.birth_date ? idade(privado.birth_date) : null;
+    const precisa = anos !== null && anos < IDADE_RESPONSAVEL && privado?.guardian_email && !privado?.guardian_consent_at;
+    if (!precisa || !perfil?.username) return;
+    setPedidoFeitoPara(userId);
+    supabase.functions.invoke('responsavel', { body: { automatico: true } }).then(({ error }) => {
+      if (error) console.warn('responsavel (automático):', error.message);
+    });
+  }, [sessao, perfil, privado, perfilDe, pedidoFeitoPara]);
+
   const valor = useMemo(() => {
     const nascimento = privado?.birth_date;
     const anos = nascimento ? idade(nascimento) : null;
