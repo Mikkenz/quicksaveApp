@@ -5,6 +5,7 @@ import { SeletorPlataformas } from '../../components/SeletorPlataformas';
 import { Cabecalho } from '../../components/Cabecalho';
 import { Caixa, CampoUsuario, CamposIdade, useUsuarioDisponivel } from '../../components/CamposPerfil';
 import { LinksTermos } from '../../components/LinksTermos';
+import { reenviarConfirmacao } from '../../lib/conta';
 import { supabase } from '../../lib/supabase';
 import { VERSAO_TERMOS } from '../../lib/termos';
 import { IDADE_RESPONSAVEL, erroEmail, erroSenha, idade, lerData } from '../../lib/validacao';
@@ -21,6 +22,7 @@ export default function CriarConta() {
   const [erros, setErros] = useState({});
   const [erroGeral, setErroGeral] = useState(null);
   const [enviado, setEnviado] = useState(false);
+  const [reenvio, setReenvio] = useState(null);
   const [carregando, setCarregando] = useState(false);
   const disponibilidade = useUsuarioDisponivel(usuario);
 
@@ -76,8 +78,20 @@ export default function CriarConta() {
       else setErroGeral('Não foi possível criar a conta agora. Tente de novo.');
       return;
     }
+    // E-mail que já tem conta: o Supabase responde "sucesso" sem criar nada nem mandar e-mail
+    // (para não revelar quem tem conta). Dá para saber porque o usuário volta sem identidades.
+    if (data.user && Array.isArray(data.user.identities) && data.user.identities.length === 0) {
+      setErroGeral('Já existe uma conta com esse e-mail. Tente entrar.');
+      return;
+    }
     // Se a confirmação de e-mail estiver ligada, ainda não há sessão
     if (!data.session) setEnviado(true);
+  }
+
+  async function reenviar() {
+    setReenvio({ enviando: true });
+    const r = await reenviarConfirmacao(email);
+    setReenvio(r.erro ? { tipo: 'erro', msg: r.erro } : { tipo: 'sucesso', msg: 'Enviamos de novo. Olhe também a caixa de spam.' });
   }
 
   if (enviado) {
@@ -87,6 +101,9 @@ export default function CriarConta() {
         <Texto>
           Enviamos um link para {email.trim()}. Abra o e-mail, toque no link e depois volte aqui para entrar.
         </Texto>
+        {reenvio?.msg ? <Aviso tipo={reenvio.tipo}>{reenvio.msg}</Aviso> : null}
+        <View style={{ flex: 1 }} />
+        <Botao titulo="Reenviar e-mail" onPress={reenviar} carregando={reenvio?.enviando} />
       </Tela>
     );
   }

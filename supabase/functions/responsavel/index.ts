@@ -83,6 +83,10 @@ Deno.serve(async (req) => {
     .order('created_at', { ascending: false })
     .limit(1)
     .maybeSingle();
+  // Pedido automático (primeira vez que a criança entra no app): só envia se nunca enviou
+  const corpo = await req.json().catch(() => ({}));
+  if (corpo?.automatico === true && ultimo) return resposta({ ok: true, ja_enviado: true });
+
   if (ultimo && Date.now() - new Date(ultimo.created_at).getTime() < ESPERA_ENTRE_ENVIOS_MS) {
     return resposta({ erro: 'aguarde' }, 429);
   }
