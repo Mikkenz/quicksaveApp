@@ -70,7 +70,8 @@ function EscolherCapa({ visivel, gameId, oficial, nome, valor, onEscolher, onFec
                     pessoal={o.id}
                     nome={nome}
                     largura={90}
-                    style={{ width: '100%', height: undefined, aspectRatio: 3 / 4, borderColor: marcada ? cores.primario : cores.borda }}
+                    altura="auto"
+                    style={{ width: '100%', aspectRatio: 3 / 4, borderColor: marcada ? cores.primario : cores.borda }}
                   />
                 </Pressable>
               );
