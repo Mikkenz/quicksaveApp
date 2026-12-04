@@ -17,6 +17,9 @@ import { AvisoVersao } from '../../components/AvisoVersao';
 import { PilhaInicio } from '../../components/ResumoSemana';
 import { ALVO_TOQUE, useTheme } from '../../theme';
 
+// O Rewind novo fica em destaque no Início por até 5 dias (o mensal sai no dia 1)
+const DIAS_DESTAQUE_REWIND = 5;
+
 const ABAS = [
   { valor: 'amigos', rotulo: 'Amigos' },
   { valor: 'popular', rotulo: 'Popular' },
@@ -149,11 +152,11 @@ export default function Inicio() {
   useFocusEffect(
     useCallback(() => {
       atualizarContagens();
-      // Destaque do Rewind: o mais recente publicado, se ainda não foi visto ou saiu há menos de 30 dias
+      // Destaque do Rewind: o mais recente publicado, até a pessoa abrir ou até 5 dias depois de publicado
       meusRewinds().then((lista) => {
         const r = lista.find((x) => x.status === 'published');
-        const recente = r?.published_at && Date.now() - new Date(r.published_at).getTime() < 30 * 86400000;
-        setRewind(r && (!r.seen || recente) ? r : null);
+        const recente = r?.published_at && Date.now() - new Date(r.published_at).getTime() < DIAS_DESTAQUE_REWIND * 86400000;
+        setRewind(r && !r.seen && recente ? r : null);
       });
     }, [])
   );

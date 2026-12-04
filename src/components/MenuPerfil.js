@@ -7,6 +7,7 @@ import { Avatar } from './social';
 import { LinksTermos } from './LinksTermos';
 import { useAuth } from '../lib/auth';
 import { resumoDenuncias } from '../lib/comunidades';
+import { meusRewinds } from '../lib/rewind';
 import { ALVO_TOQUE, useTheme } from '../theme';
 
 /** Item grande do menu, com a linha lilás embaixo (igual ao menu do site). */
@@ -36,10 +37,16 @@ export function MenuPerfil({ aberto, aoFechar }) {
   const insets = useSafeAreaInsets();
   const [saindo, setSaindo] = useState(false);
   const [denuncias, setDenuncias] = useState(null);
+  const [temRewind, setTemRewind] = useState(false);
 
   // Quem modera alguma comunidade (ou é admin) vê o atalho para as denúncias
   useEffect(() => {
     if (aberto) resumoDenuncias().then(setDenuncias);
+  }, [aberto]);
+
+  // "Rewinds" só aparece para quem já tem algum (com jogos)
+  useEffect(() => {
+    if (aberto) meusRewinds().then((l) => setTemRewind(l.length > 0));
   }, [aberto]);
 
   function ir(rota) {
@@ -86,7 +93,7 @@ export function MenuPerfil({ aberto, aoFechar }) {
             </View>
 
             <Item titulo="Editar perfil" onPress={() => ir('/editar-perfil')} />
-            <Item titulo="Rewinds" onPress={() => ir('/rewinds')} />
+            {temRewind ? <Item titulo="Rewinds" onPress={() => ir('/rewinds')} /> : null}
             <Item titulo="Minha conta" onPress={() => ir('/conta')} />
             {perfil?.role === 'admin' ? <Item titulo="Admin · Rewind" onPress={() => ir('/admin/rewind')} /> : null}
             {denuncias?.can_review ? (

@@ -4,6 +4,7 @@ import { Aviso, Tela, Texto, Titulo } from '../../components/ui';
 import { ConteudoPerfil } from '../../components/ConteudoPerfil';
 import { MenuPerfil } from '../../components/MenuPerfil';
 import { SelosPlataformas } from '../../components/SeletorPlataformas';
+import { RewindsNoPerfil } from '../../components/rewind/NoPerfil';
 import { Avatar } from '../../components/social';
 import { useAuth } from '../../lib/auth';
 import { useTheme } from '../../theme';
@@ -44,6 +45,7 @@ export default function Perfil() {
 
       <ConteudoPerfil userId={userId} meu>
         {menorDeIdade ? <Aviso tipo="info">Como você tem menos de 18 anos, seus registros ficam visíveis só para amigos e grupos.</Aviso> : null}
+        <RewindsNoPerfil />
       </ConteudoPerfil>
 
       <MenuPerfil aberto={menu} aoFechar={() => setMenu(false)} />
