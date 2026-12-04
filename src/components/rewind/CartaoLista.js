@@ -33,7 +33,6 @@ export function CartaoRewindLista({ r, destaque }) {
       <Text style={{ fontFamily: fonts.display, fontSize: 22, color: corTexto }}>
         {destaque ? `${r.title} chegou` : r.title}
       </Text>
-      <Text style={{ fontFamily: fonts.mono, fontSize: 12, color: corTexto }}>Toque para ver</Text>
     </Pressable>
   );
 }
