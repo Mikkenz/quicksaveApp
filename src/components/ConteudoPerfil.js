@@ -149,7 +149,7 @@ export function ConteudoPerfil({ userId, meu, children }) {
           {vagas.map((f, i) =>
             f ? (
               <Pressable key={i} role="link" aria-label={`Favorito: ${f.games?.name}`} onPress={() => router.push(`/jogo/${f.game_id}`)} style={{ flex: 1 }}>
-                <Capa imageId={f.games?.cover_image_id} pessoal={f.custom_cover} nome={f.games?.name} largura={76} style={{ width: '100%', height: undefined, aspectRatio: 3 / 4 }} />
+                <Capa imageId={f.games?.cover_image_id} pessoal={f.custom_cover} nome={f.games?.name} largura={76} altura="auto" style={{ width: '100%', aspectRatio: 3 / 4 }} />
               </Pressable>
             ) : (
               <View key={i} style={{ flex: 1, aspectRatio: 3 / 4, borderWidth: borda.largura, borderStyle: 'dashed', borderColor: cores.textoSuave, borderRadius: 10 }} />

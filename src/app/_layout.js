@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Platform } from 'react-native';
+import { Platform, View, useWindowDimensions } from 'react-native';
 import * as Linking from 'expo-linking';
 import { Stack, router, usePathname } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
@@ -19,6 +19,7 @@ SplashScreen.setOptions({ fade: true, duration: 300 });
 function Navegacao() {
   const { carregando, logado, perfilCompleto } = useAuth();
   const { cores, escuro } = useTheme();
+  const { width: larguraTela } = useWindowDimensions();
 
   const caminho = usePathname();
   // A tela de senha nova só fica liberada quando o app abre pelo link de "Esqueci a senha".
@@ -70,6 +71,8 @@ function Navegacao() {
   return (
     <>
       <StatusBar style={escuro ? 'light' : 'dark'} />
+      <View style={estiloFora(cores)}>
+      <View style={estiloColuna(cores, larguraTela)}>
       <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: cores.fundo } }}>
         <Stack.Protected guard={!logado}>
           <Stack.Screen name="(auth)" />
@@ -105,9 +108,20 @@ function Navegacao() {
           <Stack.Screen name="redefinir-senha" />
         </Stack.Protected>
       </Stack>
+      </View>
+      </View>
     </>
   );
 }
+
+// Na web (computador), o app fica numa coluna central em vez de esticar na tela inteira
+const LARGURA_WEB = 720;
+const ehWeb = Platform.OS === 'web';
+const estiloFora = (cores) => ({ flex: 1, backgroundColor: ehWeb ? cores.divisor : cores.fundo });
+const estiloColuna = (cores, larguraTela) =>
+  ehWeb
+    ? { flex: 1, width: '100%', maxWidth: LARGURA_WEB, alignSelf: 'center', borderColor: cores.borda, backgroundColor: cores.fundo, ...(larguraTela > LARGURA_WEB ? { borderLeftWidth: 3, borderRightWidth: 3 } : null) }
+    : { flex: 1 };
 
 export default function RootLayout() {
   const [fontesProntas, erroFontes] = useFonts({
