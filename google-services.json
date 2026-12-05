@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "1050714174439",
+    "project_id": "quicksave-app-d9fd9",
+    "storage_bucket": "quicksave-app-d9fd9.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:1050714174439:android:30590ffe75581ff9c7c342",
+        "android_client_info": {
+          "package_name": "br.com.quicksavegames.app"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBY_aACdciHDWtDd2NQoMDvzFKsVr7RfwE"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
