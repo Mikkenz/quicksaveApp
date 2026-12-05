@@ -14,6 +14,7 @@ import { meusRewinds } from '../../lib/rewind';
 import { CartaoRewindLista } from '../../components/rewind/CartaoLista';
 import { AvisoSuspensa } from '../../components/AvisoConta';
 import { AvisoVersao } from '../../components/AvisoVersao';
+import { AvisoNotificacoes } from '../../components/AvisoNotificacoes';
 import { PilhaInicio } from '../../components/ResumoSemana';
 import { ALVO_TOQUE, useTheme } from '../../theme';
 
@@ -175,6 +176,7 @@ export default function Inicio() {
         <Opcoes rotulo="O que mostrar" opcoes={ABAS} valor={aba} onChange={setAba} colunas={2} />
       </CabecalhoAba>
       <AvisoVersao />
+      <AvisoNotificacoes />
       <AvisoSuspensa />
       {rewind ? <CartaoRewindLista r={rewind} destaque /> : null}
       {aba === 'amigos' ? <FeedAmigos /> : <Popular />}

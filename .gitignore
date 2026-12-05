@@ -45,3 +45,6 @@ supabase/.temp/
 
 # APK baixado do EAS (vai para o GitHub Releases, nunca para o repositório)
 *.apk
+
+# Firebase do app (notificações): fica só no EAS e no computador
+google-services.json

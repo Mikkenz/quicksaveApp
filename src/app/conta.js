@@ -4,6 +4,7 @@ import Constants from 'expo-constants';
 import { Aviso, Botao, Campo, Cartao, Rotulo, Tela, Texto } from '../components/ui';
 import { Cabecalho } from '../components/Cabecalho';
 import { LinksTermos } from '../components/LinksTermos';
+import { PreferenciasNotificacoes } from '../components/PreferenciasNotificacoes';
 import { useAuth } from '../lib/auth';
 import { baixarMeusDados, excluirConta } from '../lib/conta';
 
@@ -43,6 +44,8 @@ export default function Conta() {
       <Texto suave style={{ fontSize: 15 }}>
         @{perfil?.username} · {sessao?.user?.email}
       </Texto>
+
+      <PreferenciasNotificacoes />
 
       <Cartao style={{ gap: 10 }}>
         <Rotulo>Baixar meus dados</Rotulo>
