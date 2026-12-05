@@ -1,0 +1,245 @@
+// Edge Function "push": envia as notificações da fila (push_outbox) para os celulares, pela Expo.
+// Quem chama é o banco (pg_cron, a cada minuto, só quando há algo para enviar), com a senha PUSH_SECRET.
+// Publicar sem exigir login (quem chama é o banco):
+//   npx.cmd supabase functions deploy push --no-verify-jwt
+// Segredos (Supabase > Edge Functions > Secrets):
+//   PUSH_SECRET  a mesma senha guardada no Vault como "push_secret"
+
+import { createClient } from 'npm:@supabase/supabase-js@2';
+
+function chaveSecreta(): string {
+  try {
+    const chaves = JSON.parse(Deno.env.get('SUPABASE_SECRET_KEYS') ?? '{}');
+    if (chaves.default) return chaves.default;
+  } catch {
+    /* usa a chave antiga abaixo */
+  }
+  return Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? '';
+}
+
+const admin = createClient(Deno.env.get('SUPABASE_URL')!, chaveSecreta(), {
+  auth: { persistSession: false, autoRefreshToken: false },
+});
+
+const EXPO_PUSH = 'https://exp.host/--/api/v2/push/send';
+const POR_VEZ = 300; // itens da fila por chamada
+const MAX_POR_PESSOA = 4; // acima disso, vira "Você tem mais N avisos"
+
+// Tipo do aviso → preferência que liga ou desliga
+const CATEGORIA: Record<string, string> = {
+  friend_request: 'friends',
+  friend_accepted: 'friends',
+  comment: 'comments',
+  reaction: 'reactions',
+  review_like: 'reactions',
+  group_invite: 'groups',
+  group_activity: 'groups',
+  post_reply: 'groups',
+  mod_action: 'groups',
+  report: 'groups',
+  rewind: 'rewind',
+};
+const PADRAO: Record<string, boolean> = { friends: true, comments: true, reactions: false, groups: true, weekly: true, rewind: true };
+
+const VERBOS: Record<string, string> = {
+  wishlisted: 'quer jogar',
+  started: 'começou',
+  finished: 'zerou',
+  dropped: 'largou',
+  rated: 'avaliou',
+  reviewed: 'escreveu sobre',
+  week: 'jogou nesta semana',
+};
+
+type Mensagem = { titulo: string; texto: string; url: string; categoria: string };
+
+function resposta(corpo: unknown, status = 200) {
+  return new Response(JSON.stringify(corpo), { status, headers: { 'Content-Type': 'application/json' } });
+}
+
+async function porId<T>(tabela: string, colunas: string, ids: (string | number)[], chave = 'id') {
+  const unicos = [...new Set(ids.filter((x) => x !== null && x !== undefined))];
+  if (!unicos.length) return new Map<string | number, T>();
+  const { data, error } = await admin.from(tabela).select(colunas).in(chave, unicos);
+  if (error) console.error(`push: ${tabela}:`, error.message);
+  return new Map<string | number, T>((data ?? []).map((x: any) => [x[chave], x as T]));
+}
+
+/** Mesmos textos do sino do app (src/lib/social.js), com um título curto para a notificação. */
+function montar(n: any, x: any): Mensagem {
+  const quem = x.ator ? `@${x.ator}` : 'Alguém';
+  const jogo = x.jogo ? ` em ${x.jogo}` : '';
+  const categoria = CATEGORIA[n.type] ?? 'groups';
+  const destino = (url: string | null) => url ?? '/notificacoes';
+  switch (n.type) {
+    case 'friend_request':
+      return { titulo: 'Pedido de amizade', texto: `${quem} quer ser seu amigo.`, url: '/amigos', categoria };
+    case 'friend_accepted':
+      return { titulo: 'Amizade aceita', texto: `${quem} aceitou seu pedido de amizade.`, url: destino(x.ator ? `/u/${x.ator}` : null), categoria };
+    case 'group_invite':
+      return { titulo: 'Convite de grupo', texto: `${quem} convidou você para o grupo ${x.grupo ?? ''}.`.replace(' .', '.'), url: destino(n.group_id ? `/grupo/${n.group_id}` : null), categoria };
+    case 'reaction':
+      return { titulo: 'Nova reação', texto: `${quem} reagiu à sua atividade${jogo}.`, url: destino(n.event_id ? `/atividade/${n.event_id}` : null), categoria };
+    case 'comment':
+      return { titulo: 'Novo comentário', texto: `${quem} comentou na sua atividade${jogo}.`, url: destino(n.event_id ? `/atividade/${n.event_id}` : null), categoria };
+    case 'review_like':
+      return { titulo: 'Curtiram sua review', texto: `${quem} curtiu sua review${x.jogo ? ` de ${x.jogo}` : ''}.`, url: destino(n.game_id ? `/jogo/${n.game_id}` : null), categoria };
+    case 'group_activity':
+      return {
+        titulo: x.grupo ?? 'Atividade no grupo',
+        texto: `${quem} ${VERBOS[x.tipoEvento] ?? 'registrou'} ${x.jogo ?? 'um jogo'}.`,
+        url: destino(n.event_id ? `/atividade/${n.event_id}` : null),
+        categoria,
+      };
+    case 'post_reply':
+      return {
+        titulo: 'Resposta no seu tópico',
+        texto: `${quem} respondeu${x.topico ? ` "${x.topico}"` : ' seu tópico'}${x.comunidade ? ` em ${x.comunidade}` : ''}.`,
+        url: destino(n.post_id ? `/topico/${n.post_id}` : null),
+        categoria,
+      };
+    case 'mod_action':
+      return {
+        titulo: 'Moderação',
+        texto: `A moderação${x.comunidade ? ` de ${x.comunidade}` : ''} removeu um conteúdo seu${x.topico ? ` no tópico "${x.topico}"` : ''}.`,
+        url: destino(n.post_id ? `/topico/${n.post_id}` : null),
+        categoria,
+      };
+    case 'report':
+      return { titulo: 'Nova denúncia', texto: x.comunidade ? `Nova denúncia para analisar em ${x.comunidade}.` : 'Nova denúncia para analisar.', url: '/denuncias', categoria };
+    case 'rewind':
+      return { titulo: 'Seu Rewind chegou', texto: 'Sua retrospectiva está pronta.', url: '/rewinds', categoria };
+    default:
+      return { titulo: 'Quicksave', texto: 'Novidade no Quicksave.', url: '/notificacoes', categoria };
+  }
+}
+
+/** Várias reações e curtidas viram uma só; acima de MAX_POR_PESSOA, um resumo. */
+function agrupar(lista: Mensagem[]): Mensagem[] {
+  const reacoes = lista.filter((m) => m.categoria === 'reactions');
+  let saida = lista.filter((m) => m.categoria !== 'reactions');
+  if (reacoes.length === 1) saida.push(reacoes[0]);
+  if (reacoes.length > 1) {
+    saida.push({ titulo: 'Novas reações', texto: `Você recebeu ${reacoes.length} reações e curtidas.`, url: '/notificacoes', categoria: 'reactions' });
+  }
+  if (saida.length > MAX_POR_PESSOA) {
+    const resto = saida.length - (MAX_POR_PESSOA - 1);
+    saida = [...saida.slice(0, MAX_POR_PESSOA - 1), { titulo: 'Quicksave', texto: `Você tem mais ${resto} avisos novos.`, url: '/notificacoes', categoria: 'groups' }];
+  }
+  return saida;
+}
+
+async function enviarParaExpo(mensagens: any[]) {
+  const invalidos: string[] = [];
+  for (let i = 0; i < mensagens.length; i += 100) {
+    const lote = mensagens.slice(i, i + 100);
+    try {
+      const r = await fetch(EXPO_PUSH, {
+        method: 'POST',
+        headers: { Accept: 'application/json', 'Content-Type': 'application/json' },
+        body: JSON.stringify(lote),
+      });
+      const json = await r.json().catch(() => null);
+      if (!r.ok) {
+        console.error('push: Expo respondeu', r.status, JSON.stringify(json));
+        continue;
+      }
+      (json?.data ?? []).forEach((ticket: any, j: number) => {
+        if (ticket?.status === 'error') {
+          console.warn('push: erro no envio', ticket?.details?.error, ticket?.message);
+          if (ticket?.details?.error === 'DeviceNotRegistered') invalidos.push(lote[j].to);
+        }
+      });
+    } catch (e) {
+      console.error('push: falha ao falar com a Expo', (e as Error).message);
+    }
+  }
+  // Celular desinstalou o app ou tirou a permissão: para de tentar
+  if (invalidos.length) await admin.from('push_tokens').delete().in('token', invalidos);
+  return invalidos.length;
+}
+
+Deno.serve(async (req) => {
+  const segredo = Deno.env.get('PUSH_SECRET');
+  if (!segredo || req.headers.get('x-push-secret') !== segredo) return resposta({ erro: 'sem_acesso' }, 401);
+
+  const agora = new Date().toISOString();
+  const { data: fila, error } = await admin
+    .from('push_outbox')
+    .select('id, user_id, notification_id, kind')
+    .is('sent_at', null)
+    .lte('send_after', agora)
+    .order('id')
+    .limit(POR_VEZ);
+  if (error) {
+    console.error('push: fila:', error.message);
+    return resposta({ erro: 'fila' }, 500);
+  }
+  if (!fila?.length) return resposta({ enviados: 0 });
+
+  // Marca antes de enviar: se o banco chamar de novo no meio, ninguém recebe duas vezes
+  await admin.from('push_outbox').update({ sent_at: agora }).in('id', fila.map((f) => f.id));
+
+  const pessoas = [...new Set(fila.map((f) => f.user_id))];
+  const [{ data: tokens }, { data: prefs }] = await Promise.all([
+    admin.from('push_tokens').select('token, user_id').in('user_id', pessoas),
+    admin.from('notification_prefs').select('*').in('user_id', pessoas),
+  ]);
+  const prefsDe = new Map((prefs ?? []).map((p: any) => [p.user_id, p]));
+  const ligado = (userId: string, categoria: string) => prefsDe.get(userId)?.[categoria] ?? PADRAO[categoria] ?? true;
+
+  // Avisos do sino e o que eles citam
+  const avisos = await porId<any>(
+    'notifications',
+    'id, user_id, type, read_at, actor_id, event_id, group_id, game_id, post_id, community_id',
+    fila.map((f) => f.notification_id),
+  );
+  const lista = [...avisos.values()];
+  const [atores, eventos, grupos, topicos, comunidades] = await Promise.all([
+    porId<any>('profiles', 'id, username', lista.map((n) => n.actor_id)),
+    porId<any>('events', 'id, type, game_id', lista.map((n) => n.event_id)),
+    porId<any>('groups', 'id, name', lista.map((n) => n.group_id)),
+    porId<any>('community_posts', 'id, title', lista.map((n) => n.post_id)),
+    porId<any>('communities', 'id, name', lista.map((n) => n.community_id)),
+  ]);
+  const jogos = await porId<any>('games', 'igdb_id, name', [
+    ...lista.map((n) => n.game_id),
+    ...[...eventos.values()].map((e) => e.game_id),
+  ], 'igdb_id');
+
+  const porPessoa = new Map<string, Mensagem[]>();
+  for (const item of fila) {
+    let m: Mensagem | null = null;
+    if (item.kind === 'weekly') {
+      m = { titulo: 'Sua semana', texto: 'Como foi sua semana de jogos? Atualize suas horas.', url: '/semana', categoria: 'weekly' };
+    } else {
+      const n = avisos.get(item.notification_id);
+      if (!n || n.read_at) continue; // apagado ou já visto no app
+      const ev = n.event_id ? eventos.get(n.event_id) : null;
+      m = montar(n, {
+        ator: atores.get(n.actor_id)?.username,
+        jogo: jogos.get(n.game_id ?? ev?.game_id)?.name,
+        tipoEvento: ev?.type,
+        grupo: grupos.get(n.group_id)?.name,
+        topico: topicos.get(n.post_id)?.title,
+        comunidade: comunidades.get(n.community_id)?.name,
+      });
+    }
+    if (!m || !ligado(item.user_id, m.categoria)) continue;
+    porPessoa.set(item.user_id, [...(porPessoa.get(item.user_id) ?? []), m]);
+  }
+
+  const mensagens: any[] = [];
+  for (const [userId, lista] of porPessoa) {
+    const destinos = (tokens ?? []).filter((t: any) => t.user_id === userId).map((t: any) => t.token);
+    for (const m of agrupar(lista)) {
+      for (const to of destinos) {
+        mensagens.push({ to, title: m.titulo, body: m.texto, data: { url: m.url }, sound: 'default', channelId: 'avisos', priority: 'high' });
+      }
+    }
+  }
+
+  const removidos = mensagens.length ? await enviarParaExpo(mensagens) : 0;
+  console.log(`push: ${fila.length} na fila, ${mensagens.length} enviadas, ${removidos} celulares removidos`);
+  return resposta({ enviados: mensagens.length });
+});

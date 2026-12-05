@@ -10,6 +10,7 @@ import { SourceSerif4_400Regular, SourceSerif4_400Regular_Italic, SourceSerif4_6
 import { DMMono_400Regular, DMMono_500Medium } from '@expo-google-fonts/dm-mono';
 import { AuthProvider, useAuth } from '../lib/auth';
 import { tratarLinkDeRecuperacao } from '../lib/conta';
+import { PUSH_DISPONIVEL, ativarPush, ouvirToques, statusPermissao } from '../lib/notificacoes';
 import { ThemeProvider, useTheme } from '../theme';
 
 SplashScreen.preventAutoHideAsync();
@@ -65,6 +66,18 @@ function Navegacao() {
       setRecuperando(false);
     }
   }, [caminho, recuperando]);
+
+  // Notificações no celular: quem já deixou tem o cadastro atualizado a cada abertura,
+  // e tocar numa notificação abre a tela dela
+  const dentro = !carregando && logado && perfilCompleto;
+  useEffect(() => {
+    if (!dentro || !PUSH_DISPONIVEL) return undefined;
+    statusPermissao().then(({ status }) => {
+      if (status === 'granted') ativarPush();
+    });
+    // Espera a navegação montar antes de abrir a tela
+    return ouvirToques((url) => setTimeout(() => router.push(url), 0));
+  }, [dentro]);
 
   if (carregando) return null;
 

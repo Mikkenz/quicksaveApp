@@ -1,6 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import { supabase } from './supabase';
 import { sairDoGoogle } from './google';
+import { desativarPushDesteCelular } from './notificacoes';
 import { IDADE_RESPONSAVEL, idade } from './validacao';
 import { VERSAO_TERMOS } from './termos';
 
@@ -92,6 +93,8 @@ export function AuthProvider({ children }) {
       suspensa: Boolean(perfil?.suspended_at),
       recarregarPerfil: () => carregarPerfil(sessao),
       sair: async () => {
+        // Antes de sair (ainda logado): este celular para de receber os avisos desta conta
+        await desativarPushDesteCelular();
         await sairDoGoogle();
         await supabase.auth.signOut();
       },

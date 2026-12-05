@@ -3,7 +3,7 @@
     "name": "Quicksave",
     "slug": "quicksave-app",
     "scheme": "quicksave",
-    "version": "0.2.0",
+    "version": "0.3.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "automatic",
@@ -45,7 +45,15 @@
         }
       ],
       "expo-web-browser",
-      "expo-sharing"
+      "expo-sharing",
+      [
+        "expo-notifications",
+        {
+          "icon": "./assets/notification-icon.png",
+          "color": "#8d3da4",
+          "defaultChannel": "avisos"
+        }
+      ]
     ],
     "extra": {
       "router": {
