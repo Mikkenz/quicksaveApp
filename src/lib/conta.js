@@ -2,7 +2,7 @@
 import { Platform } from 'react-native';
 import * as Linking from 'expo-linking';
 import { supabase } from './supabase';
-import { tr } from './idioma';
+import { idioma, tr } from './idioma';
 
 async function invocar(nome, body) {
   const { data, error } = await supabase.functions.invoke(nome, { body: body || {} });
@@ -43,7 +43,7 @@ export async function reenviarConfirmacao(email) {
  * automatico: pedido feito pelo próprio app na primeira entrada; a função só envia se nunca enviou.
  */
 export async function pedirAutorizacao(automatico = false) {
-  const r = await invocar('responsavel', automatico ? { automatico: true } : undefined);
+  const r = await invocar('responsavel', automatico ? { automatico: true, idioma } : { idioma });
   if (!r.erro) return { ok: true, jaAutorizado: Boolean(r.dados?.ja_autorizado) };
   if (r.erro === 'aguarde') return { erro: tr('Um e-mail foi enviado há pouco. Espere 10 minutos para pedir de novo.') };
   if (r.erro === 'sem_responsavel') return { erro: tr('Falta o e-mail do responsável no seu perfil.') };

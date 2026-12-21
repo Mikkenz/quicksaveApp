@@ -1,6 +1,7 @@
-import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { supabase } from './supabase';
 import { sairDoGoogle } from './google';
+import { idioma } from './idioma';
 import { desativarPushDesteCelular } from './notificacoes';
 import { IDADE_RESPONSAVEL, idade } from './validacao';
 import { VERSAO_TERMOS } from './termos';
@@ -55,6 +56,18 @@ export function AuthProvider({ children }) {
     };
   }, [carregarPerfil]);
 
+  // Os e-mails (como o de senha nova) saem no idioma do app: fica guardado nos dados do login
+  const idiomaEnviadoDe = useRef(null);
+  useEffect(() => {
+    const user = sessao?.user;
+    if (!user || idiomaEnviadoDe.current === user.id) return;
+    idiomaEnviadoDe.current = user.id;
+    if ((user.user_metadata?.language || 'pt') === idioma) return;
+    supabase.auth.updateUser({ data: { language: idioma } }).then(({ error }) => {
+      if (error) console.warn('idioma da conta:', error.message);
+    });
+  }, [sessao]);
+
   // Criança (menos de 12) sem autorização: na primeira entrada, pede o e-mail ao responsável.
   // No cadastro com e-mail ainda não há sessão, então o pedido só pode sair aqui.
   // A função só envia se nunca enviou para essa conta (o "Reenviar e-mail" continua nas abas).
@@ -66,7 +79,7 @@ export function AuthProvider({ children }) {
     const precisa = anos !== null && anos < IDADE_RESPONSAVEL && privado?.guardian_email && !privado?.guardian_consent_at;
     if (!precisa || !perfil?.username) return;
     setPedidoFeitoPara(userId);
-    supabase.functions.invoke('responsavel', { body: { automatico: true } }).then(({ error }) => {
+    supabase.functions.invoke('responsavel', { body: { automatico: true, idioma } }).then(({ error }) => {
       if (error) console.warn('responsavel (automático):', error.message);
     });
   }, [sessao, perfil, privado, perfilDe, pedidoFeitoPara]);
