@@ -1,11 +1,12 @@
 import { supabase } from './supabase';
-import { MESES_LONGOS, decimal, diaEMes, tr } from './idioma';
+import { MESES_LONGOS, decimal, diaEMes, ingles, tr } from './idioma';
 
+// largura: em inglês, "Beat" cede espaço para "Dropped" caber em uma linha
 export const STATUS = [
   { valor: 'wishlist', rotulo: tr('Quero'), longo: tr('Quero jogar') },
   { valor: 'playing', rotulo: tr('Jogando'), longo: tr('Jogando') },
-  { valor: 'finished', rotulo: tr('Zerei'), longo: tr('Zerei') },
-  { valor: 'dropped', rotulo: tr('Larguei'), longo: tr('Larguei') },
+  { valor: 'finished', rotulo: tr('Zerei'), longo: tr('Zerei'), largura: ingles ? -4 : 0 },
+  { valor: 'dropped', rotulo: tr('Larguei'), longo: tr('Larguei'), largura: ingles ? 4 : 0 },
 ];
 
 export const VISIBILIDADE = [
