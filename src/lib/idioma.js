@@ -11,9 +11,8 @@ if (Platform.OS !== 'web') {
   require('expo-sqlite/localStorage/install');
 }
 
-// Fica desligado até as notificações, os e-mails e os termos também terem inglês:
-// sem escolha salva, o app abre em português para todos.
-export const SEGUIR_CELULAR = false;
+// Sem escolha salva, o app segue o idioma do celular. Com false, abre em português para todos.
+export const SEGUIR_CELULAR = true;
 
 const CHAVE = 'quicksave-idioma';
 

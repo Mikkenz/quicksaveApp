@@ -4,7 +4,7 @@ import * as Device from 'expo-device';
 import * as Notifications from 'expo-notifications';
 import Constants from 'expo-constants';
 import { supabase } from './supabase';
-import { tr } from './idioma';
+import { idioma, tr } from './idioma';
 
 export const PUSH_DISPONIVEL = Platform.OS === 'android' && Device.isDevice;
 const CANAL = 'avisos';
@@ -60,6 +60,9 @@ export async function ativarPush({ pedir = false } = {}) {
       return { erro: 'falhou' };
     }
     tokenDesteCelular = token;
+    // Os avisos deste celular chegam no idioma em que o app está
+    const { error: erroIdioma } = await supabase.rpc('set_push_language', { p_token: token, p_language: idioma });
+    if (erroIdioma) console.warn('set_push_language:', erroIdioma.message);
     return { ok: true };
   } catch (e) {
     console.warn('ativarPush:', e?.message || e);

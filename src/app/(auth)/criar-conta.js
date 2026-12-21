@@ -9,7 +9,7 @@ import { reenviarConfirmacao } from '../../lib/conta';
 import { supabase } from '../../lib/supabase';
 import { VERSAO_TERMOS } from '../../lib/termos';
 import { IDADE_RESPONSAVEL, erroEmail, erroSenha, idade, lerData } from '../../lib/validacao';
-import { tr } from '../../lib/idioma';
+import { idioma, tr } from '../../lib/idioma';
 
 export default function CriarConta() {
   const [nome, setNome] = useState('');
@@ -68,6 +68,7 @@ export default function CriarConta() {
           guardian_email: precisaResponsavel ? responsavel.trim() : null,
           terms_version: VERSAO_TERMOS,
           platforms: plataformas,
+          language: idioma,
         },
       },
     });

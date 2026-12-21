@@ -38,17 +38,20 @@ const CATEGORIA: Record<string, string> = {
   mod_action: 'groups',
   report: 'groups',
   rewind: 'rewind',
+  weekly: 'weekly',
 };
 const PADRAO: Record<string, boolean> = { friends: true, comments: true, reactions: false, groups: true, weekly: true, rewind: true };
 
-const VERBOS: Record<string, string> = {
-  wishlisted: 'quer jogar',
-  started: 'começou',
-  finished: 'zerou',
-  dropped: 'largou',
-  rated: 'avaliou',
-  reviewed: 'escreveu sobre',
-  week: 'jogou nesta semana',
+type Idioma = 'pt' | 'en';
+
+const VERBOS: Record<string, [string, string]> = {
+  wishlisted: ['quer jogar', 'wants to play'],
+  started: ['começou', 'started'],
+  finished: ['zerou', 'beat'],
+  dropped: ['largou', 'dropped'],
+  rated: ['avaliou', 'rated'],
+  reviewed: ['escreveu sobre', 'wrote about'],
+  week: ['jogou nesta semana', 'played this week:'],
 };
 
 type Mensagem = { titulo: string; texto: string; url: string; categoria: string };
@@ -66,65 +69,122 @@ async function porId<T>(tabela: string, colunas: string, ids: (string | number)[
 }
 
 /** Mesmos textos do sino do app (src/lib/social.js), com um título curto para a notificação. */
-function montar(n: any, x: any): Mensagem {
-  const quem = x.ator ? `@${x.ator}` : 'Alguém';
-  const jogo = x.jogo ? ` em ${x.jogo}` : '';
+function montar(n: any, x: any, idioma: Idioma): Mensagem {
+  const t = (pt: string, en: string) => (idioma === 'en' ? en : pt);
+  const quem = x.ator ? `@${x.ator}` : t('Alguém', 'Someone');
+  const jogo = x.jogo ? t(` em ${x.jogo}`, ` in ${x.jogo}`) : '';
   const categoria = CATEGORIA[n.type] ?? 'groups';
   const destino = (url: string | null) => url ?? '/notificacoes';
   switch (n.type) {
-    case 'friend_request':
-      return { titulo: 'Pedido de amizade', texto: `${quem} quer ser seu amigo.`, url: '/amigos', categoria };
-    case 'friend_accepted':
-      return { titulo: 'Amizade aceita', texto: `${quem} aceitou seu pedido de amizade.`, url: destino(x.ator ? `/u/${x.ator}` : null), categoria };
-    case 'group_invite':
-      return { titulo: 'Convite de grupo', texto: `${quem} convidou você para o grupo ${x.grupo ?? ''}.`.replace(' .', '.'), url: destino(n.group_id ? `/grupo/${n.group_id}` : null), categoria };
-    case 'reaction':
-      return { titulo: 'Nova reação', texto: `${quem} reagiu à sua atividade${jogo}.`, url: destino(n.event_id ? `/atividade/${n.event_id}` : null), categoria };
-    case 'comment':
-      return { titulo: 'Novo comentário', texto: `${quem} comentou na sua atividade${jogo}.`, url: destino(n.event_id ? `/atividade/${n.event_id}` : null), categoria };
-    case 'review_like':
-      return { titulo: 'Curtiram sua review', texto: `${quem} curtiu sua review${x.jogo ? ` de ${x.jogo}` : ''}.`, url: destino(n.game_id ? `/jogo/${n.game_id}` : null), categoria };
-    case 'group_activity':
+    case 'weekly':
       return {
-        titulo: x.grupo ?? 'Atividade no grupo',
-        texto: `${quem} ${VERBOS[x.tipoEvento] ?? 'registrou'} ${x.jogo ?? 'um jogo'}.`,
+        titulo: t('Sua semana', 'Your week'),
+        texto: t('Como foi sua semana de jogos? Atualize suas horas.', 'How was your week of games? Update your hours.'),
+        url: '/semana',
+        categoria: 'weekly',
+      };
+    case 'friend_request':
+      return { titulo: t('Pedido de amizade', 'Friend request'), texto: t(`${quem} quer ser seu amigo.`, `${quem} wants to be your friend.`), url: '/amigos', categoria };
+    case 'friend_accepted':
+      return {
+        titulo: t('Amizade aceita', 'Friend request accepted'),
+        texto: t(`${quem} aceitou seu pedido de amizade.`, `${quem} accepted your friend request.`),
+        url: destino(x.ator ? `/u/${x.ator}` : null),
+        categoria,
+      };
+    case 'group_invite':
+      return {
+        titulo: t('Convite de grupo', 'Group invite'),
+        texto: t(`${quem} convidou você para o grupo ${x.grupo ?? ''}.`, `${quem} invited you to the group ${x.grupo ?? ''}.`).replace(' .', '.'),
+        url: destino(n.group_id ? `/grupo/${n.group_id}` : null),
+        categoria,
+      };
+    case 'reaction':
+      return {
+        titulo: t('Nova reação', 'New reaction'),
+        texto: t(`${quem} reagiu à sua atividade${jogo}.`, `${quem} reacted to your activity${jogo}.`),
         url: destino(n.event_id ? `/atividade/${n.event_id}` : null),
         categoria,
       };
+    case 'comment':
+      return {
+        titulo: t('Novo comentário', 'New comment'),
+        texto: t(`${quem} comentou na sua atividade${jogo}.`, `${quem} commented on your activity${jogo}.`),
+        url: destino(n.event_id ? `/atividade/${n.event_id}` : null),
+        categoria,
+      };
+    case 'review_like':
+      return {
+        titulo: t('Curtiram sua review', 'Your review got a like'),
+        texto: t(`${quem} curtiu sua review${x.jogo ? ` de ${x.jogo}` : ''}.`, `${quem} liked your review${x.jogo ? ` of ${x.jogo}` : ''}.`),
+        url: destino(n.game_id ? `/jogo/${n.game_id}` : null),
+        categoria,
+      };
+    case 'group_activity': {
+      const [pt, en] = VERBOS[x.tipoEvento] ?? ['registrou', 'logged'];
+      return {
+        titulo: x.grupo ?? t('Atividade no grupo', 'Group activity'),
+        texto: `${quem} ${t(pt, en)} ${x.jogo ?? t('um jogo', 'a game')}.`,
+        url: destino(n.event_id ? `/atividade/${n.event_id}` : null),
+        categoria,
+      };
+    }
     case 'post_reply':
       return {
-        titulo: 'Resposta no seu tópico',
-        texto: `${quem} respondeu${x.topico ? ` "${x.topico}"` : ' seu tópico'}${x.comunidade ? ` em ${x.comunidade}` : ''}.`,
+        titulo: t('Resposta no seu tópico', 'Reply to your topic'),
+        texto: t(
+          `${quem} respondeu${x.topico ? ` "${x.topico}"` : ' seu tópico'}${x.comunidade ? ` em ${x.comunidade}` : ''}.`,
+          `${quem} replied to ${x.topico ? `"${x.topico}"` : 'your topic'}${x.comunidade ? ` in ${x.comunidade}` : ''}.`,
+        ),
         url: destino(n.post_id ? `/topico/${n.post_id}` : null),
         categoria,
       };
     case 'mod_action':
       return {
-        titulo: 'Moderação',
-        texto: `A moderação${x.comunidade ? ` de ${x.comunidade}` : ''} removeu um conteúdo seu${x.topico ? ` no tópico "${x.topico}"` : ''}.`,
+        titulo: t('Moderação', 'Moderation'),
+        texto: t(
+          `A moderação${x.comunidade ? ` de ${x.comunidade}` : ''} removeu um conteúdo seu${x.topico ? ` no tópico "${x.topico}"` : ''}.`,
+          `The moderators${x.comunidade ? ` of ${x.comunidade}` : ''} removed something you posted${x.topico ? ` in the topic "${x.topico}"` : ''}.`,
+        ),
         url: destino(n.post_id ? `/topico/${n.post_id}` : null),
         categoria,
       };
     case 'report':
-      return { titulo: 'Nova denúncia', texto: x.comunidade ? `Nova denúncia para analisar em ${x.comunidade}.` : 'Nova denúncia para analisar.', url: '/denuncias', categoria };
+      return {
+        titulo: t('Nova denúncia', 'New report'),
+        texto: x.comunidade
+          ? t(`Nova denúncia para analisar em ${x.comunidade}.`, `New report to review in ${x.comunidade}.`)
+          : t('Nova denúncia para analisar.', 'New report to review.'),
+        url: '/denuncias',
+        categoria,
+      };
     case 'rewind':
-      return { titulo: 'Seu Rewind chegou', texto: 'Sua retrospectiva está pronta.', url: '/rewinds', categoria };
+      return { titulo: t('Seu Rewind chegou', 'Your Rewind is here'), texto: t('Sua retrospectiva está pronta.', 'Your recap is ready.'), url: '/rewinds', categoria };
     default:
-      return { titulo: 'Quicksave', texto: 'Novidade no Quicksave.', url: '/notificacoes', categoria };
+      return { titulo: 'Quicksave', texto: t('Novidade no Quicksave.', "There's something new on Quicksave."), url: '/notificacoes', categoria };
   }
 }
 
 /** Várias reações e curtidas viram uma só; acima de MAX_POR_PESSOA, um resumo. */
-function agrupar(lista: Mensagem[]): Mensagem[] {
+function agrupar(lista: Mensagem[], idioma: Idioma): Mensagem[] {
+  const t = (pt: string, en: string) => (idioma === 'en' ? en : pt);
   const reacoes = lista.filter((m) => m.categoria === 'reactions');
   let saida = lista.filter((m) => m.categoria !== 'reactions');
   if (reacoes.length === 1) saida.push(reacoes[0]);
   if (reacoes.length > 1) {
-    saida.push({ titulo: 'Novas reações', texto: `Você recebeu ${reacoes.length} reações e curtidas.`, url: '/notificacoes', categoria: 'reactions' });
+    saida.push({
+      titulo: t('Novas reações', 'New reactions'),
+      texto: t(`Você recebeu ${reacoes.length} reações e curtidas.`, `You got ${reacoes.length} reactions and likes.`),
+      url: '/notificacoes',
+      categoria: 'reactions',
+    });
   }
   if (saida.length > MAX_POR_PESSOA) {
     const resto = saida.length - (MAX_POR_PESSOA - 1);
-    saida = [...saida.slice(0, MAX_POR_PESSOA - 1), { titulo: 'Quicksave', texto: `Você tem mais ${resto} avisos novos.`, url: '/notificacoes', categoria: 'groups' }];
+    saida = [
+      ...saida.slice(0, MAX_POR_PESSOA - 1),
+      { titulo: 'Quicksave', texto: t(`Você tem mais ${resto} avisos novos.`, `You have ${resto} more new notifications.`), url: '/notificacoes', categoria: 'groups' },
+    ];
   }
   return saida;
 }
@@ -182,7 +242,8 @@ Deno.serve(async (req) => {
 
   const pessoas = [...new Set(fila.map((f) => f.user_id))];
   const [{ data: tokens }, { data: prefs }] = await Promise.all([
-    admin.from('push_tokens').select('token, user_id').in('user_id', pessoas),
+    // Todas as colunas: o idioma (SQL 021) pode ainda não existir
+    admin.from('push_tokens').select('*').in('user_id', pessoas),
     admin.from('notification_prefs').select('*').in('user_id', pessoas),
   ]);
   const prefsDe = new Map((prefs ?? []).map((p: any) => [p.user_id, p]));
@@ -207,34 +268,39 @@ Deno.serve(async (req) => {
     ...[...eventos.values()].map((e) => e.game_id),
   ], 'igdb_id');
 
-  const porPessoa = new Map<string, Mensagem[]>();
+  // O texto só é escrito no fim, no idioma de cada celular
+  type Aviso = (idioma: Idioma) => Mensagem;
+  const porPessoa = new Map<string, Aviso[]>();
   for (const item of fila) {
-    let m: Mensagem | null = null;
+    let aviso: Aviso;
+    let tipo = 'weekly';
     if (item.kind === 'weekly') {
-      m = { titulo: 'Sua semana', texto: 'Como foi sua semana de jogos? Atualize suas horas.', url: '/semana', categoria: 'weekly' };
+      aviso = (idioma) => montar({ type: 'weekly' }, {}, idioma);
     } else {
       const n = avisos.get(item.notification_id);
       if (!n || n.read_at) continue; // apagado ou já visto no app
       const ev = n.event_id ? eventos.get(n.event_id) : null;
-      m = montar(n, {
+      tipo = n.type;
+      const citados = {
         ator: atores.get(n.actor_id)?.username,
         jogo: jogos.get(n.game_id ?? ev?.game_id)?.name,
         tipoEvento: ev?.type,
         grupo: grupos.get(n.group_id)?.name,
         topico: topicos.get(n.post_id)?.title,
         comunidade: comunidades.get(n.community_id)?.name,
-      });
+      };
+      aviso = (idioma) => montar(n, citados, idioma);
     }
-    if (!m || !ligado(item.user_id, m.categoria)) continue;
-    porPessoa.set(item.user_id, [...(porPessoa.get(item.user_id) ?? []), m]);
+    if (!ligado(item.user_id, CATEGORIA[tipo] ?? 'groups')) continue;
+    porPessoa.set(item.user_id, [...(porPessoa.get(item.user_id) ?? []), aviso]);
   }
 
   const mensagens: any[] = [];
   for (const [userId, lista] of porPessoa) {
-    const destinos = (tokens ?? []).filter((t: any) => t.user_id === userId).map((t: any) => t.token);
-    for (const m of agrupar(lista)) {
-      for (const to of destinos) {
-        mensagens.push({ to, title: m.titulo, body: m.texto, data: { url: m.url }, sound: 'default', channelId: 'avisos', priority: 'high' });
+    for (const celular of (tokens ?? []).filter((t: any) => t.user_id === userId)) {
+      const idioma: Idioma = celular.language === 'en' ? 'en' : 'pt';
+      for (const m of agrupar(lista.map((aviso) => aviso(idioma)), idioma)) {
+        mensagens.push({ to: celular.token, title: m.titulo, body: m.texto, data: { url: m.url }, sound: 'default', channelId: 'avisos', priority: 'high' });
       }
     }
   }
