@@ -3,6 +3,7 @@ import { router } from 'expo-router';
 import { Titulo } from './ui';
 import { IconeVoltar } from './icons';
 import { ALVO_TOQUE, useTheme } from '../theme';
+import { tr } from '../lib/idioma';
 
 /** Cabeçalho com botão voltar e título grande. */
 export function Cabecalho({ titulo, voltar = true, direita }) {
@@ -12,7 +13,7 @@ export function Cabecalho({ titulo, voltar = true, direita }) {
       {voltar ? (
         <Pressable
           role="button"
-          aria-label="Voltar"
+          aria-label={tr('Voltar')}
           onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))}
           style={{ width: ALVO_TOQUE, height: ALVO_TOQUE, alignItems: 'center', justifyContent: 'center' }}
         >

@@ -1,5 +1,7 @@
 // Regras de cadastro, iguais às do banco (supabase/migrations/001_base.sql)
 
+import { ingles, tr } from './idioma';
+
 export const REGEX_USUARIO = /^[a-z0-9_]{3,20}$/;
 
 export function normalizarUsuario(texto) {
@@ -7,26 +9,27 @@ export function normalizarUsuario(texto) {
 }
 
 export function erroUsuario(usuario) {
-  if (!usuario) return 'Escolha um @usuário.';
-  if (!REGEX_USUARIO.test(usuario)) return 'Use de 3 a 20 letras minúsculas, números ou _.';
+  if (!usuario) return tr('Escolha um @usuário.');
+  if (!REGEX_USUARIO.test(usuario)) return tr('Use de 3 a 20 letras minúsculas, números ou _.');
   return null;
 }
 
 export function erroEmail(email) {
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) return 'Digite um e-mail válido.';
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) return tr('Digite um e-mail válido.');
   return null;
 }
 
 export function erroSenha(senha) {
-  if (senha.length < 8) return 'A senha precisa ter pelo menos 8 caracteres.';
+  if (senha.length < 8) return tr('A senha precisa ter pelo menos 8 caracteres.');
   return null;
 }
 
-/** Aceita DD/MM/AAAA e devolve 'AAAA-MM-DD' ou null. */
+/** Aceita DD/MM/AAAA (em inglês, MM/DD/AAAA) e devolve 'AAAA-MM-DD' ou null. */
 export function lerData(texto) {
   const m = /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(texto.trim());
   if (!m) return null;
-  const [, d, mes, a] = m.map(Number);
+  const [, x, y, a] = m.map(Number);
+  const [d, mes] = ingles ? [y, x] : [x, y];
   const data = new Date(Date.UTC(a, mes - 1, d));
   if (data.getUTCFullYear() !== a || data.getUTCMonth() !== mes - 1 || data.getUTCDate() !== d) return null;
   if (a < 1900 || data > new Date()) return null;

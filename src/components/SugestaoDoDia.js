@@ -9,6 +9,7 @@ import { anoDe, dispensarSugestao, sugestaoDoDia } from '../lib/igdb';
 import { corDaMarca, minhasPlataformas, rotuloPlataforma, salvarMinhasPlataformas } from '../lib/plataformas';
 import { meuRegistro, salvarRegistro } from '../lib/registros';
 import { useTheme } from '../theme';
+import { tr } from '../lib/idioma';
 
 function ChipPlataforma({ plataforma }) {
   const { cores, fonts } = useTheme();
@@ -87,7 +88,7 @@ export function SugestaoDoDia() {
   async function salvarPlataformas() {
     setErro(null);
     if (!plataformas.length) {
-      setErro('Escolha pelo menos uma plataforma.');
+      setErro(tr('Escolha pelo menos uma plataforma.'));
       return;
     }
     setOcupado('plataformas');
@@ -130,7 +131,7 @@ export function SugestaoDoDia() {
   if (estado === 'carregando') {
     return (
       <Cartao style={{ gap: 8 }}>
-        <Rotulo>O que jogar hoje</Rotulo>
+        <Rotulo>{tr('O que jogar hoje')}</Rotulo>
         <ActivityIndicator color={cores.link} />
       </Cartao>
     );
@@ -139,13 +140,13 @@ export function SugestaoDoDia() {
   if (estado === 'plataformas') {
     return (
       <Cartao style={{ gap: 12 }}>
-        <Rotulo>O que jogar hoje</Rotulo>
-        <Texto style={{ fontSize: 16, lineHeight: 22 }}>Em quais plataformas você joga? A gente sugere um jogo por dia.</Texto>
-        <SeletorPlataformas valor={plataformas} onChange={setPlataformas} rotulo="Minhas plataformas" />
+        <Rotulo>{tr('O que jogar hoje')}</Rotulo>
+        <Texto style={{ fontSize: 16, lineHeight: 22 }}>{tr('Em quais plataformas você joga? A gente sugere um jogo por dia.')}</Texto>
+        <SeletorPlataformas valor={plataformas} onChange={setPlataformas} rotulo={tr('Minhas plataformas')} />
         <Aviso>{erro}</Aviso>
-        <Botao titulo="Ver sugestão" variante="destaque" onPress={salvarPlataformas} carregando={ocupado === 'plataformas'} />
+        <Botao titulo={tr('Ver sugestão')} variante="destaque" onPress={salvarPlataformas} carregando={ocupado === 'plataformas'} />
         <View style={{ alignItems: 'flex-start' }}>
-          <LinkTexto titulo="Agora não" onPress={agoraNao} />
+          <LinkTexto titulo={tr('Agora não')} onPress={agoraNao} />
         </View>
       </Cartao>
     );
@@ -154,8 +155,8 @@ export function SugestaoDoDia() {
   if (estado === 'vazio') {
     return (
       <Cartao style={{ gap: 8 }}>
-        <Rotulo>O que jogar hoje</Rotulo>
-        <Texto suave style={{ fontSize: 15 }}>Não achamos uma sugestão nova para as suas plataformas hoje.</Texto>
+        <Rotulo>{tr('O que jogar hoje')}</Rotulo>
+        <Texto suave style={{ fontSize: 15 }}>{tr('Não achamos uma sugestão nova para as suas plataformas hoje.')}</Texto>
       </Cartao>
     );
   }
@@ -164,16 +165,16 @@ export function SugestaoDoDia() {
   if (!jogo) return null;
   const ano = anoDe(jogo.first_release);
   const motivo = dados.motivo
-    ? `Porque você jogou ${dados.motivo.name}`
-    : 'Sorteado entre os jogos bem avaliados das suas plataformas';
+    ? tr('Porque você jogou {0}', dados.motivo.name)
+    : tr('Sorteado entre os jogos bem avaliados das suas plataformas');
   const restantes = dados.trocas_restantes;
 
   return (
     <Cartao style={{ gap: 12 }}>
-      <Rotulo>O que jogar hoje</Rotulo>
+      <Rotulo>{tr('O que jogar hoje')}</Rotulo>
       <Pressable
         role="link"
-        aria-label={`${jogo.name}. Abrir a página do jogo`}
+        aria-label={tr('{0}. Abrir a página do jogo', jogo.name)}
         onPress={() => router.push(`/jogo/${jogo.igdb_id}`)}
         style={{ flexDirection: 'row', gap: 12 }}
       >
@@ -195,23 +196,23 @@ export function SugestaoDoDia() {
       <Aviso tipo={registrado ? 'sucesso' : 'erro'}>
         {erro ||
           (registrado === 'wishlist'
-            ? 'Está na sua lista de Quero jogar.'
+            ? tr('Está na sua lista de Quero jogar.')
             : registrado
-              ? 'Registrado no seu diário.'
+              ? tr('Registrado no seu diário.')
               : null)}
       </Aviso>
 
       {registrado ? (
-        <Botao titulo="Ver outra sugestão" onPress={trocar} carregando={ocupado === 'trocar'} />
+        <Botao titulo={tr('Ver outra sugestão')} onPress={trocar} carregando={ocupado === 'trocar'} />
       ) : (
         <View style={{ flexDirection: 'row', gap: 10 }}>
-          <Botao titulo="Quero jogar" variante="destaque" onPress={quero} carregando={ocupado === 'quero'} style={{ flex: 1 }} />
+          <Botao titulo={tr('Quero jogar')} variante="destaque" onPress={quero} carregando={ocupado === 'quero'} style={{ flex: 1 }} />
           <Botao
-            titulo="Outro"
+            titulo={tr('Outro')}
             onPress={trocar}
             carregando={ocupado === 'trocar'}
             style={{ flex: 1 }}
-            accessibilityLabel={`Outra sugestão, ${restantes} ${restantes === 1 ? 'troca restante' : 'trocas restantes'} hoje`}
+            accessibilityLabel={tr('Outra sugestão, {0} {1} hoje', restantes, restantes === 1 ? tr('troca restante') : tr('trocas restantes'))}
           />
         </View>
       )}
@@ -220,14 +221,14 @@ export function SugestaoDoDia() {
         {registrado ? (
           <View />
         ) : (
-          <LinkTexto titulo="Já joguei" onPress={() => router.push(`/registro/${jogo.igdb_id}?jaJoguei=1`)} />
+          <LinkTexto titulo={tr('Já joguei')} onPress={() => router.push(`/registro/${jogo.igdb_id}?jaJoguei=1`)} />
         )}
         {!registrado ? (
           <Text style={{ fontFamily: fonts.mono, fontSize: 12, color: cores.textoSuave }}>
-            {restantes === 1 ? '1 troca hoje' : `${restantes} trocas hoje`}
+            {restantes === 1 ? tr('1 troca hoje') : tr('{0} trocas hoje', restantes)}
           </Text>
         ) : null}
-        <LinkTexto titulo="Agora não" onPress={agoraNao} />
+        <LinkTexto titulo={tr('Agora não')} onPress={agoraNao} />
       </View>
     </Cartao>
   );

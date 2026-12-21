@@ -6,6 +6,7 @@ import { CartaoRewind } from './Compartilhar';
 import { CORES_STORIES } from './Stories';
 import { MESES, MESES_CURTOS, nomeDoPeriodo, numero, perfilDeJogador } from '../../lib/rewind';
 import { fonts } from '../../theme';
+import { tr } from '../../lib/idioma';
 
 // Peças de texto das telas (as cores vêm de cada tela)
 const Rotulo = ({ cor, children }) => (
@@ -41,12 +42,12 @@ export function montarTelas(rewind, extras) {
   const add = (id, corNome, rotulo, conteudo, interativa) => telas.push({ id, ...CORES_STORIES[corNome], rotulo, conteudo, interativa });
 
   // 1. Abertura
-  add('abertura', 'roxo', `Rewind ${nome}. Seu ${anual ? 'ano' : 'mês'} no Quicksave, @${rewind.username}.`, (
+  add('abertura', 'roxo', tr('Rewind {0}. Seu {1} no Quicksave, @{2}.', nome, anual ? tr('ano') : tr('mês'), rewind.username), (
     <View style={{ gap: 12 }}>
-      <Rotulo cor={CORES_STORIES.roxo.cor}>Quicksave Rewind</Rotulo>
-      <Grande cor={CORES_STORIES.roxo.cor} tamanho={58}>{anual ? `Seu ${nome}` : `Seu ${nome}`}</Grande>
+      <Rotulo cor={CORES_STORIES.roxo.cor}>{tr('Quicksave Rewind')}</Rotulo>
+      <Grande cor={CORES_STORIES.roxo.cor} tamanho={58}>{tr('Seu {0}', nome)}</Grande>
       <Corpo cor={CORES_STORIES.roxo.cor}>
-        {anual ? 'Um ano inteiro de jogos, notas e reviews.' : `O que você jogou em ${nome}.`} Bora ver, @{rewind.username}?
+        {anual ? tr('Um ano inteiro de jogos, notas e reviews.') : tr('O que você jogou em {0}.', nome)} {tr('Bora ver, @{0}?', rewind.username)}
       </Corpo>
     </View>
   ));
@@ -56,17 +57,17 @@ export function montarTelas(rewind, extras) {
   add(
     'numeros',
     'creme',
-    `${d.jogos} jogos, ${d.zerados} zerados, ${d.horas} horas e ${d.reviews} reviews.`,
+    tr('{0} jogos, {1} zerados, {2} horas e {3} reviews.', d.jogos, d.zerados, d.horas, d.reviews),
     <View style={{ gap: 8 }}>
-      <Rotulo cor={cN}>{pouco ? `Seu ${nome} foi tranquilo por aqui` : 'Em números'}</Rotulo>
+      <Rotulo cor={cN}>{pouco ? tr('Seu {0} foi tranquilo por aqui', nome) : tr('Em números')}</Rotulo>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap' }}>
-        <BlocoNumero valor={d.jogos} rotulo="Jogos" cor={cN} />
-        <BlocoNumero valor={d.zerados} rotulo="Zerados" cor={cN} />
-        <BlocoNumero valor={d.horas} rotulo="Horas" cor={cN} />
-        <BlocoNumero valor={d.reviews} rotulo="Reviews" cor={cN} />
+        <BlocoNumero valor={d.jogos} rotulo={tr('Jogos')} cor={cN} />
+        <BlocoNumero valor={d.zerados} rotulo={tr('Zerados')} cor={cN} />
+        <BlocoNumero valor={d.horas} rotulo={tr('Horas')} cor={cN} />
+        <BlocoNumero valor={d.reviews} rotulo={tr('Reviews')} cor={cN} />
       </View>
-      {d.largados ? <Corpo cor={cN}>E {d.largados} {d.largados === 1 ? 'ficou' : 'ficaram'} pelo caminho. Acontece.</Corpo> : null}
-      {pouco ? <Corpo cor={cN}>Registre mais jogos e o próximo Rewind fica bem mais recheado.</Corpo> : null}
+      {d.largados ? <Corpo cor={cN}>{d.largados === 1 ? tr('E 1 ficou pelo caminho. Acontece.') : tr('E {0} ficaram pelo caminho. Acontece.', d.largados)}</Corpo> : null}
+      {pouco ? <Corpo cor={cN}>{tr('Registre mais jogos e o próximo Rewind fica bem mais recheado.')}</Corpo> : null}
     </View>
   );
 
@@ -78,9 +79,9 @@ export function montarTelas(rewind, extras) {
     add(
       'top',
       'vermelho',
-      `Sua maior nota: ${primeiro.name}, ${textoEstrelas(primeiro.rating)}. ${resto.map((j, i) => `${i + 2}º ${j.name}`).join(', ')}`,
+      tr('Sua maior nota: {0}, {1}. {2}', primeiro.name, textoEstrelas(primeiro.rating), resto.map((j, i) => `${i + 2}. ${j.name}`).join(', ')),
       <View style={{ gap: 16 }}>
-        <Rotulo cor={cV}>Sua maior nota</Rotulo>
+        <Rotulo cor={cV}>{tr('Sua maior nota')}</Rotulo>
         <View style={{ flexDirection: 'row', gap: 16, alignItems: 'center' }}>
           <Capa imageId={primeiro.cover} nome={primeiro.name} largura={110} />
           <View style={{ flex: 1, gap: 6 }}>
@@ -107,18 +108,18 @@ export function montarTelas(rewind, extras) {
     add(
       'gosto',
       'lilas',
-      `Gênero favorito: ${d.genero_favorito || 'nenhum'}. Plataforma: ${d.plataforma_favorita || 'não informada'}.`,
+      tr('Gênero favorito: {0}. Plataforma: {1}.', d.genero_favorito || tr('nenhum'), d.plataforma_favorita || tr('não informada')),
       <View style={{ gap: 18 }}>
         {d.genero_favorito ? (
           <View style={{ gap: 4 }}>
-            <Rotulo cor={cL}>Gênero favorito</Rotulo>
+            <Rotulo cor={cL}>{tr('Gênero favorito')}</Rotulo>
             <Grande cor={cL}>{d.genero_favorito}</Grande>
-            {d.generos_distintos > 1 ? <Corpo cor={cL}>Entre {d.generos_distintos} gêneros diferentes.</Corpo> : null}
+            {d.generos_distintos > 1 ? <Corpo cor={cL}>{tr('Entre {0} gêneros diferentes.', d.generos_distintos)}</Corpo> : null}
           </View>
         ) : null}
         {d.plataforma_favorita ? (
           <View style={{ gap: 4 }}>
-            <Rotulo cor={cL}>Onde você mais jogou</Rotulo>
+            <Rotulo cor={cL}>{tr('Onde você mais jogou')}</Rotulo>
             <Grande cor={cL}>{d.plataforma_favorita}</Grande>
           </View>
         ) : null}
@@ -134,9 +135,9 @@ export function montarTelas(rewind, extras) {
     add(
       'meses',
       'tinta',
-      `Seu mês mais ativo foi ${MESES[mesTop]}, com ${maior} jogos.`,
+      tr('Seu mês mais ativo foi {0}, com {1} jogos.', MESES[mesTop], maior),
       <View style={{ gap: 16 }}>
-        <Rotulo cor={cT}>Mês mais ativo</Rotulo>
+        <Rotulo cor={cT}>{tr('Mês mais ativo')}</Rotulo>
         <Grande cor={cT}>{MESES[mesTop]}</Grande>
         <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 6, height: 170 }}>
           {d.meses.map((n, i) => (
@@ -166,22 +167,22 @@ export function montarTelas(rewind, extras) {
     add(
       'reviews',
       'creme',
-      `${d.reviews} reviews escritas.${rv ? ` A mais curtida foi sobre ${rv.name}, com ${rv.curtidas} curtidas.` : ''}`,
+      tr('{0} reviews escritas.{1}', d.reviews, rv ? tr(' A mais curtida foi sobre {0}, com {1} curtidas.', rv.name, rv.curtidas) : ''),
       <View style={{ gap: 14 }}>
-        <Rotulo cor={cC}>Reviews</Rotulo>
-        <Grande cor={cC}>{d.reviews} {d.reviews === 1 ? 'review' : 'reviews'}</Grande>
+        <Rotulo cor={cC}>{tr('Reviews')}</Rotulo>
+        <Grande cor={cC}>{d.reviews} {d.reviews === 1 ? tr('review') : tr('reviews')}</Grande>
         {rv ? (
           <View style={{ gap: 6, borderWidth: 3, borderColor: cC, borderRadius: 14, padding: 14 }}>
             <Text style={{ fontFamily: fonts.monoMedia, fontSize: 12, letterSpacing: 1.2, color: cC }}>
-              A MAIS CURTIDA · {rv.curtidas} {rv.curtidas === 1 ? 'CURTIDA' : 'CURTIDAS'}
+              {tr('A MAIS CURTIDA')} · {rv.curtidas} {rv.curtidas === 1 ? tr('CURTIDA') : tr('CURTIDAS')}
             </Text>
             <Text style={{ fontFamily: fonts.display, fontSize: 20, color: cC }}>{rv.name}</Text>
             <Text style={{ fontFamily: fonts.corpoItalico, fontSize: 17, lineHeight: 24, color: cC }} numberOfLines={5}>
-              {rv.spoiler ? 'Esta review tem spoiler, então fica escondida aqui.' : `“${rv.trecho}${rv.trecho?.length >= 160 ? '...' : ''}”`}
+              {rv.spoiler ? tr('Esta review tem spoiler, então fica escondida aqui.') : `“${rv.trecho}${rv.trecho?.length >= 160 ? '...' : ''}”`}
             </Text>
           </View>
         ) : (
-          <Corpo cor={cC}>Continue escrevendo: o pessoal lê.</Corpo>
+          <Corpo cor={cC}>{tr('Continue escrevendo: o pessoal lê.')}</Corpo>
         )}
       </View>
     );
@@ -192,19 +193,19 @@ export function montarTelas(rewind, extras) {
   if (social > 0) {
     const cR = CORES_STORIES.roxo.cor;
     const linhas = [
-      d.novos_amigos ? `${d.novos_amigos} ${d.novos_amigos === 1 ? 'amigo novo' : 'amigos novos'}` : null,
-      d.reacoes_recebidas ? `${d.reacoes_recebidas} reações recebidas` : null,
-      d.comentarios_recebidos ? `${d.comentarios_recebidos} comentários recebidos` : null,
-      d.curtidas_reviews ? `${d.curtidas_reviews} curtidas nas suas reviews` : null,
-      d.topicos ? `${d.topicos} ${d.topicos === 1 ? 'tópico criado' : 'tópicos criados'} nas comunidades` : null,
-      d.respostas ? `${d.respostas} respostas nas comunidades` : null,
+      d.novos_amigos ? `${d.novos_amigos} ${d.novos_amigos === 1 ? tr('amigo novo') : tr('amigos novos')}` : null,
+      d.reacoes_recebidas ? tr('{0} reações recebidas', d.reacoes_recebidas) : null,
+      d.comentarios_recebidos ? tr('{0} comentários recebidos', d.comentarios_recebidos) : null,
+      d.curtidas_reviews ? tr('{0} curtidas nas suas reviews', d.curtidas_reviews) : null,
+      d.topicos ? tr('{0} {1} nas comunidades', d.topicos, d.topicos === 1 ? tr('tópico criado') : tr('tópicos criados')) : null,
+      d.respostas ? tr('{0} respostas nas comunidades', d.respostas) : null,
     ].filter(Boolean);
     add(
       'social',
       'roxo',
       linhas.join('. '),
       <View style={{ gap: 14 }}>
-        <Rotulo cor={cR}>Você e a galera</Rotulo>
+        <Rotulo cor={cR}>{tr('Você e a galera')}</Rotulo>
         {linhas.map((l) => (
           <Text key={l} style={{ fontFamily: fonts.display, fontSize: 24, lineHeight: 28, color: cR }}>{l}</Text>
         ))}
@@ -218,11 +219,11 @@ export function montarTelas(rewind, extras) {
     add(
       'comparacao',
       'vermelho',
-      `Você zerou mais jogos que ${d.percentil_zerados}% dos jogadores do Quicksave.`,
+      tr('Você zerou mais jogos que {0}% dos jogadores do Quicksave.', d.percentil_zerados),
       <View style={{ gap: 10 }}>
-        <Rotulo cor={cV}>Comparando</Rotulo>
+        <Rotulo cor={cV}>{tr('Comparando')}</Rotulo>
         <Grande cor={cV} tamanho={96}>{d.percentil_zerados}%</Grande>
-        <Corpo cor={cV}>Você zerou mais jogos que {d.percentil_zerados}% dos jogadores do Quicksave {anual ? 'neste ano' : 'neste mês'}.</Corpo>
+        <Corpo cor={cV}>{tr('Você zerou mais jogos que {0}% dos jogadores do Quicksave {1}.', d.percentil_zerados, anual ? tr('neste ano') : tr('neste mês'))}</Corpo>
       </View>
     );
   }
@@ -232,9 +233,9 @@ export function montarTelas(rewind, extras) {
   add(
     'perfil',
     'tinta',
-    `Seu perfil de jogador: ${perfil.titulo}. ${perfil.descricao}`,
+    tr('Seu perfil de jogador: {0}. {1}', perfil.titulo, perfil.descricao),
     <View style={{ gap: 14 }}>
-      <Rotulo cor={cT}>Seu perfil de jogador</Rotulo>
+      <Rotulo cor={cT}>{tr('Seu perfil de jogador')}</Rotulo>
       <View style={{ alignSelf: 'flex-start', backgroundColor: '#c21808', borderWidth: 3, borderColor: cT, borderRadius: 16, paddingHorizontal: 18, paddingVertical: 12, transform: [{ rotate: '-3deg' }] }}>
         <Grande cor="#ffeecc" tamanho={46}>{perfil.titulo}</Grande>
       </View>
@@ -247,16 +248,16 @@ export function montarTelas(rewind, extras) {
   add(
     'final',
     'creme',
-    'Resumo do Rewind com o botão de compartilhar.',
+    tr('Resumo do Rewind com o botão de compartilhar.'),
     <View style={{ alignItems: 'center', gap: 14 }}>
       <View style={{ transform: [{ scale: 0.82 }], marginVertical: -45 }}>
         <CartaoRewind ref={extras.ref} rewind={rewind} semCapa={extras.semCapa} />
       </View>
       {extras.podeCompartilhar ? (
-        <Botao titulo="Compartilhar imagem" variante="destaque" onPress={extras.compartilhar} carregando={extras.enviando} style={{ alignSelf: 'stretch' }} />
+        <Botao titulo={tr('Compartilhar imagem')} variante="destaque" onPress={extras.compartilhar} carregando={extras.enviando} style={{ alignSelf: 'stretch' }} />
       ) : (
         <Text style={{ fontFamily: fonts.corpo, fontSize: 15, color: cF, textAlign: 'center' }}>
-          Compartilhar fica liberado quando seu responsável autorizar.
+          {tr('Compartilhar fica liberado quando seu responsável autorizar.')}
         </Text>
       )}
       <Aviso tipo="sucesso">{extras.mensagem}</Aviso>

@@ -1,12 +1,13 @@
 import { useEffect, useState } from 'react';
 import { FlatList, Modal, Pressable, Text, View } from 'react-native';
 import { Botao, LinkTexto, Rotulo, Titulo } from './ui';
-import { NOMES_MESES } from '../lib/registros';
 import { ALVO_TOQUE, sombra, useTheme } from '../theme';
+import { MESES, MESES_LONGOS, ingles, tr } from '../lib/idioma';
 
-const DIAS_SEMANA = ['D', 'S', 'T', 'Q', 'Q', 'S', 'S'];
-const NOMES_DIAS_SEMANA = ['domingo', 'segunda', 'terça', 'quarta', 'quinta', 'sexta', 'sábado'];
-const MESES_LONGOS = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'];
+const DIAS_SEMANA = ingles ? ['S', 'M', 'T', 'W', 'T', 'F', 'S'] : ['D', 'S', 'T', 'Q', 'Q', 'S', 'S'];
+const NOMES_DIAS_SEMANA = ingles
+  ? ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday']
+  : ['domingo', 'segunda', 'terça', 'quarta', 'quinta', 'sexta', 'sábado'];
 const ALTURA_ANO = ALVO_TOQUE + 8;
 const dois = (n) => String(n).padStart(2, '0');
 
@@ -85,9 +86,9 @@ export function SeletorDataTermino({ visivel, valor, anoMinimo, onEscolher, onFe
   }
 
   const titulos = {
-    1: 'Em que ano você zerou?',
-    2: `Em que mês de ${ano}?`,
-    3: `Que dia de ${mes ? MESES_LONGOS[mes - 1] : ''} de ${ano}?`,
+    1: tr('Em que ano você zerou?'),
+    2: tr('Em que mês de {0}?', ano),
+    3: tr('Que dia de {0} de {1}?', mes ? MESES_LONGOS[mes - 1] : '', ano),
   };
 
   return (
@@ -95,7 +96,7 @@ export function SeletorDataTermino({ visivel, valor, anoMinimo, onEscolher, onFe
       <View style={{ flex: 1, backgroundColor: cores.fundoMenu, justifyContent: 'center', padding: 20 }}>
         <View
           role="dialog"
-          aria-label="Data em que você zerou"
+          aria-label={tr('Data em que você zerou')}
           style={[
             {
               backgroundColor: cores.fundo,
@@ -110,7 +111,7 @@ export function SeletorDataTermino({ visivel, valor, anoMinimo, onEscolher, onFe
           ]}
         >
           <View style={{ gap: 4 }}>
-            <Rotulo>{`Passo ${passo} de 3`}</Rotulo>
+            <Rotulo>{tr('Passo {0} de 3', passo)}</Rotulo>
             <Titulo nivel={2}>{titulos[passo]}</Titulo>
           </View>
 
@@ -130,7 +131,7 @@ export function SeletorDataTermino({ visivel, valor, anoMinimo, onEscolher, onFe
 
           {passo === 2 ? (
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-              {NOMES_MESES.map((nome, i) => (
+              {MESES.map((nome, i) => (
                 <View key={nome} style={{ width: '22%', flexGrow: 1 }}>
                   <Quadrado
                     rotulo={nome}
@@ -164,7 +165,7 @@ export function SeletorDataTermino({ visivel, valor, anoMinimo, onEscolher, onFe
                       <Quadrado
                         rotulo={String(d)}
                         largura={ALVO_TOQUE}
-                        descricao={`${d} de ${MESES_LONGOS[mes - 1]}, ${NOMES_DIAS_SEMANA[(primeiroDiaSemana + d - 1) % 7]}`}
+                        descricao={tr('{0} de {1}, {2}', d, MESES_LONGOS[mes - 1], NOMES_DIAS_SEMANA[(primeiroDiaSemana + d - 1) % 7])}
                         marcado={valor?.ano === ano && valor?.mes === mes && valor?.dia === d}
                         desativado={futuroDia(d)}
                         onPress={() => onEscolher({ ano, mes, dia: d })}
@@ -176,18 +177,18 @@ export function SeletorDataTermino({ visivel, valor, anoMinimo, onEscolher, onFe
             </View>
           ) : null}
 
-          {passo === 2 ? <Botao titulo={`Só o ano (${ano})`} onPress={() => onEscolher({ ano, mes: null, dia: null })} /> : null}
+          {passo === 2 ? <Botao titulo={tr('Só o ano ({0})', ano)} onPress={() => onEscolher({ ano, mes: null, dia: null })} /> : null}
           {passo === 3 ? (
-            <Botao titulo={`Só ${NOMES_MESES[mes - 1]} de ${ano}`} onPress={() => onEscolher({ ano, mes, dia: null })} />
+            <Botao titulo={tr('Só {0} de {1}', MESES[mes - 1], ano)} onPress={() => onEscolher({ ano, mes, dia: null })} />
           ) : null}
 
           <View style={{ flexDirection: 'row', justifyContent: 'space-between', flexWrap: 'wrap' }}>
             {passo === 1 ? (
-              <LinkTexto titulo="Usar a data de hoje" onPress={() => onEscolher({ ano: null, mes: null, dia: null })} />
+              <LinkTexto titulo={tr('Usar a data de hoje')} onPress={() => onEscolher({ ano: null, mes: null, dia: null })} />
             ) : (
-              <LinkTexto titulo="Voltar" onPress={() => setPasso(passo - 1)} />
+              <LinkTexto titulo={tr('Voltar')} onPress={() => setPasso(passo - 1)} />
             )}
-            <LinkTexto titulo="Cancelar" onPress={onFechar} />
+            <LinkTexto titulo={tr('Cancelar')} onPress={onFechar} />
           </View>
         </View>
       </View>

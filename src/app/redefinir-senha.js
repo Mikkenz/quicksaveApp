@@ -5,6 +5,7 @@ import { Aviso, Botao, Campo, LinkTexto, Tela, Texto, Titulo } from '../componen
 import { useAuth } from '../lib/auth';
 import { supabase } from '../lib/supabase';
 import { erroSenha } from '../lib/validacao';
+import { tr } from '../lib/idioma';
 
 // Aberta pelo link do e-mail de "Esqueci a senha". O link já cria a sessão; aqui a pessoa escolhe a senha nova.
 export default function RedefinirSenha() {
@@ -38,7 +39,7 @@ export default function RedefinirSenha() {
     setErro(null);
     const e = erroSenha(senha);
     if (e) return setErro(e);
-    if (senha !== repetir) return setErro('As duas senhas não são iguais.');
+    if (senha !== repetir) return setErro(tr('As duas senhas não são iguais.'));
     setSalvando(true);
     const { error } = await supabase.auth.updateUser({ password: senha });
     setSalvando(false);
@@ -46,8 +47,8 @@ export default function RedefinirSenha() {
       console.warn('redefinir senha:', error.message);
       return setErro(
         error.message?.toLowerCase().includes('different')
-          ? 'A senha nova precisa ser diferente da antiga.'
-          : 'Não foi possível salvar a senha. Peça um link novo em "Esqueci a senha".'
+          ? tr('A senha nova precisa ser diferente da antiga.')
+          : tr('Não foi possível salvar a senha. Peça um link novo em "Esqueci a senha".')
       );
     }
     setPronto(true);
@@ -56,26 +57,26 @@ export default function RedefinirSenha() {
   return (
     <Tela rodape>
       <View style={{ height: 24 }} />
-      <Titulo>Senha nova</Titulo>
+      <Titulo>{tr('Senha nova')}</Titulo>
       {temSessao === false ? (
         <>
-          <Texto>Este link não é válido ou já expirou. Os links valem por pouco tempo e só funcionam uma vez.</Texto>
-          <Botao titulo="Pedir outro link" variante="destaque" onPress={() => router.replace('/esqueci-senha')} />
+          <Texto>{tr('Este link não é válido ou já expirou. Os links valem por pouco tempo e só funcionam uma vez.')}</Texto>
+          <Botao titulo={tr('Pedir outro link')} variante="destaque" onPress={() => router.replace('/esqueci-senha')} />
         </>
       ) : pronto ? (
         <>
-          <Aviso tipo="sucesso">Senha alterada. Você já está dentro do app.</Aviso>
-          <Botao titulo="Continuar" variante="destaque" onPress={sair} />
+          <Aviso tipo="sucesso">{tr('Senha alterada. Você já está dentro do app.')}</Aviso>
+          <Botao titulo={tr('Continuar')} variante="destaque" onPress={sair} />
         </>
       ) : (
         <>
-          <Texto>Escolha uma senha nova para a sua conta.</Texto>
-          <Campo rotulo="Senha nova" value={senha} onChangeText={setSenha} secureTextEntry autoComplete="new-password" />
-          <Campo rotulo="Repita a senha" value={repetir} onChangeText={setRepetir} secureTextEntry autoComplete="new-password" />
+          <Texto>{tr('Escolha uma senha nova para a sua conta.')}</Texto>
+          <Campo rotulo={tr('Senha nova')} value={senha} onChangeText={setSenha} secureTextEntry autoComplete="new-password" />
+          <Campo rotulo={tr('Repita a senha')} value={repetir} onChangeText={setRepetir} secureTextEntry autoComplete="new-password" />
           <Aviso>{erro}</Aviso>
           <View style={{ flex: 1 }} />
-          <Botao titulo="Salvar senha" variante="destaque" onPress={salvar} carregando={salvando} desabilitado={!temSessao} />
-          <LinkTexto titulo="Voltar ao início" onPress={sair} />
+          <Botao titulo={tr('Salvar senha')} variante="destaque" onPress={salvar} carregando={salvando} desabilitado={!temSessao} />
+          <LinkTexto titulo={tr('Voltar ao início')} onPress={sair} />
         </>
       )}
     </Tela>

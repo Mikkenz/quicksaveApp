@@ -4,6 +4,7 @@ import { router, useFocusEffect } from 'expo-router';
 import { LinkTexto, Rotulo } from '../ui';
 import { CartaoRewindLista } from './CartaoLista';
 import { meusRewinds } from '../../lib/rewind';
+import { tr } from '../../lib/idioma';
 
 /**
  * "Seus Rewinds" no seu perfil: o mais recente e o link para todos.
@@ -26,11 +27,11 @@ export function RewindsNoPerfil() {
 
   return (
     <View style={{ gap: 8 }}>
-      <Rotulo>Seus Rewinds</Rotulo>
+      <Rotulo>{tr('Seus Rewinds')}</Rotulo>
       <CartaoRewindLista r={lista[0]} />
       {lista.length > 1 ? (
         <View style={{ alignItems: 'flex-start' }}>
-          <LinkTexto titulo={`Ver todos (${lista.length})`} onPress={() => router.push('/rewinds')} />
+          <LinkTexto titulo={tr('Ver todos ({0})', lista.length)} onPress={() => router.push('/rewinds')} />
         </View>
       ) : null}
     </View>

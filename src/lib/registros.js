@@ -1,15 +1,16 @@
 import { supabase } from './supabase';
+import { MESES_LONGOS, decimal, diaEMes, tr } from './idioma';
 
 export const STATUS = [
-  { valor: 'wishlist', rotulo: 'Quero', longo: 'Quero jogar' },
-  { valor: 'playing', rotulo: 'Jogando', longo: 'Jogando' },
-  { valor: 'finished', rotulo: 'Zerei', longo: 'Zerei' },
-  { valor: 'dropped', rotulo: 'Larguei', longo: 'Larguei' },
+  { valor: 'wishlist', rotulo: tr('Quero'), longo: tr('Quero jogar') },
+  { valor: 'playing', rotulo: tr('Jogando'), longo: tr('Jogando') },
+  { valor: 'finished', rotulo: tr('Zerei'), longo: tr('Zerei') },
+  { valor: 'dropped', rotulo: tr('Larguei'), longo: tr('Larguei') },
 ];
 
 export const VISIBILIDADE = [
-  { valor: 'friends', rotulo: 'Amigos' },
-  { valor: 'public', rotulo: 'Todos' },
+  { valor: 'friends', rotulo: tr('Amigos') },
+  { valor: 'public', rotulo: tr('Todos#visibilidade') },
 ];
 
 export const rotuloStatus = (v) => STATUS.find((s) => s.valor === v)?.longo || v;
@@ -21,28 +22,24 @@ export const rotuloStatus = (v) => STATUS.find((s) => s.valor === v)?.longo || v
 export function textoEstrelas(valor, curto = false) {
   if (valor === null || valor === undefined) return '';
   const n = Math.round(Number(valor) * 5) / 10;
-  const numero = String(n).replace('.', ',');
-  if (!curto) return `${numero} de 5 estrelas`;
-  if (n === 0.5) return 'meia estrela';
-  return `${numero} ${n === 1 ? 'estrela' : 'estrelas'}`;
+  const numero = decimal(n);
+  if (!curto) return tr('{0} de 5 estrelas', numero);
+  if (n === 0.5) return tr('meia estrela');
+  return `${numero} ${n === 1 ? tr('estrela') : tr('estrelas')}`;
 }
 
-const MESES = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'];
 export function dataCurta(iso, comAno = false) {
   if (!iso) return '';
   const [a, m, d] = String(iso).slice(0, 10).split('-');
-  return `${Number(d)} ${MESES[Number(m) - 1]}${comAno ? ` ${a}` : ''}`;
+  return diaEMes(Number(d), Number(m), comAno ? a : null);
 }
-
-const MESES_LONGOS = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'];
-export const NOMES_MESES = MESES;
 
 /** Data respeitando o quanto a pessoa lembra: "12 mar 2019", "março de 2019" ou "2019". */
 export function dataComPrecisao(iso, precisao = 'day') {
   if (!iso) return '';
   const [a, m] = String(iso).slice(0, 10).split('-');
   if (precisao === 'year') return a;
-  if (precisao === 'month') return `${MESES_LONGOS[Number(m) - 1]} de ${a}`;
+  if (precisao === 'month') return tr('{0} de {1}', MESES_LONGOS[Number(m) - 1], a);
   return dataCurta(iso, true);
 }
 
@@ -59,14 +56,14 @@ export async function salvarRegistro(userId, gameId, campos) {
     .single();
   if (error) {
     console.warn('salvarRegistro:', error.message);
-    return { erro: 'Não foi possível salvar agora. Tente de novo.' };
+    return { erro: tr('Não foi possível salvar agora. Tente de novo.') };
   }
   return { registro: data };
 }
 
 export async function apagarRegistro(userId, gameId) {
   const { error } = await supabase.from('logs').delete().eq('user_id', userId).eq('game_id', gameId);
-  if (error) return { erro: 'Não foi possível apagar agora. Tente de novo.' };
+  if (error) return { erro: tr('Não foi possível apagar agora. Tente de novo.') };
   return {};
 }
 
@@ -89,8 +86,8 @@ export async function estatisticasJogo(gameId) {
 export async function alternarFavorito(gameId) {
   const { data, error } = await supabase.rpc('toggle_favorite', { p_game: gameId });
   if (error) {
-    if (error.message?.includes('favoritos_cheios')) return { erro: 'Você já tem 4 favoritos. Tire um no seu perfil para colocar este.' };
-    return { erro: 'Não foi possível mudar os favoritos agora.' };
+    if (error.message?.includes('favoritos_cheios')) return { erro: tr('Você já tem 4 favoritos. Tire um no seu perfil para colocar este.') };
+    return { erro: tr('Não foi possível mudar os favoritos agora.') };
   }
   return { favorito: data };
 }

@@ -1,6 +1,7 @@
 import { Image, Pressable, Text, View } from 'react-native';
 import { urlCapa } from '../lib/igdb';
 import { ALVO_TOQUE, palette, sombra, useTheme } from '../theme';
+import { tr } from '../lib/idioma';
 
 /**
  * Capa do jogo com borda grossa. Sem imagem, mostra o nome sobre um fundo de cor.
@@ -98,7 +99,7 @@ export function CreditoIGDB() {
   const { cores, fonts } = useTheme();
   return (
     <Text style={{ fontFamily: fonts.mono, fontSize: 12, color: cores.textoSuave, textAlign: 'center', marginTop: 8 }}>
-      Dados de jogos: IGDB.com
+      {tr('Dados de jogos: IGDB.com')}
     </Text>
   );
 }

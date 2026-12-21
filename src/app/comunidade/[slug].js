@@ -22,8 +22,9 @@ import {
   topicos,
 } from '../../lib/comunidades';
 import { useTheme } from '../../theme';
+import { tr } from '../../lib/idioma';
 
-const FILTROS = [{ valor: 'todos', rotulo: 'Todos' }, ...TIPOS_TOPICO];
+const FILTROS = [{ valor: 'todos', rotulo: tr('Todos') }, ...TIPOS_TOPICO];
 
 export default function PaginaComunidade() {
   const { slug } = useLocalSearchParams();
@@ -111,7 +112,7 @@ export default function PaginaComunidade() {
   if (c === undefined) {
     return (
       <Tela>
-        <Cabecalho titulo="Comunidade" />
+        <Cabecalho titulo={tr('Comunidade')} />
         <ActivityIndicator color={cores.link} />
       </Tela>
     );
@@ -120,41 +121,41 @@ export default function PaginaComunidade() {
   if (!c) {
     return (
       <Tela>
-        <Cabecalho titulo="Comunidade" />
-        <Texto suave>Comunidade não encontrada.</Texto>
+        <Cabecalho titulo={tr('Comunidade')} />
+        <Texto suave>{tr('Comunidade não encontrada.')}</Texto>
       </Tela>
     );
   }
 
-  const membros = `${c.members} ${c.members === 1 ? 'membro' : 'membros'}`;
+  const membros = `${c.members} ${c.members === 1 ? tr('membro') : tr('membros')}`;
 
   return (
     <Tela>
       <Cabecalho titulo={c.name} />
       {c.description ? <Texto>{c.description}</Texto> : null}
       <Texto suave style={{ fontSize: 14 }}>
-        {membros}{c.owner_username ? ` · criada por @${c.owner_username}` : ''}
+        {membros}{c.owner_username ? tr(' · criada por @{0}', c.owner_username) : ''}
       </Texto>
 
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, alignItems: 'center' }}>
         {c.banned ? (
-          <BotaoPequeno titulo="Você foi banido" desabilitado />
+          <BotaoPequeno titulo={tr('Você foi banido')} desabilitado />
         ) : !c.my_role ? (
-          <BotaoPequeno titulo={confirmarEntrada ? 'Aceito as regras, participar' : 'Participar'} variante="primario" onPress={entrar} />
+          <BotaoPequeno titulo={confirmarEntrada ? tr('Aceito as regras, participar') : tr('Participar')} variante="primario" onPress={entrar} />
         ) : c.my_role === 'owner' ? null : (
-          <BotaoPequeno titulo={confirmarSaida ? 'Toque de novo para sair' : 'Sair da comunidade'} onPress={sair} />
+          <BotaoPequeno titulo={confirmarSaida ? tr('Toque de novo para sair') : tr('Sair da comunidade')} onPress={sair} />
         )}
-        <BotaoPequeno titulo={verRegras ? 'Esconder regras' : 'Regras'} onPress={() => setVerRegras(!verRegras)} />
-        {c.can_moderate ? <BotaoPequeno titulo="Gerenciar" onPress={() => router.push(`/comunidade/gerenciar/${c.slug}`)} /> : null}
+        <BotaoPequeno titulo={verRegras ? tr('Esconder regras') : tr('Regras')} onPress={() => setVerRegras(!verRegras)} />
+        {c.can_moderate ? <BotaoPequeno titulo={tr('Gerenciar')} onPress={() => router.push(`/comunidade/gerenciar/${c.slug}`)} /> : null}
         {c.can_moderate && c.open_reports ? (
-          <BotaoPequeno titulo={`Denúncias (${c.open_reports})`} variante="destaque" onPress={() => router.push('/denuncias')} />
+          <BotaoPequeno titulo={tr('Denúncias ({0})', c.open_reports)} variante="destaque" onPress={() => router.push('/denuncias')} />
         ) : null}
-        {c.my_role === 'owner' ? null : <Denunciar tipo="community" alvo={c.id} descricao="esta comunidade" />}
+        {c.my_role === 'owner' ? null : <Denunciar tipo="community" alvo={c.id} descricao={tr('esta comunidade')} />}
       </View>
 
       {verRegras ? (
         <Cartao style={{ gap: 6 }}>
-          <Rotulo>Regras</Rotulo>
+          <Rotulo>{tr('Regras')}</Rotulo>
           <ListaRegras regras={regrasDoTexto(c.rules)} />
         </Cartao>
       ) : null}
@@ -162,13 +163,13 @@ export default function PaginaComunidade() {
       <Aviso>{erro}</Aviso>
 
       {c.can_post ? (
-        <Botao titulo="Novo tópico" variante="destaque" onPress={() => router.push(`/topico/novo?comunidade=${c.id}&nome=${encodeURIComponent(c.name)}`)} />
+        <Botao titulo={tr('Novo tópico')} variante="destaque" onPress={() => router.push(`/topico/novo?comunidade=${c.id}&nome=${encodeURIComponent(c.name)}`)} />
       ) : c.my_role && menorDeIdade ? (
-        <Aviso tipo="info">Você pode ler e curtir. Postar e responder fica liberado a partir dos 18 anos.</Aviso>
+        <Aviso tipo="info">{tr('Você pode ler e curtir. Postar e responder fica liberado a partir dos 18 anos.')}</Aviso>
       ) : null}
 
       <BotaoPequeno
-        titulo={mostrarBusca ? 'Fechar busca' : 'Buscar tópicos'}
+        titulo={mostrarBusca ? tr('Fechar busca') : tr('Buscar tópicos')}
         onPress={() => {
           setMostrarBusca(!mostrarBusca);
           setBusca('');
@@ -177,21 +178,21 @@ export default function PaginaComunidade() {
 
       {mostrarBusca ? (
         <View style={{ gap: 12 }}>
-          <CampoBusca valor={busca} onChange={setBusca} placeholder={`Buscar em ${c.name}`} autoFocus />
+          <CampoBusca valor={busca} onChange={setBusca} placeholder={tr('Buscar em {0}', c.name)} autoFocus />
           {buscando ? <ActivityIndicator color={cores.link} /> : null}
           {busca.trim().length < 2 ? null : !buscando && achados.length === 0 ? (
-            <Texto suave style={{ fontSize: 15 }}>Nenhum tópico encontrado.</Texto>
+            <Texto suave style={{ fontSize: 15 }}>{tr('Nenhum tópico encontrado.')}</Texto>
           ) : null}
           {achados.map((t) => <CartaoTopico key={t.id} t={{ ...t, community_name: null }} />)}
         </View>
       ) : (
       <>
-      <Opcoes rotulo="Filtrar tópicos" opcoes={FILTROS} valor={filtro} onChange={setFiltro} colunas={2} />
+      <Opcoes rotulo={tr('Filtrar tópicos')} opcoes={FILTROS} valor={filtro} onChange={setFiltro} colunas={2} />
 
       <View style={{ gap: 14 }}>
-        {!carregando && lista.length === 0 ? <Texto suave>Nenhum tópico ainda.</Texto> : null}
+        {!carregando && lista.length === 0 ? <Texto suave>{tr('Nenhum tópico ainda.')}</Texto> : null}
         {lista.map((t) => <CartaoTopico key={t.id} t={t} />)}
-        {temMais ? <BotaoPequeno titulo="Carregar mais" onPress={() => carregarTopicos(c, filtro, lista.length)} desabilitado={carregando} /> : null}
+        {temMais ? <BotaoPequeno titulo={tr('Carregar mais')} onPress={() => carregarTopicos(c, filtro, lista.length)} desabilitado={carregando} /> : null}
         {carregando ? <ActivityIndicator color={cores.link} /> : null}
       </View>
       </>

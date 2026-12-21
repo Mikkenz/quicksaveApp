@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { supabase } from './supabase';
 import { carregarJogo } from './igdb';
+import { tr } from './idioma';
 
 /**
  * Carrega um jogo: primeiro o que já está no banco (rápido), depois a ficha completa
@@ -13,7 +14,7 @@ export function useJogo(id) {
     let ativo = true;
     const gameId = Number(id);
     if (!Number.isInteger(gameId)) {
-      setEstado({ jogo: null, carregando: false, erro: 'Jogo não encontrado.' });
+      setEstado({ jogo: null, carregando: false, erro: tr('Jogo não encontrado.') });
       return;
     }
     (async () => {
@@ -30,7 +31,7 @@ export function useJogo(id) {
       const r = await carregarJogo(gameId);
       if (!ativo) return;
       if (r.jogo) setEstado({ jogo: r.jogo, carregando: false, erro: null });
-      else setEstado({ jogo: salvo || null, carregando: false, erro: salvo ? null : r.erro || 'Jogo não encontrado.' });
+      else setEstado({ jogo: salvo || null, carregando: false, erro: salvo ? null : r.erro || tr('Jogo não encontrado.') });
     })();
     return () => {
       ativo = false;

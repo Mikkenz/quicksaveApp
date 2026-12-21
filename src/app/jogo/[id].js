@@ -13,6 +13,7 @@ import { STATUS, alternarFavorito, estatisticasJogo, favoritosDe, meuRegistro, s
 import { reviewsDoJogo } from '../../lib/social';
 import { CartaoReview } from '../../components/social';
 import { useTheme } from '../../theme';
+import { decimal, tr } from '../../lib/idioma';
 
 function Estatistica({ valor, rotulo, cor, estrelas }) {
   const { cores, fonts } = useTheme();
@@ -84,9 +85,9 @@ export default function PaginaJogo() {
   const meta = jogo ? [anoDe(jogo.first_release), jogo.developer, jogo.genres?.[0]].filter(Boolean).join(' · ') : '';
 
   const abas = [
-    { valor: 'sobre', rotulo: 'Sobre' },
-    ...(!crianca && temLoja(jogo) ? [{ valor: 'loja', rotulo: 'Loja' }] : []),
-    { valor: 'reviews', rotulo: 'Reviews' },
+    { valor: 'sobre', rotulo: tr('Sobre') },
+    ...(!crianca && temLoja(jogo) ? [{ valor: 'loja', rotulo: tr('Loja') }] : []),
+    { valor: 'reviews', rotulo: tr('Reviews') },
   ];
 
   return (
@@ -98,7 +99,7 @@ export default function PaginaJogo() {
           <View style={{ flexDirection: 'row', gap: 16, marginTop: -64 }}>
             <Capa imageId={jogo?.cover_image_id} nome={jogo?.name} largura={104} />
             <View style={{ flex: 1, paddingTop: 72, gap: 4 }}>
-              <Titulo style={{ fontSize: 26, lineHeight: 29 }}>{jogo?.name || (carregando ? ' ' : 'Jogo')}</Titulo>
+              <Titulo style={{ fontSize: 26, lineHeight: 29 }}>{jogo?.name || (carregando ? ' ' : tr('Jogo'))}</Titulo>
               {meta ? <Text style={{ fontFamily: fonts.mono, fontSize: 12, color: cores.textoSuave }}>{meta}</Text> : null}
             </View>
           </View>
@@ -110,19 +111,19 @@ export default function PaginaJogo() {
             <>
               <Cartao style={{ flexDirection: 'row', paddingVertical: 12, paddingHorizontal: 6 }}>
                 <Estatistica
-                  valor={stats?.media ? String(Math.round(stats.media * 5) / 10).replace('.', ',') : '–'}
+                  valor={stats?.media ? decimal(Math.round(stats.media * 5) / 10) : '–'}
                   estrelas={stats?.media}
-                  rotulo="Média"
+                  rotulo={tr('Média')}
                   cor={cores.destaque}
                 />
-                <Estatistica valor={stats?.registros ?? 0} rotulo="Registros" />
-                <Estatistica valor={reviews.length} rotulo="Reviews" />
+                <Estatistica valor={stats?.registros ?? 0} rotulo={tr('Registros')} />
+                <Estatistica valor={reviews.length} rotulo={tr('Reviews')} />
               </Cartao>
 
               <View style={{ gap: 8 }}>
-                <Rotulo>Seu status</Rotulo>
+                <Rotulo>{tr('Seu status')}</Rotulo>
                 <Opcoes
-                  rotulo="Seu status"
+                  rotulo={tr('Seu status')}
                   colunas={4}
                   opcoes={STATUS.map((s) => ({ valor: s.valor, rotulo: s.rotulo, descricao: s.longo }))}
                   valor={registro?.status}
@@ -132,7 +133,7 @@ export default function PaginaJogo() {
 
               {registro?.rating ? (
                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-                  <Texto>Sua nota{registro.platform ? ` · ${registro.platform}` : ''}</Texto>
+                  <Texto>{tr('Sua nota')}{registro.platform ? ` · ${registro.platform}` : ''}</Texto>
                   <Estrelas valor={registro.rating} tamanho={22} />
                 </View>
               ) : null}
@@ -140,13 +141,13 @@ export default function PaginaJogo() {
               <Aviso>{aviso}</Aviso>
 
               <Botao
-                titulo={registro ? 'Editar nota e review' : 'Avaliar e escrever review'}
+                titulo={registro ? tr('Editar nota e review') : tr('Avaliar e escrever review')}
                 variante="destaque"
                 onPress={() => router.push(`/registro/${gameId}`)}
               />
-              <Botao titulo={favorito ? 'Tirar dos favoritos' : 'Adicionar aos favoritos'} onPress={favoritar} />
+              <Botao titulo={favorito ? tr('Tirar dos favoritos') : tr('Adicionar aos favoritos')} onPress={favoritar} />
 
-              <Opcoes rotulo="Partes da página" colunas={abas.length} opcoes={abas} valor={aba} onChange={setAba} />
+              <Opcoes rotulo={tr('Partes da página')} colunas={abas.length} opcoes={abas} valor={aba} onChange={setAba} />
 
               {aba === 'loja' ? (
                 <LojaJogo jogo={jogo} minhasPlataformas={perfil?.platforms} itens={precos} setItens={setPrecos} />
@@ -154,7 +155,7 @@ export default function PaginaJogo() {
 
               {aba === 'sobre' && jogo.platforms?.length ? (
                 <View style={{ gap: 8 }}>
-                  <Rotulo>Plataformas</Rotulo>
+                  <Rotulo>{tr('Plataformas')}</Rotulo>
                   <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
                     {jogo.platforms.map((p) => <Chip key={p} texto={p} />)}
                   </View>
@@ -163,14 +164,14 @@ export default function PaginaJogo() {
 
               {aba === 'sobre' && jogo.summary ? (
                 <View style={{ gap: 8 }}>
-                  <Rotulo>Resumo (em inglês, do IGDB)</Rotulo>
+                  <Rotulo>{tr('Resumo (em inglês, do IGDB)')}</Rotulo>
                   <Texto style={{ fontSize: 16 }}>{jogo.summary}</Texto>
                 </View>
               ) : null}
 
               {aba === 'reviews' ? (
               <View style={{ gap: 10 }}>
-                {reviews.length === 0 ? <Texto suave>Ainda não há reviews deste jogo que você possa ver.</Texto> : null}
+                {reviews.length === 0 ? <Texto suave>{tr('Ainda não há reviews deste jogo que você possa ver.')}</Texto> : null}
                 {reviews.map((r) => (
                   <CartaoReview
                     key={r.user_id}

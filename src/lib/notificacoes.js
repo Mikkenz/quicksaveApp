@@ -4,6 +4,7 @@ import * as Device from 'expo-device';
 import * as Notifications from 'expo-notifications';
 import Constants from 'expo-constants';
 import { supabase } from './supabase';
+import { tr } from './idioma';
 
 export const PUSH_DISPONIVEL = Platform.OS === 'android' && Device.isDevice;
 const CANAL = 'avisos';
@@ -11,12 +12,12 @@ const CANAL = 'avisos';
 // Padrão de quem nunca mexeu nas preferências (igual ao banco)
 export const PREFS_PADRAO = { friends: true, comments: true, reactions: false, groups: true, weekly: true, rewind: true };
 export const TIPOS_AVISO = [
-  { chave: 'friends', rotulo: 'Pedidos de amizade' },
-  { chave: 'comments', rotulo: 'Comentários' },
-  { chave: 'reactions', rotulo: 'Reações e curtidas' },
-  { chave: 'groups', rotulo: 'Grupos e comunidades' },
-  { chave: 'weekly', rotulo: 'Lembrete da semana' },
-  { chave: 'rewind', rotulo: 'Rewind pronto' },
+  { chave: 'friends', rotulo: tr('Pedidos de amizade') },
+  { chave: 'comments', rotulo: tr('Comentários') },
+  { chave: 'reactions', rotulo: tr('Reações e curtidas') },
+  { chave: 'groups', rotulo: tr('Grupos e comunidades') },
+  { chave: 'weekly', rotulo: tr('Lembrete da semana') },
+  { chave: 'rewind', rotulo: tr('Rewind pronto') },
 ];
 
 let tokenDesteCelular = null;
@@ -43,7 +44,7 @@ export async function ativarPush({ pedir = false } = {}) {
   if (!PUSH_DISPONIVEL) return { erro: 'indisponivel' };
   try {
     await Notifications.setNotificationChannelAsync(CANAL, {
-      name: 'Avisos',
+      name: tr('Avisos'),
       importance: Notifications.AndroidImportance.HIGH,
       lightColor: '#8d3da4',
     });
@@ -94,7 +95,7 @@ export async function salvarPrefs(userId, campos) {
     .upsert({ user_id: userId, ...campos, updated_at: new Date().toISOString() }, { onConflict: 'user_id' });
   if (error) {
     console.warn('salvarPrefs:', error.message);
-    return { erro: 'Não foi possível salvar agora. Tente de novo.' };
+    return { erro: tr('Não foi possível salvar agora. Tente de novo.') };
   }
   return {};
 }

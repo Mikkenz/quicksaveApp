@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { AccessibilityInfo, Platform, Pressable, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { palette, useTheme } from '../../theme';
+import { tr } from '../../lib/idioma';
 
 const DURACAO = 7000; // ms por tela
 const PASSO = 50;
@@ -142,7 +143,7 @@ export function Stories({ telas, aoFechar }) {
           <Text style={{ fontFamily: 'DMMono_500Medium', fontSize: 12, letterSpacing: 1.4, color: cor }}>
             {indice + 1} / {telas.length}
           </Text>
-          <BotaoControle titulo="×" rotulo="Fechar Rewind" onPress={aoFechar} cor={cor} tamanhoTexto={26} />
+          <BotaoControle titulo="×" rotulo={tr('Fechar Rewind')} onPress={aoFechar} cor={cor} tamanhoTexto={26} />
         </View>
       </View>
 
@@ -161,11 +162,11 @@ export function Stories({ telas, aoFechar }) {
           style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 8, paddingHorizontal: 14, paddingBottom: insets.bottom + 14, paddingTop: 8 }}
           pointerEvents="box-none"
         >
-          <BotaoControle titulo="Anterior" onPress={anterior} cor={cor} desabilitado={indice === 0} />
+          <BotaoControle titulo={tr('Anterior')} onPress={anterior} cor={cor} desabilitado={indice === 0} />
           {automatico && !ultima ? (
-            <BotaoControle titulo={pausado ? 'Continuar' : 'Pausar'} onPress={() => setPausado(!pausado)} cor={cor} />
+            <BotaoControle titulo={pausado ? tr('Continuar') : tr('Pausar')} onPress={() => setPausado(!pausado)} cor={cor} />
           ) : null}
-          {ultima ? <View style={{ width: 44 }} /> : <BotaoControle titulo="Próximo" onPress={proxima} cor={cor} />}
+          {ultima ? <View style={{ width: 44 }} /> : <BotaoControle titulo={tr('Próximo')} onPress={proxima} cor={cor} />}
         </View>
       ) : (
         <View style={{ height: insets.bottom + 24 }} />

@@ -17,13 +17,14 @@ import { AvisoVersao } from '../../components/AvisoVersao';
 import { AvisoNotificacoes } from '../../components/AvisoNotificacoes';
 import { PilhaInicio } from '../../components/ResumoSemana';
 import { ALVO_TOQUE, useTheme } from '../../theme';
+import { tr } from '../../lib/idioma';
 
 // O Rewind novo fica em destaque no Início por até 5 dias (o mensal sai no dia 1)
 const DIAS_DESTAQUE_REWIND = 5;
 
 const ABAS = [
-  { valor: 'amigos', rotulo: 'Amigos' },
-  { valor: 'popular', rotulo: 'Popular' },
+  { valor: 'amigos', rotulo: tr('Amigos') },
+  { valor: 'popular', rotulo: tr('Popular') },
 ];
 
 function BotaoBuscar() {
@@ -31,7 +32,7 @@ function BotaoBuscar() {
   return (
     <Pressable
       role="button"
-      aria-label="Buscar jogos"
+      aria-label={tr('Buscar jogos')}
       onPress={() => router.push('/buscar')}
       style={{ width: ALVO_TOQUE + 4, height: ALVO_TOQUE + 4, borderRadius: 24, borderWidth: borda.largura, borderColor: cores.borda, backgroundColor: cores.superficie, alignItems: 'center', justifyContent: 'center' }}
     >
@@ -46,7 +47,7 @@ function BotaoSino() {
   return (
     <Pressable
       role="button"
-      aria-label={notificacoes ? `Notificações, ${notificacoes} novas` : 'Notificações'}
+      aria-label={notificacoes ? tr('Notificações, {0} novas', notificacoes) : tr('Notificações')}
       onPress={() => router.push('/notificacoes')}
       style={{ width: ALVO_TOQUE + 4, height: ALVO_TOQUE + 4, borderRadius: 24, borderWidth: borda.largura, borderColor: cores.borda, backgroundColor: cores.superficie, alignItems: 'center', justifyContent: 'center' }}
     >
@@ -79,10 +80,10 @@ function FeedAmigos() {
           <View style={{ gap: 12 }}>
             <Texto suave>
               {precisaAutorizacao
-                ? 'Quando seu responsável autorizar, você vai poder adicionar amigos e ver o que eles estão jogando aqui.'
-                : 'Aqui aparece o que seus amigos estão jogando. Que tal adicionar alguém?'}
+                ? tr('Quando seu responsável autorizar, você vai poder adicionar amigos e ver o que eles estão jogando aqui.')
+                : tr('Aqui aparece o que seus amigos estão jogando. Que tal adicionar alguém?')}
             </Texto>
-            {precisaAutorizacao ? null : <Botao titulo="Encontrar amigos" variante="primario" onPress={() => router.push('/amigos')} />}
+            {precisaAutorizacao ? null : <Botao titulo={tr('Encontrar amigos')} variante="primario" onPress={() => router.push('/amigos')} />}
           </View>
         }
       />
@@ -115,21 +116,21 @@ function Popular() {
   return (
     <View style={{ gap: 18 }}>
       <View style={{ gap: 10 }}>
-        <Rotulo>Mais jogados da semana</Rotulo>
-        {carregou && jogos.length === 0 ? <Texto suave>Ainda não há jogos registrados nesta semana.</Texto> : null}
+        <Rotulo>{tr('Mais jogados da semana')}</Rotulo>
+        {carregou && jogos.length === 0 ? <Texto suave>{tr('Ainda não há jogos registrados nesta semana.')}</Texto> : null}
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 12, paddingRight: 8, paddingBottom: 6 }}>
           {jogos.map((j, i) => (
             <Pressable
               key={j.game_id}
               role="link"
-              aria-label={`${i + 1}º, ${j.name}, ${j.players} ${j.players === 1 ? 'pessoa' : 'pessoas'}`}
+              aria-label={`${i + 1}. ${j.name}, ${j.players} ${j.players === 1 ? tr('pessoa') : tr('pessoas')}`}
               onPress={() => router.push(`/jogo/${j.game_id}`)}
               style={{ width: 96, gap: 4 }}
             >
               <Capa imageId={j.cover_image_id} nome={j.name} largura={96} />
               <Text style={{ fontFamily: fonts.display, fontSize: 13, color: cores.texto }} numberOfLines={2}>{j.name}</Text>
               <Text style={{ fontFamily: fonts.mono, fontSize: 11, color: cores.textoSuave }}>
-                {j.players} {j.players === 1 ? 'pessoa' : 'pessoas'}
+                {j.players} {j.players === 1 ? tr('pessoa') : tr('pessoas')}
               </Text>
             </Pressable>
           ))}
@@ -137,9 +138,9 @@ function Popular() {
       </View>
 
       <View style={{ gap: 12 }}>
-        <Rotulo>Reviews em alta</Rotulo>
+        <Rotulo>{tr('Reviews em alta')}</Rotulo>
         <Aviso>{erro}</Aviso>
-        {carregou && reviews.length === 0 ? <Texto suave>Nenhuma review pública nos últimos 30 dias.</Texto> : null}
+        {carregou && reviews.length === 0 ? <Texto suave>{tr('Nenhuma review pública nos últimos 30 dias.')}</Texto> : null}
         {reviews.map((r) => <CartaoReview key={`${r.user_id}-${r.game_id}`} r={r} aoMudar={trocar} />)}
       </View>
     </View>
@@ -165,7 +166,7 @@ export default function Inicio() {
   return (
     <Tela>
       <CabecalhoAba
-        titulo="Início"
+        titulo={tr('Início')}
         direita={
           <View style={{ flexDirection: 'row', gap: 10 }}>
             <BotaoBuscar />
@@ -173,7 +174,7 @@ export default function Inicio() {
           </View>
         }
       >
-        <Opcoes rotulo="O que mostrar" opcoes={ABAS} valor={aba} onChange={setAba} colunas={2} />
+        <Opcoes rotulo={tr('O que mostrar')} opcoes={ABAS} valor={aba} onChange={setAba} colunas={2} />
       </CabecalhoAba>
       <AvisoVersao />
       <AvisoNotificacoes />

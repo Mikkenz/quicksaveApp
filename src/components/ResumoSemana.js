@@ -6,6 +6,7 @@ import { SugestaoDoDia } from './SugestaoDoDia';
 import { useAuth } from '../lib/auth';
 import { dispensarSemana, rotuloSemana, semanaPendente } from '../lib/semana';
 import { sombra, useTheme } from '../theme';
+import { tr } from '../lib/idioma';
 
 const DISTANCIA_PARA_DISPENSAR = 110;
 
@@ -75,16 +76,16 @@ function CardSemana({ semana, onDispensar }) {
     >
       <View style={{ gap: 2 }}>
         <Text style={{ fontFamily: fonts.monoMedia, fontSize: 12, letterSpacing: 1.4, color: cores.textoNoPrimario }}>
-          {`SUA SEMANA · ${rotuloSemana(semana).toUpperCase()}`}
+          {tr('SUA SEMANA · {0}', rotuloSemana(semana).toUpperCase())}
         </Text>
-        <Titulo nivel={2} style={{ color: cores.textoNoPrimario }}>O que você jogou?</Titulo>
+        <Titulo nivel={2} style={{ color: cores.textoNoPrimario }}>{tr('O que você jogou?')}</Titulo>
       </View>
       <View style={{ flexDirection: 'row', gap: 8 }}>
         <View style={{ flex: 1 }}>
-          <Botao titulo="Atualizar" variante="destaque" onPress={() => router.push(`/semana?inicio=${semana}`)} />
+          <Botao titulo={tr('Atualizar')} variante="destaque" onPress={() => router.push(`/semana?inicio=${semana}`)} />
         </View>
         <View style={{ flex: 1 }}>
-          <Botao titulo="Agora não" onPress={() => sair(1)} />
+          <Botao titulo={tr('Agora não')} onPress={() => sair(1)} />
         </View>
       </View>
     </Animated.View>

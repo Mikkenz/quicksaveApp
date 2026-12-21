@@ -5,6 +5,7 @@ import { Aviso, Botao, Rotulo } from './ui';
 import { useAuth } from '../lib/auth';
 import { PUSH_DISPONIVEL, TIPOS_AVISO, ativarPush, minhasPrefs, salvarPrefs, statusPermissao } from '../lib/notificacoes';
 import { ALVO_TOQUE, useTheme } from '../theme';
+import { tr } from '../lib/idioma';
 
 /** Uma linha com interruptor. A linha toda é tocável. */
 function LinhaAviso({ rotulo, ligado, onMudar }) {
@@ -73,7 +74,7 @@ export function PreferenciasNotificacoes() {
     const r = await ativarPush({ pedir: true });
     setLigando(false);
     setPermissao(await statusPermissao());
-    if (r.erro === 'falhou') setErro('Não foi possível ligar agora. Tente de novo.');
+    if (r.erro === 'falhou') setErro(tr('Não foi possível ligar agora. Tente de novo.'));
     salvarPrefs(userId, { prompt_answered_at: prefs.prompt_answered_at || new Date().toISOString() });
   }
 
@@ -91,11 +92,11 @@ export function PreferenciasNotificacoes() {
 
   return (
     <View style={{ gap: 8 }}>
-      <Rotulo>Notificações</Rotulo>
+      <Rotulo>{tr('Notificações')}</Rotulo>
       {ligadas ? null : permissao.podePedir ? (
-        <Botao titulo="Ligar notificações" variante="destaque" onPress={ligar} carregando={ligando} />
+        <Botao titulo={tr('Ligar notificações')} variante="destaque" onPress={ligar} carregando={ligando} />
       ) : (
-        <Botao titulo="Abrir configurações do celular" variante="destaque" onPress={() => Linking.openSettings()} />
+        <Botao titulo={tr('Abrir configurações do celular')} variante="destaque" onPress={() => Linking.openSettings()} />
       )}
       <View style={{ gap: 6, opacity: ligadas ? 1 : 0.5 }}>
         {TIPOS_AVISO.map((t) => (

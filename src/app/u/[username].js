@@ -11,6 +11,7 @@ import { Avatar, BotaoPequeno, BotaoRelacao } from '../../components/social';
 import { atualizarContagens } from '../../lib/contagens';
 import { bloquear, desfazerAmizade, perfilPublico } from '../../lib/social';
 import { useTheme } from '../../theme';
+import { tr } from '../../lib/idioma';
 
 export default function PerfilPublico() {
   const { username } = useLocalSearchParams();
@@ -64,8 +65,8 @@ export default function PerfilPublico() {
   if (!perfil) {
     return (
       <Tela>
-        <Cabecalho titulo="Perfil" />
-        <Texto suave>Perfil não encontrado.</Texto>
+        <Cabecalho titulo={tr('Perfil')} />
+        <Texto suave>{tr('Perfil não encontrado.')}</Texto>
         <Aviso>{erro}</Aviso>
       </Tela>
     );
@@ -94,7 +95,7 @@ export default function PerfilPublico() {
         />
         {bloqueado ? null : (
           <BotaoPequeno
-            titulo={opcoes ? 'Fechar opções' : 'Mais opções'}
+            titulo={opcoes ? tr('Fechar opções') : tr('Mais opções')}
             onPress={() => {
               setOpcoes(!opcoes);
               setConfirmar(null);
@@ -107,20 +108,20 @@ export default function PerfilPublico() {
         <View style={{ gap: 8 }}>
           {perfil.relation === 'friends' ? (
             <BotaoPequeno
-              titulo={confirmar === 'desfazer' ? 'Toque de novo para desfazer a amizade' : 'Desfazer amizade'}
+              titulo={confirmar === 'desfazer' ? tr('Toque de novo para desfazer a amizade') : tr('Desfazer amizade')}
               onPress={() => executar('desfazer')}
             />
           ) : null}
           <BotaoPequeno
-            titulo={confirmar === 'bloquear' ? `Toque de novo para bloquear ${nome}` : `Bloquear ${nome}`}
+            titulo={confirmar === 'bloquear' ? tr('Toque de novo para bloquear {0}', nome) : tr('Bloquear {0}', nome)}
             variante="destaque"
             onPress={() => executar('bloquear')}
           />
           <Texto suave style={{ fontSize: 14 }}>
-            Ao bloquear, a amizade é desfeita, a pessoa não consegue mais enviar pedidos e vocês deixam de ver os registros um do outro.
+            {tr('Ao bloquear, a amizade é desfeita, a pessoa não consegue mais enviar pedidos e vocês deixam de ver os registros um do outro.')}
           </Texto>
           <View style={{ alignSelf: 'flex-start' }}>
-            <Denunciar tipo="profile" alvo={perfil.id} descricao={`o perfil de ${nome}`} />
+            <Denunciar tipo="profile" alvo={perfil.id} descricao={tr('o perfil de {0}', nome)} />
           </View>
         </View>
       ) : null}
@@ -128,9 +129,9 @@ export default function PerfilPublico() {
       <Aviso>{erro}</Aviso>
 
       {bloqueado ? (
-        <Texto suave>Você bloqueou {nome}. Desbloqueie para ver o perfil de novo.</Texto>
+        <Texto suave>{tr('Você bloqueou {0}. Desbloqueie para ver o perfil de novo.', nome)}</Texto>
       ) : perfil.limited ? (
-        <Aviso tipo="info">O perfil completo de {nome} aparece só para amigos.</Aviso>
+        <Aviso tipo="info">{tr('O perfil completo de {0} aparece só para amigos.', nome)}</Aviso>
       ) : (
         <ConteudoPerfil userId={perfil.id} />
       )}

@@ -3,6 +3,7 @@ import { View } from 'react-native';
 import { Botao, Cartao, Texto, Titulo } from './ui';
 import { useAuth } from '../lib/auth';
 import { PUSH_DISPONIVEL, ativarPush, minhasPrefs, salvarPrefs, statusPermissao } from '../lib/notificacoes';
+import { tr } from '../lib/idioma';
 
 /**
  * "Quer ser avisado?" na tela Início, uma vez só. O pedido do Android só aparece
@@ -39,14 +40,14 @@ export function AvisoNotificacoes() {
 
   return (
     <Cartao style={{ gap: 10 }}>
-      <Titulo nivel={2}>Quer ser avisado?</Titulo>
-      <Texto style={{ fontSize: 15 }}>Pedidos de amizade, comentários e o seu Rewind chegam no celular.</Texto>
+      <Titulo nivel={2}>{tr('Quer ser avisado?')}</Titulo>
+      <Texto style={{ fontSize: 15 }}>{tr('Pedidos de amizade, comentários e o seu Rewind chegam no celular.')}</Texto>
       <View style={{ flexDirection: 'row', gap: 8 }}>
         <View style={{ flex: 1 }}>
-          <Botao titulo="Ligar notificações" variante="destaque" onPress={() => responder(true)} carregando={ligando} />
+          <Botao titulo={tr('Ligar notificações')} variante="destaque" onPress={() => responder(true)} carregando={ligando} />
         </View>
         <View style={{ flex: 1 }}>
-          <Botao titulo="Agora não" onPress={() => responder(false)} desabilitado={ligando} />
+          <Botao titulo={tr('Agora não')} onPress={() => responder(false)} desabilitado={ligando} />
         </View>
       </View>
     </Cartao>

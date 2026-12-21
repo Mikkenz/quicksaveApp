@@ -14,6 +14,7 @@ import { listarPlataformas, rotuloPlataforma } from '../../lib/plataformas';
 import { useJogo } from '../../lib/useJogo';
 import { STATUS, VISIBILIDADE, apagarRegistro, dataComPrecisao, dataCurta, meuRegistro, salvarRegistro } from '../../lib/registros';
 import { ALVO_TOQUE, sombra, useTheme } from '../../theme';
+import { tr } from '../../lib/idioma';
 
 /**
  * Escolha da capa pessoal: a oficial e até 4 artes do IGDB.
@@ -32,26 +33,26 @@ function EscolherCapa({ visivel, gameId, oficial, nome, valor, onEscolher, onFec
     });
   }, [visivel, gameId, capas]);
 
-  const opcoes = [{ id: null, rotulo: 'Capa oficial' }, ...(capas || []).map((c, i) => ({ id: c, rotulo: `Arte ${i + 1}` }))];
+  const opcoes = [{ id: null, rotulo: tr('Capa oficial') }, ...(capas || []).map((c, i) => ({ id: c, rotulo: tr('Arte {0}', i + 1) }))];
 
   return (
     <Modal visible={visivel} transparent animationType="fade" onRequestClose={onFechar}>
       <View style={{ flex: 1, backgroundColor: cores.fundoMenu, justifyContent: 'center', padding: 20 }}>
         <View
           role="dialog"
-          aria-label="Capa no seu perfil"
+          aria-label={tr('Capa no seu perfil')}
           style={[
             { backgroundColor: cores.fundo, borderWidth: borda.largura, borderColor: cores.borda, borderRadius: borda.raioCartao, padding: 18, gap: 14 },
             sombra(cores, 4),
           ]}
         >
           <View style={{ gap: 4 }}>
-            <Titulo nivel={2}>Capa no seu perfil</Titulo>
+            <Titulo nivel={2}>{tr('Capa no seu perfil')}</Titulo>
           </View>
           {capas === null ? <ActivityIndicator color={cores.link} /> : null}
           <Aviso>{erro}</Aviso>
           {capas !== null && capas.length === 0 && !erro ? (
-            <Texto suave style={{ fontSize: 15 }}>Este jogo ainda não tem outras artes no IGDB.</Texto>
+            <Texto suave style={{ fontSize: 15 }}>{tr('Este jogo ainda não tem outras artes no IGDB.')}</Texto>
           ) : null}
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
             {(capas === null ? [] : opcoes).map((o) => {
@@ -78,7 +79,7 @@ function EscolherCapa({ visivel, gameId, oficial, nome, valor, onEscolher, onFec
             })}
           </View>
           <View style={{ alignItems: 'flex-end' }}>
-            <LinkTexto titulo="Fechar" onPress={onFechar} />
+            <LinkTexto titulo={tr('Fechar')} onPress={onFechar} />
           </View>
         </View>
       </View>
@@ -161,7 +162,7 @@ export default function Registrar() {
     if (pedeHoras) {
       const h = horas.trim();
       if (h && !/^\d{1,4}$/.test(h)) {
-        setErro('Horas jogadas: use só números inteiros, até 9999.');
+        setErro(tr('Horas jogadas: use só números inteiros, até 9999.'));
         return;
       }
       campos.hours_played = h ? Number(h) : null;
@@ -204,25 +205,25 @@ export default function Registrar() {
   // Só mostra datas que já existem ou que a pessoa escolheu
   const textoData =
     status === 'finished' && dataMexida && escolhida.data
-      ? `Terminei em ${dataComPrecisao(escolhida.data, escolhida.precisao)}`
+      ? tr('Terminei em {0}', dataComPrecisao(escolhida.data, escolhida.precisao))
       : status === 'finished' && datas.finished_at && !dataMexida
-        ? `Terminei em ${dataComPrecisao(datas.finished_at, datas.precisao)}`
+        ? tr('Terminei em {0}', dataComPrecisao(datas.finished_at, datas.precisao))
         : status === 'playing' && datas.started_at
-          ? `Comecei em ${dataCurta(datas.started_at, true)}`
+          ? tr('Comecei em {0}', dataCurta(datas.started_at, true))
           : null;
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: cores.fundo }} edges={['top', 'bottom']}>
       <ScrollView contentContainerStyle={{ padding: 20, gap: 18 }} keyboardShouldPersistTaps="handled">
         <View style={{ flexDirection: 'row', gap: 14, alignItems: 'center' }}>
-          <Pressable role="button" aria-label="Trocar a capa no seu perfil" onPress={() => jogo && setEscolherCapa(true)}>
+          <Pressable role="button" aria-label={tr('Trocar a capa no seu perfil')} onPress={() => jogo && setEscolherCapa(true)}>
             <Capa imageId={jogo?.cover_image_id} pessoal={capa} nome={jogo?.name} largura={104} />
           </Pressable>
           <View style={{ flex: 1 }}>
-            <Rotulo>{existe ? 'Editar registro' : 'Registrar'}</Rotulo>
+            <Rotulo>{existe ? tr('Editar registro') : tr('Registrar')}</Rotulo>
             <Titulo nivel={2} style={{ fontSize: 22 }}>{jogo?.name || ' '}</Titulo>
           </View>
-          <Pressable role="button" aria-label="Fechar" onPress={fechar} style={{ alignSelf: 'flex-start', width: ALVO_TOQUE, height: ALVO_TOQUE, alignItems: 'center', justifyContent: 'center' }}>
+          <Pressable role="button" aria-label={tr('Fechar')} onPress={fechar} style={{ alignSelf: 'flex-start', width: ALVO_TOQUE, height: ALVO_TOQUE, alignItems: 'center', justifyContent: 'center' }}>
             <Text style={{ fontSize: 26, color: cores.texto, fontFamily: fonts.display }}>×</Text>
           </Pressable>
         </View>
@@ -245,12 +246,12 @@ export default function Registrar() {
         {!carregado ? <ActivityIndicator color={cores.link} /> : null}
 
         <View style={{ gap: 8 }}>
-          <Rotulo>Status</Rotulo>
-          <Opcoes rotulo="Status" colunas={4} opcoes={STATUS.map((s) => ({ valor: s.valor, rotulo: s.rotulo, descricao: s.longo }))} valor={status} onChange={setStatus} />
+          <Rotulo>{tr('Status')}</Rotulo>
+          <Opcoes rotulo={tr('Status')} colunas={4} opcoes={STATUS.map((s) => ({ valor: s.valor, rotulo: s.rotulo, descricao: s.longo }))} valor={status} onChange={setStatus} />
           {textoData ? <Text style={{ fontFamily: fonts.mono, fontSize: 12, color: cores.textoSuave }}>{textoData}</Text> : null}
           {status === 'finished' ? (
             <View style={{ alignItems: 'flex-start' }}>
-              <LinkTexto titulo="Escolher a data em que zerou" onPress={() => setEditarData(true)} />
+              <LinkTexto titulo={tr('Escolher a data em que zerou')} onPress={() => setEditarData(true)} />
             </View>
           ) : null}
           <SeletorDataTermino
@@ -268,21 +269,21 @@ export default function Registrar() {
 
         {pedeHoras ? (
           <Campo
-            rotulo="Horas jogadas (opcional)"
+            rotulo={tr('Horas jogadas (opcional)')}
             value={horas}
             onChangeText={(t) => setHoras(t.replace(/\D/g, '').slice(0, 4))}
             keyboardType="number-pad"
             inputMode="numeric"
-            placeholder="Ex.: 42"
+            placeholder={tr('Ex.: 42')}
             maxLength={4}
           />
         ) : null}
 
         <View style={{ gap: 8 }}>
-          <Rotulo>Plataforma</Rotulo>
+          <Rotulo>{tr('Plataforma')}</Rotulo>
           <SeletorPlataformas
             multiplo={false}
-            rotulo="Plataforma"
+            rotulo={tr('Plataforma')}
             disponiveis={jogo?.platform_ids}
             valor={plataformaId ? [plataformaId] : []}
             onChange={(ids) => {
@@ -291,24 +292,24 @@ export default function Registrar() {
             }}
           />
           {plataformaTexto && !plataformaId && !plataformaMexida ? (
-            <Text style={{ fontFamily: fonts.mono, fontSize: 12, color: cores.textoSuave }}>{`Registrado como ${plataformaTexto}.`}</Text>
+            <Text style={{ fontFamily: fonts.mono, fontSize: 12, color: cores.textoSuave }}>{tr('Registrado como {0}.', plataformaTexto)}</Text>
           ) : null}
         </View>
 
         <View style={{ gap: 4 }}>
-          <Rotulo>Nota</Rotulo>
+          <Rotulo>{tr('Nota')}</Rotulo>
           <SeletorEstrelas valor={nota} onChange={setNota} />
         </View>
 
         <View style={{ gap: 8 }}>
-          <Rotulo>Review (opcional)</Rotulo>
+          <Rotulo>{tr('Review (opcional)')}</Rotulo>
           <TextInput
-            aria-label="Review"
+            aria-label={tr('Review')}
             multiline
             value={review}
             onChangeText={setReview}
             maxLength={5000}
-            placeholder="O que você achou?"
+            placeholder={tr('O que você achou?')}
             placeholderTextColor={cores.textoSuave}
             style={{
               minHeight: 110,
@@ -324,23 +325,23 @@ export default function Registrar() {
             }}
           />
           <Caixa marcado={spoiler} onChange={setSpoiler}>
-            <Texto style={{ fontSize: 15 }}>Contém spoilers</Texto>
+            <Texto style={{ fontSize: 15 }}>{tr('Contém spoilers')}</Texto>
           </Caixa>
         </View>
 
         <View style={{ gap: 8 }}>
-          <Rotulo>Quem pode ver</Rotulo>
+          <Rotulo>{tr('Quem pode ver')}</Rotulo>
           {menorDeIdade ? (
-            <Texto suave style={{ fontSize: 15 }}>Como você tem menos de 18 anos, seus registros ficam visíveis só para amigos.</Texto>
+            <Texto suave style={{ fontSize: 15 }}>{tr('Como você tem menos de 18 anos, seus registros ficam visíveis só para amigos.')}</Texto>
           ) : (
-            <Opcoes rotulo="Quem pode ver" opcoes={VISIBILIDADE} valor={visibilidade} onChange={setVisibilidade} colunas={2} />
+            <Opcoes rotulo={tr('Quem pode ver')} opcoes={VISIBILIDADE} valor={visibilidade} onChange={setVisibilidade} colunas={2} />
           )}
         </View>
 
         <Aviso>{erro}</Aviso>
-        <Botao titulo="Salvar" variante="destaque" onPress={salvar} carregando={salvando} desabilitado={!carregado || !jogo} />
+        <Botao titulo={tr('Salvar')} variante="destaque" onPress={salvar} carregando={salvando} desabilitado={!carregado || !jogo} />
         {existe ? (
-          <Botao titulo={confirmarApagar ? 'Toque de novo para apagar' : 'Apagar registro'} onPress={apagar} desabilitado={salvando} />
+          <Botao titulo={confirmarApagar ? tr('Toque de novo para apagar') : tr('Apagar registro')} onPress={apagar} desabilitado={salvando} />
         ) : null}
       </ScrollView>
     </SafeAreaView>

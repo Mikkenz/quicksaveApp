@@ -3,6 +3,7 @@ import { Linking, Platform, View } from 'react-native';
 import Constants from 'expo-constants';
 import { Botao, Cartao, Texto, Titulo } from './ui';
 import { supabase } from '../lib/supabase';
+import { tr } from '../lib/idioma';
 
 // "Agora não" vale até fechar o app
 let dispensado = false;
@@ -45,15 +46,15 @@ export function AvisoVersao() {
 
   return (
     <Cartao style={{ gap: 10 }}>
-      <Titulo nivel={2}>Nova versão disponível</Titulo>
-      <Texto style={{ fontSize: 15 }}>{`O Quicksave ${nova.latest} já pode ser baixado.`}</Texto>
+      <Titulo nivel={2}>{tr('Nova versão disponível')}</Titulo>
+      <Texto style={{ fontSize: 15 }}>{tr('O Quicksave {0} já pode ser baixado.', nova.latest)}</Texto>
       <View style={{ flexDirection: 'row', gap: 8 }}>
         <View style={{ flex: 1 }}>
-          <Botao titulo="Baixar" variante="destaque" onPress={() => Linking.openURL(nova.url)} />
+          <Botao titulo={tr('Baixar')} variante="destaque" onPress={() => Linking.openURL(nova.url)} />
         </View>
         <View style={{ flex: 1 }}>
           <Botao
-            titulo="Agora não"
+            titulo={tr('Agora não')}
             onPress={() => {
               dispensado = true;
               setNova(null);

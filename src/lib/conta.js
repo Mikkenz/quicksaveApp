@@ -2,6 +2,7 @@
 import { Platform } from 'react-native';
 import * as Linking from 'expo-linking';
 import { supabase } from './supabase';
+import { tr } from './idioma';
 
 async function invocar(nome, body) {
   const { data, error } = await supabase.functions.invoke(nome, { body: body || {} });
@@ -20,8 +21,8 @@ async function invocar(nome, body) {
 /** Apaga a conta. "confirmacao" é o @ digitado pela pessoa. */
 export async function excluirConta(confirmacao) {
   const r = await invocar('excluir-conta', { confirmacao });
-  if (r.erro === 'confirmacao') return { erro: 'O @ digitado não confere com o seu.' };
-  if (r.erro) return { erro: 'Não foi possível excluir agora. Tente de novo em alguns minutos.' };
+  if (r.erro === 'confirmacao') return { erro: tr('O @ digitado não confere com o seu.') };
+  if (r.erro) return { erro: tr('Não foi possível excluir agora. Tente de novo em alguns minutos.') };
   await supabase.auth.signOut();
   return {};
 }
@@ -32,9 +33,9 @@ export async function reenviarConfirmacao(email) {
   if (!error) return { ok: true };
   console.warn('reenviarConfirmacao:', error.code || error.message);
   if (error.code === 'over_email_send_rate_limit' || error.status === 429) {
-    return { erro: 'Um e-mail foi enviado há pouco. Espere alguns minutos para pedir de novo.' };
+    return { erro: tr('Um e-mail foi enviado há pouco. Espere alguns minutos para pedir de novo.') };
   }
-  return { erro: 'Não foi possível reenviar agora. Tente de novo mais tarde.' };
+  return { erro: tr('Não foi possível reenviar agora. Tente de novo mais tarde.') };
 }
 
 /**
@@ -44,9 +45,9 @@ export async function reenviarConfirmacao(email) {
 export async function pedirAutorizacao(automatico = false) {
   const r = await invocar('responsavel', automatico ? { automatico: true } : undefined);
   if (!r.erro) return { ok: true, jaAutorizado: Boolean(r.dados?.ja_autorizado) };
-  if (r.erro === 'aguarde') return { erro: 'Um e-mail foi enviado há pouco. Espere 10 minutos para pedir de novo.' };
-  if (r.erro === 'sem_responsavel') return { erro: 'Falta o e-mail do responsável no seu perfil.' };
-  return { erro: 'Não foi possível enviar o e-mail agora. Tente de novo mais tarde.' };
+  if (r.erro === 'aguarde') return { erro: tr('Um e-mail foi enviado há pouco. Espere 10 minutos para pedir de novo.') };
+  if (r.erro === 'sem_responsavel') return { erro: tr('Falta o e-mail do responsável no seu perfil.') };
+  return { erro: tr('Não foi possível enviar o e-mail agora. Tente de novo mais tarde.') };
 }
 
 /** Gera o arquivo com os seus dados e compartilha (celular) ou baixa (web). */
@@ -54,7 +55,7 @@ export async function baixarMeusDados() {
   const { data, error } = await supabase.rpc('export_my_data');
   if (error || !data) {
     console.warn('export_my_data:', error?.message);
-    return { erro: 'Não foi possível gerar o arquivo agora. Tente de novo.' };
+    return { erro: tr('Não foi possível gerar o arquivo agora. Tente de novo.') };
   }
   const texto = JSON.stringify(data, null, 2);
   const nome = `quicksave-meus-dados-${new Date().toISOString().slice(0, 10)}.json`;
@@ -75,7 +76,7 @@ export async function baixarMeusDados() {
   const arquivo = new File(Paths.cache, nome);
   arquivo.create({ overwrite: true });
   arquivo.write(texto);
-  await Sharing.shareAsync(arquivo.uri, { mimeType: 'application/json', dialogTitle: 'Salvar meus dados' });
+  await Sharing.shareAsync(arquivo.uri, { mimeType: 'application/json', dialogTitle: tr('Salvar meus dados') });
   return { ok: true };
 }
 

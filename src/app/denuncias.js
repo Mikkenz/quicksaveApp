@@ -8,23 +8,24 @@ import { Etiqueta } from '../components/comunidades';
 import { filaDeDenuncias, resolverDenuncia, rotuloMotivo } from '../lib/comunidades';
 import { tempoRelativo } from '../lib/social';
 import { useTheme } from '../theme';
+import { tr } from '../lib/idioma';
 
 const TIPO = {
-  post: 'Tópico',
-  reply: 'Resposta',
-  community: 'Comunidade',
-  comment: 'Comentário',
-  review: 'Review',
-  profile: 'Perfil',
+  post: tr('Tópico'),
+  reply: tr('Resposta'),
+  community: tr('Comunidade'),
+  comment: tr('Comentário'),
+  review: tr('Review'),
+  profile: tr('Perfil'),
 };
 
 const REMOVER = {
-  post: 'Remover tópico',
-  reply: 'Remover resposta',
-  community: 'Esconder comunidade',
-  comment: 'Apagar comentário',
-  review: 'Tirar o texto da review',
-  profile: 'Marcar como analisado',
+  post: tr('Remover tópico'),
+  reply: tr('Remover resposta'),
+  community: tr('Esconder comunidade'),
+  comment: tr('Apagar comentário'),
+  review: tr('Tirar o texto da review'),
+  profile: tr('Marcar como analisado'),
 };
 
 function destino(d) {
@@ -51,30 +52,30 @@ function ItemDenuncia({ d, aoResolver }) {
     <Cartao style={{ gap: 8 }}>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6, alignItems: 'center' }}>
         <Etiqueta texto={TIPO[d.target_type] || d.target_type} destaque />
-        <Etiqueta texto={`${d.total} ${d.total === 1 ? 'denúncia' : 'denúncias'}`} />
+        <Etiqueta texto={`${d.total} ${d.total === 1 ? tr('denúncia') : tr('denúncias')}`} />
         <Text style={{ fontFamily: fonts.mono, fontSize: 12, color: cores.textoSuave }}>{tempoRelativo(d.last_at)}</Text>
       </View>
-      {d.community_name ? <Texto suave style={{ fontSize: 14 }}>em {d.community_name}</Texto> : null}
-      {d.author_username ? <Texto style={{ fontSize: 15 }}>De @{d.author_username}</Texto> : null}
+      {d.community_name ? <Texto suave style={{ fontSize: 14 }}>{tr('em {0}', d.community_name)}</Texto> : null}
+      {d.author_username ? <Texto style={{ fontSize: 15 }}>{tr('De @{0}', d.author_username)}</Texto> : null}
       {d.preview ? (
         <Text style={{ fontFamily: fonts.corpoItalico, fontSize: 15, lineHeight: 21, color: cores.texto }} numberOfLines={6}>
           “{d.preview.trim()}”
         </Text>
       ) : (
-        <Texto suave style={{ fontSize: 14 }}>O conteúdo não existe mais.</Texto>
+        <Texto suave style={{ fontSize: 14 }}>{tr('O conteúdo não existe mais.')}</Texto>
       )}
-      <Texto style={{ fontSize: 14 }}>Motivos: {(d.reasons || []).map(rotuloMotivo).join(', ')}</Texto>
+      <Texto style={{ fontSize: 14 }}>{tr('Motivos: {0}', (d.reasons || []).map(rotuloMotivo).join(', '))}</Texto>
       {(d.details || []).map((t, i) => (
         <Texto key={i} suave style={{ fontSize: 14 }}>– {t}</Texto>
       ))}
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-        {link ? <BotaoPequeno titulo="Ver" onPress={() => router.push(link)} /> : null}
+        {link ? <BotaoPequeno titulo={tr('Ver')} onPress={() => router.push(link)} /> : null}
         <BotaoPequeno
-          titulo={confirmar === 'remove' ? 'Confirmar' : REMOVER[d.target_type]}
+          titulo={confirmar === 'remove' ? tr('Confirmar') : REMOVER[d.target_type]}
           variante="destaque"
           onPress={() => tocar('remove')}
         />
-        <BotaoPequeno titulo={confirmar === 'dismiss' ? 'Confirmar' : 'Está tudo certo'} onPress={() => tocar('dismiss')} />
+        <BotaoPequeno titulo={confirmar === 'dismiss' ? tr('Confirmar') : tr('Está tudo certo')} onPress={() => tocar('dismiss')} />
       </View>
     </Cartao>
   );
@@ -104,13 +105,13 @@ export default function Denuncias() {
 
   return (
     <Tela>
-      <Cabecalho titulo="Denúncias" />
+      <Cabecalho titulo={tr('Denúncias')} />
       <Texto suave style={{ fontSize: 15 }}>
-        "Está tudo certo" arquiva a denúncia e devolve o conteúdo, se ele tiver sido escondido. Quem denunciou não é mostrado.
+        {tr('"Está tudo certo" arquiva a denúncia e devolve o conteúdo, se ele tiver sido escondido. Quem denunciou não é mostrado.')}
       </Texto>
       <Aviso>{erro}</Aviso>
       {itens === null ? <ActivityIndicator color={cores.link} /> : null}
-      {itens && itens.length === 0 ? <Texto suave>Nenhuma denúncia aberta.</Texto> : null}
+      {itens && itens.length === 0 ? <Texto suave>{tr('Nenhuma denúncia aberta.')}</Texto> : null}
       <View style={{ gap: 14 }}>
         {(itens || []).map((d) => (
           <ItemDenuncia key={`${d.target_type}-${d.target_id}`} d={d} aoResolver={resolver} />

@@ -10,12 +10,13 @@ import { dataCurta, favoritosDe, meusRegistros, rotuloStatus } from '../lib/regi
 import { feedPessoa } from '../lib/social';
 import { useFeed } from '../lib/useFeed';
 import { ALVO_TOQUE, useTheme } from '../theme';
+import { tr } from '../lib/idioma';
 
 const ABAS = [
-  { valor: 'atividade', rotulo: 'Atividade' },
-  { valor: 'diario', rotulo: 'Diário' },
-  { valor: 'reviews', rotulo: 'Reviews' },
-  { valor: 'quero', rotulo: 'Quero jogar' },
+  { valor: 'atividade', rotulo: tr('Atividade') },
+  { valor: 'diario', rotulo: tr('Diário') },
+  { valor: 'reviews', rotulo: tr('Reviews') },
+  { valor: 'quero', rotulo: tr('Quero jogar') },
 ];
 
 /** Atividades da pessoa, com reações e comentários. */
@@ -39,7 +40,7 @@ function AtividadePessoa({ userId, meu }) {
         aoErro={setErro}
         vazio={
           <Texto suave style={{ paddingVertical: 8 }}>
-            {meu ? 'Quando você registrar jogos, suas atividades e as reações dos amigos aparecem aqui.' : 'Nenhuma atividade que você possa ver.'}
+            {meu ? tr('Quando você registrar jogos, suas atividades e as reações dos amigos aparecem aqui.') : tr('Nenhuma atividade que você possa ver.')}
           </Texto>
         }
       />
@@ -79,7 +80,7 @@ function LinhaRegistro({ r, aba, meu }) {
           </ConteudoSpoiler>
         ) : (
           <Text style={{ fontFamily: fonts.mono, fontSize: 12, color: cores.textoSuave }}>
-            {rotuloStatus(r.status)}{horas}{r.platform ? ` · ${r.platform}` : ''}{meu && r.visibility === 'public' ? ' · Todos' : ''}
+            {rotuloStatus(r.status)}{horas}{r.platform ? ` · ${r.platform}` : ''}{meu && r.visibility === 'public' ? ` · ${tr('Todos#visibilidade')}` : ''}
           </Text>
         )}
       </View>
@@ -132,23 +133,23 @@ export function ConteudoPerfil({ userId, meu, children }) {
   return (
     <>
       <Cartao style={{ flexDirection: 'row', padding: 0 }}>
-        <Numero valor={numeros.ano} rotulo={`Jogos ${ano}`} />
+        <Numero valor={numeros.ano} rotulo={tr('Jogos {0}', ano)} />
         {divisor}
-        <Numero valor={numeros.zerados} rotulo="Zerados" />
+        <Numero valor={numeros.zerados} rotulo={tr('Zerados')} />
         {divisor}
-        <Numero valor={numeros.horas} rotulo={`Horas ${ano}`} />
+        <Numero valor={numeros.horas} rotulo={tr('Horas {0}', ano)} />
         {divisor}
-        <Numero valor={numeros.reviews} rotulo="Reviews" />
+        <Numero valor={numeros.reviews} rotulo={tr('Reviews')} />
       </Cartao>
 
       {children}
 
       <View style={{ gap: 8 }}>
-        <Rotulo>Favoritos</Rotulo>
+        <Rotulo>{tr('Favoritos')}</Rotulo>
         <View style={{ flexDirection: 'row', gap: 10 }}>
           {vagas.map((f, i) =>
             f ? (
-              <Pressable key={i} role="link" aria-label={`Favorito: ${f.games?.name}`} onPress={() => router.push(`/jogo/${f.game_id}`)} style={{ flex: 1 }}>
+              <Pressable key={i} role="link" aria-label={tr('Favorito: {0}', f.games?.name)} onPress={() => router.push(`/jogo/${f.game_id}`)} style={{ flex: 1 }}>
                 <Capa imageId={f.games?.cover_image_id} pessoal={f.custom_cover} nome={f.games?.name} largura={76} altura="auto" style={{ width: '100%', aspectRatio: 3 / 4 }} />
               </Pressable>
             ) : (
@@ -158,7 +159,7 @@ export function ConteudoPerfil({ userId, meu, children }) {
         </View>
       </View>
 
-      <Opcoes rotulo="Lista do perfil" opcoes={ABAS} valor={aba} onChange={setAba} colunas={2} />
+      <Opcoes rotulo={tr('Lista do perfil')} opcoes={ABAS} valor={aba} onChange={setAba} colunas={2} />
       {aba === 'atividade' ? (
         <AtividadePessoa userId={userId} meu={meu} />
       ) : (
@@ -166,12 +167,12 @@ export function ConteudoPerfil({ userId, meu, children }) {
         {carregou && lista.length === 0 ? (
           <Texto suave style={{ paddingVertical: 8 }}>
             {aba === 'reviews'
-              ? 'Nenhuma review ainda.'
+              ? tr('Nenhuma review ainda.')
               : aba === 'quero'
-                ? 'Nenhum jogo na lista.'
+                ? tr('Nenhum jogo na lista.')
                 : meu
-                  ? 'Nenhum jogo registrado ainda. Use a aba Buscar.'
-                  : 'Nenhum jogo registrado que você possa ver.'}
+                  ? tr('Nenhum jogo registrado ainda. Use a aba Registrar.')
+                  : tr('Nenhum jogo registrado que você possa ver.')}
           </Texto>
         ) : null}
         {lista.map((r) => <LinhaRegistro key={r.game_id} r={r} aba={aba} meu={meu} />)}

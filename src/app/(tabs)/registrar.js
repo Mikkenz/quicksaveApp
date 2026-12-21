@@ -8,6 +8,7 @@ import { Capa, Chip, CreditoIGDB } from '../../components/jogos';
 import { useAuth } from '../../lib/auth';
 import { meusRegistros } from '../../lib/registros';
 import { useTheme } from '../../theme';
+import { tr } from '../../lib/idioma';
 
 export default function RegistrarAba() {
   const { sessao } = useAuth();
@@ -26,8 +27,8 @@ export default function RegistrarAba() {
 
   return (
     <Tela>
-      <CabecalhoAba titulo="Registrar">
-        <CampoBusca valor={texto} onChange={setTexto} placeholder="Qual jogo você quer registrar?" />
+      <CabecalhoAba titulo={tr('Registrar')}>
+        <CampoBusca valor={texto} onChange={setTexto} placeholder={tr('Qual jogo você quer registrar?')} />
       </CabecalhoAba>
 
       {buscando ? (
@@ -41,13 +42,13 @@ export default function RegistrarAba() {
         </>
       ) : (
         <View style={{ gap: 10 }}>
-          <Rotulo>Você está jogando</Rotulo>
-          {jogando.length === 0 ? <Texto suave>Nada por aqui ainda.</Texto> : null}
+          <Rotulo>{tr('Você está jogando')}</Rotulo>
+          {jogando.length === 0 ? <Texto suave>{tr('Nada por aqui ainda.')}</Texto> : null}
           {jogando.map((r) => (
             <Pressable
               key={r.game_id}
               role="button"
-              aria-label={`Atualizar ${r.games?.name}`}
+              aria-label={tr('Atualizar {0}', r.games?.name)}
               onPress={() => router.push(`/registro/${r.game_id}`)}
               style={{ flexDirection: 'row', gap: 12, alignItems: 'center', paddingVertical: 8, borderBottomWidth: 2, borderColor: cores.divisor }}
             >

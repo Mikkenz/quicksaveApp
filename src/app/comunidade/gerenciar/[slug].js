@@ -19,6 +19,7 @@ import {
   textoDasRegras,
 } from '../../../lib/comunidades';
 import { useTheme } from '../../../theme';
+import { tr } from '../../../lib/idioma';
 
 const PAPEL = { owner: 'dono', mod: 'moderador', member: 'membro' };
 
@@ -72,16 +73,16 @@ export default function GerenciarComunidade() {
   }
 
   async function salvar() {
-    if (nome.trim().length < 3) return setErro('O nome precisa ter pelo menos 3 letras.');
+    if (nome.trim().length < 3) return setErro(tr('O nome precisa ter pelo menos 3 letras.'));
     setSalvando(true);
-    await acao(editarComunidade(c.id, nome.trim(), descricao.trim(), textoDasRegras(regras)), 'Informações salvas.');
+    await acao(editarComunidade(c.id, nome.trim(), descricao.trim(), textoDasRegras(regras)), tr('Informações salvas.'));
     setSalvando(false);
   }
 
   if (c === undefined) {
     return (
       <Tela>
-        <Cabecalho titulo="Gerenciar" />
+        <Cabecalho titulo={tr('Gerenciar')} />
         <ActivityIndicator color={cores.link} />
       </Tela>
     );
@@ -89,8 +90,8 @@ export default function GerenciarComunidade() {
   if (!c || !c.can_moderate) {
     return (
       <Tela>
-        <Cabecalho titulo="Gerenciar" />
-        <Texto suave>Só quem modera a comunidade pode ver esta tela.</Texto>
+        <Cabecalho titulo={tr('Gerenciar')} />
+        <Texto suave>{tr('Só quem modera a comunidade pode ver esta tela.')}</Texto>
       </Tela>
     );
   }
@@ -99,26 +100,26 @@ export default function GerenciarComunidade() {
 
   return (
     <Tela>
-      <Cabecalho titulo="Gerenciar" />
+      <Cabecalho titulo={tr('Gerenciar')} />
       <Texto suave style={{ fontSize: 15 }}>{c.name}</Texto>
       <Aviso>{erro}</Aviso>
       <Aviso tipo="sucesso">{ok}</Aviso>
 
       {dono ? (
         <View style={{ gap: 12 }}>
-          <Rotulo>Informações</Rotulo>
-          <Campo rotulo="Nome" value={nome} onChangeText={setNome} maxLength={50} />
-          <Campo rotulo="Descrição" value={descricao} onChangeText={setDescricao} maxLength={300} multiline dica={`${descricao.length}/300`} />
+          <Rotulo>{tr('Informações')}</Rotulo>
+          <Campo rotulo={tr('Nome')} value={nome} onChangeText={setNome} maxLength={50} />
+          <Campo rotulo={tr('Descrição')} value={descricao} onChangeText={setDescricao} maxLength={300} multiline dica={`${descricao.length}/300`} />
           <View style={{ gap: 8 }}>
-            <Rotulo>Regras</Rotulo>
+            <Rotulo>{tr('Regras')}</Rotulo>
             <EditorRegras valor={regras} onChange={setRegras} />
           </View>
-          <Botao titulo="Salvar informações" variante="primario" onPress={salvar} carregando={salvando} />
+          <Botao titulo={tr('Salvar informações')} variante="primario" onPress={salvar} carregando={salvando} />
         </View>
       ) : null}
 
       <View style={{ gap: 4 }}>
-        <Rotulo>Membros ({membros.length})</Rotulo>
+        <Rotulo>{tr('Membros ({0})', membros.length)}</Rotulo>
         {membros.map((m) => {
           const eu = m.user_id === userId;
           const podeBanir = !eu && m.role !== 'owner' && (m.role !== 'mod' || dono);
@@ -127,16 +128,16 @@ export default function GerenciarComunidade() {
               <View style={{ gap: 4, alignItems: 'flex-end' }}>
                 {dono && !eu ? (
                   <BotaoPequeno
-                    titulo={m.role === 'mod' ? 'Tirar moderação' : 'Tornar moderador'}
+                    titulo={m.role === 'mod' ? tr('Tirar moderação') : tr('Tornar moderador')}
                     onPress={() => acao(definirModerador(c.id, m.user_id, m.role !== 'mod'))}
                   />
                 ) : null}
                 {podeBanir ? (
                   <BotaoPequeno
-                    titulo={confirmar === `banir-${m.user_id}` ? 'Confirmar banimento' : 'Banir'}
+                    titulo={confirmar === `banir-${m.user_id}` ? tr('Confirmar banimento') : tr('Banir')}
                     variante={confirmar === `banir-${m.user_id}` ? 'destaque' : 'neutro'}
-                    accessibilityLabel={`Banir @${m.username}`}
-                    onPress={() => confirmarOu(`banir-${m.user_id}`, () => acao(banir(c.id, m.user_id), `@${m.username} foi banido.`))}
+                    accessibilityLabel={tr('Banir @{0}', m.username)}
+                    onPress={() => confirmarOu(`banir-${m.user_id}`, () => acao(banir(c.id, m.user_id), tr('@{0} foi banido.', m.username)))}
                   />
                 ) : null}
               </View>
@@ -147,10 +148,10 @@ export default function GerenciarComunidade() {
 
       {banidos.length ? (
         <View style={{ gap: 4 }}>
-          <Rotulo>Banidos</Rotulo>
+          <Rotulo>{tr('Banidos')}</Rotulo>
           {banidos.map((b) => (
             <LinhaPessoa key={b.user_id} pessoa={{ id: b.user_id, username: b.username }} aoTocar={() => {}}>
-              <BotaoPequeno titulo="Desbanir" accessibilityLabel={`Desbanir @${b.username}`} onPress={() => acao(desbanir(c.id, b.user_id))} />
+              <BotaoPequeno titulo={tr('Desbanir')} accessibilityLabel={tr('Desbanir @{0}', b.username)} onPress={() => acao(desbanir(c.id, b.user_id))} />
             </LinhaPessoa>
           ))}
         </View>
@@ -158,9 +159,9 @@ export default function GerenciarComunidade() {
 
       {dono ? (
         <View style={{ gap: 8, marginTop: 12 }}>
-          <Rotulo>Zona de perigo</Rotulo>
+          <Rotulo>{tr('Zona de perigo')}</Rotulo>
           <Botao
-            titulo={confirmar === 'apagar' ? 'Toque de novo para apagar tudo' : 'Apagar comunidade'}
+            titulo={confirmar === 'apagar' ? tr('Toque de novo para apagar tudo') : tr('Apagar comunidade')}
             variante="destaque"
             onPress={() =>
               confirmarOu('apagar', async () => {
@@ -170,7 +171,7 @@ export default function GerenciarComunidade() {
               })
             }
           />
-          <Texto suave style={{ fontSize: 14 }}>Apaga a comunidade com todos os tópicos e respostas. Não dá para desfazer.</Texto>
+          <Texto suave style={{ fontSize: 14 }}>{tr('Apaga a comunidade com todos os tópicos e respostas. Não dá para desfazer.')}</Texto>
         </View>
       ) : null}
     </Tela>

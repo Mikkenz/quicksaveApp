@@ -8,6 +8,7 @@ import { RewindsNoPerfil } from '../../components/rewind/NoPerfil';
 import { Avatar } from '../../components/social';
 import { useAuth } from '../../lib/auth';
 import { useTheme } from '../../theme';
+import { tr } from '../../lib/idioma';
 
 /** Três tracinhos no canto da foto, para mostrar que ela abre o menu. */
 function MarcaMenu() {
@@ -31,7 +32,7 @@ export default function Perfil() {
   return (
     <Tela>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14, marginTop: 8 }}>
-        <Pressable role="button" aria-label="Abrir menu do perfil" aria-expanded={menu} onPress={() => setMenu(true)} hitSlop={6}>
+        <Pressable role="button" aria-label={tr('Abrir menu do perfil')} aria-expanded={menu} onPress={() => setMenu(true)} hitSlop={6}>
           <Avatar url={perfil?.avatar_url} nome={perfil?.display_name || perfil?.username} tamanho={76} />
           <MarcaMenu />
         </Pressable>
@@ -44,7 +45,7 @@ export default function Perfil() {
       </View>
 
       <ConteudoPerfil userId={userId} meu>
-        {menorDeIdade ? <Aviso tipo="info">Como você tem menos de 18 anos, seus registros ficam visíveis só para amigos e grupos.</Aviso> : null}
+        {menorDeIdade ? <Aviso tipo="info">{tr('Como você tem menos de 18 anos, seus registros ficam visíveis só para amigos e grupos.')}</Aviso> : null}
         <RewindsNoPerfil />
       </ConteudoPerfil>
 
