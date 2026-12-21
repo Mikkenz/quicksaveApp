@@ -3,9 +3,11 @@
 // - Guarda o token da Twitch, as buscas (24 h) e os jogos (tabela games).
 // - Limita as buscas por pessoa e tenta de novo se o IGDB pedir para esperar.
 // - Guarda as plataformas do IGDB e escolhe a sugestão do dia ("O que jogar hoje").
-// Segredos necessários (Supabase > Edge Functions > Secrets): TWITCH_CLIENT_ID e TWITCH_CLIENT_SECRET.
+// - Consulta os preços da aba "Loja" no GG.deals (loja.ts).
+// Segredos necessários (Supabase > Edge Functions > Secrets): TWITCH_CLIENT_ID, TWITCH_CLIENT_SECRET e GGDEALS_API_KEY.
 
 import { createClient } from 'npm:@supabase/supabase-js@2';
+import { criarConsulta, descobrirPaginas, idsDaSteam, precosDasPaginas } from './loja.ts';
 
 const CORS = {
   'Access-Control-Allow-Origin': '*',
@@ -234,6 +236,63 @@ async function capas(idBruto: unknown, userId: string) {
     .map((a: any) => a.image_id)
     .slice(0, 4);
   return { capas: ids };
+}
+
+// ---------- loja (preços do GG.deals) ----------
+const LOJA_VALIDADE_MS = 30 * 24 * 60 * 60 * 1000; // procura de novo as páginas do jogo a cada 30 dias
+const LOJA_VAZIA_MS = 3 * 24 * 60 * 60 * 1000; // sem nenhuma página: tenta de novo em 3 dias
+
+async function loja(idBruto: unknown, userId: string) {
+  const id = Number(idBruto);
+  if (!Number.isInteger(id) || id <= 0) return { erro: 'id_invalido' };
+  const chave = Deno.env.get('GGDEALS_API_KEY');
+  if (!chave) {
+    console.error('loja: falta o segredo GGDEALS_API_KEY');
+    return { erro: 'loja', mensagem: 'Os preços não estão disponíveis agora.' };
+  }
+  const { data: dentro } = await admin.rpc('igdb_rate_hit', { p_user: userId, p_max: BUSCAS_POR_MINUTO });
+  if (dentro === false) return { erro: 'limite', mensagem: 'Muitos pedidos em pouco tempo. Espere um minuto.' };
+
+  const { data: g, error } = await admin
+    .from('games')
+    .select('name, slug, platform_ids, steam_app_id, store_slugs, store_checked_at')
+    .eq('igdb_id', id)
+    .maybeSingle();
+  if (error) throw new Error(`loja: ${error.message}`);
+  if (!g) return { erro: 'nao_encontrado', mensagem: 'Jogo não encontrado.' };
+
+  const consultar = criarConsulta(chave);
+  try {
+    const paginas = Array.isArray(g.store_slugs) ? g.store_slugs : [];
+    const idadeMs = g.store_checked_at ? Date.now() - new Date(g.store_checked_at).getTime() : Infinity;
+    if (idadeMs < (paginas.length ? LOJA_VALIDADE_MS : LOJA_VAZIA_MS)) {
+      return { itens: await precosDasPaginas(paginas, consultar) };
+    }
+
+    // Sem resposta do IGDB, tenta só pelo nome e não grava, para procurar direito na próxima vez
+    let steam: number[] | null = null;
+    try {
+      steam = idsDaSteam(await igdb('external_games', `fields uid, url, external_game_source; where game = ${id}; limit 100;`));
+    } catch (e) {
+      console.warn('loja: external_games:', (e as Error).message);
+    }
+    const r = await descobrirPaginas({ nome: g.name, slug: g.slug, plataformas: g.platform_ids ?? [], steam: steam ?? [] }, consultar);
+    if (steam) {
+      const { error: erroGravar } = await admin
+        .from('games')
+        .update({ steam_app_id: r.steam ?? steam[0] ?? null, store_slugs: r.paginas, store_checked_at: new Date().toISOString() })
+        .eq('igdb_id', id);
+      if (erroGravar) console.error('loja: gravar:', erroGravar.message);
+    }
+    console.log(`loja: jogo ${id}, ${r.paginas.length} páginas`);
+    return { itens: r.itens };
+  } catch (e) {
+    const msg = (e as Error).message;
+    console.error('loja:', msg);
+    return msg === 'ggdeals_limite'
+      ? { erro: 'limite', mensagem: 'Muita gente vendo preços agora. Tente de novo em um minuto.' }
+      : { erro: 'loja', mensagem: 'Não foi possível buscar os preços agora. Tente de novo.' };
+  }
 }
 
 // ---------- plataformas ----------
@@ -524,6 +583,7 @@ Deno.serve(async (req) => {
     if (corpo.acao === 'jogo') return resposta(await jogo(corpo.id, usuario.user.id));
     if (corpo.acao === 'plataformas') return resposta(await plataformas());
     if (corpo.acao === 'capas') return resposta(await capas(corpo.id, usuario.user.id));
+    if (corpo.acao === 'loja') return resposta(await loja(corpo.id, usuario.user.id));
     if (corpo.acao === 'sugestao') {
       const inicio = Date.now();
       const r: any = await sugestao(usuario.user.id, corpo.trocar === true);
