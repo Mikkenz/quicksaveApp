@@ -247,7 +247,7 @@ export default function Registrar() {
 
         <View style={{ gap: 8 }}>
           <Rotulo>{tr('Status')}</Rotulo>
-          <Opcoes rotulo={tr('Status')} colunas={4} opcoes={STATUS.map((s) => ({ valor: s.valor, rotulo: s.rotulo, descricao: s.longo }))} valor={status} onChange={setStatus} />
+          <Opcoes rotulo={tr('Status')} colunas={4} opcoes={STATUS.map((s) => ({ valor: s.valor, rotulo: s.rotulo, descricao: s.longo, largura: s.largura }))} valor={status} onChange={setStatus} />
           {textoData ? <Text style={{ fontFamily: fonts.mono, fontSize: 12, color: cores.textoSuave }}>{textoData}</Text> : null}
           {status === 'finished' ? (
             <View style={{ alignItems: 'flex-start' }}>

@@ -125,7 +125,7 @@ export default function PaginaJogo() {
                 <Opcoes
                   rotulo={tr('Seu status')}
                   colunas={4}
-                  opcoes={STATUS.map((s) => ({ valor: s.valor, rotulo: s.rotulo, descricao: s.longo }))}
+                  opcoes={STATUS.map((s) => ({ valor: s.valor, rotulo: s.rotulo, descricao: s.longo, largura: s.largura }))}
                   valor={registro?.status}
                   onChange={(v) => v && mudarStatus(v)}
                 />

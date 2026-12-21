@@ -58,7 +58,7 @@ export function Opcoes({ opcoes, valor, onChange, rotulo, colunas, compacto, per
               {
                 minHeight: ALVO_TOQUE,
                 minWidth: compacto ? 0 : ALVO_TOQUE,
-                paddingHorizontal: compacto ? 0 : 12,
+                paddingHorizontal: compacto ? 0 : colunas >= 4 ? 2 : 12,
                 borderWidth: borda.largura,
                 borderColor: cores.borda,
                 borderRadius: 10,
@@ -66,7 +66,7 @@ export function Opcoes({ opcoes, valor, onChange, rotulo, colunas, compacto, per
                 alignItems: 'center',
                 justifyContent: 'center',
               },
-              colunas ? { flexBasis: `${100 / colunas - 3}%`, flexGrow: 1 } : null,
+              colunas ? { flexBasis: `${100 / colunas - 3 + (o.largura || 0)}%`, flexGrow: 1 } : null,
               ativo ? sombra(cores, 2) : null,
             ]}
           >
