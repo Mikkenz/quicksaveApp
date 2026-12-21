@@ -5,6 +5,7 @@ import { Aviso, Botao, Cartao, Rotulo, Texto, Titulo } from '../../components/ui
 import { TopoJogo } from '../../components/TopoJogo';
 import { Capa, Chip, CreditoIGDB, Opcoes } from '../../components/jogos';
 import { Estrelas } from '../../components/Estrelas';
+import { LojaJogo, temLoja } from '../../components/LojaJogo';
 import { useAuth } from '../../lib/auth';
 import { anoDe } from '../../lib/igdb';
 import { useJogo } from '../../lib/useJogo';
@@ -27,7 +28,7 @@ function Estatistica({ valor, rotulo, cor, estrelas }) {
 export default function PaginaJogo() {
   const { id } = useLocalSearchParams();
   const gameId = Number(id);
-  const { sessao } = useAuth();
+  const { sessao, perfil, crianca } = useAuth();
   const userId = sessao?.user?.id;
   const { cores, fonts } = useTheme();
   const { jogo, carregando, erro } = useJogo(id);
@@ -37,6 +38,8 @@ export default function PaginaJogo() {
   const [favorito, setFavorito] = useState(false);
   const [aviso, setAviso] = useState(null);
   const [salvando, setSalvando] = useState(false);
+  const [aba, setAba] = useState('sobre');
+  const [precos, setPrecos] = useState(null);
 
   const recarregar = useCallback(async () => {
     if (!userId || !Number.isInteger(gameId)) return;
@@ -79,6 +82,12 @@ export default function PaginaJogo() {
   }
 
   const meta = jogo ? [anoDe(jogo.first_release), jogo.developer, jogo.genres?.[0]].filter(Boolean).join(' · ') : '';
+
+  const abas = [
+    { valor: 'sobre', rotulo: 'Sobre' },
+    ...(!crianca && temLoja(jogo) ? [{ valor: 'loja', rotulo: 'Loja' }] : []),
+    { valor: 'reviews', rotulo: 'Reviews' },
+  ];
 
   return (
     <View style={{ flex: 1, backgroundColor: cores.fundo }}>
@@ -137,7 +146,13 @@ export default function PaginaJogo() {
               />
               <Botao titulo={favorito ? 'Tirar dos favoritos' : 'Adicionar aos favoritos'} onPress={favoritar} />
 
-              {jogo.platforms?.length ? (
+              <Opcoes rotulo="Partes da página" colunas={abas.length} opcoes={abas} valor={aba} onChange={setAba} />
+
+              {aba === 'loja' ? (
+                <LojaJogo jogo={jogo} minhasPlataformas={perfil?.platforms} itens={precos} setItens={setPrecos} />
+              ) : null}
+
+              {aba === 'sobre' && jogo.platforms?.length ? (
                 <View style={{ gap: 8 }}>
                   <Rotulo>Plataformas</Rotulo>
                   <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
@@ -146,15 +161,15 @@ export default function PaginaJogo() {
                 </View>
               ) : null}
 
-              {jogo.summary ? (
+              {aba === 'sobre' && jogo.summary ? (
                 <View style={{ gap: 8 }}>
                   <Rotulo>Resumo (em inglês, do IGDB)</Rotulo>
                   <Texto style={{ fontSize: 16 }}>{jogo.summary}</Texto>
                 </View>
               ) : null}
 
+              {aba === 'reviews' ? (
               <View style={{ gap: 10 }}>
-                <Rotulo>Reviews</Rotulo>
                 {reviews.length === 0 ? <Texto suave>Ainda não há reviews deste jogo que você possa ver.</Texto> : null}
                 {reviews.map((r) => (
                   <CartaoReview
@@ -167,6 +182,7 @@ export default function PaginaJogo() {
                   />
                 ))}
               </View>
+              ) : null}
               <CreditoIGDB />
             </>
           ) : null}

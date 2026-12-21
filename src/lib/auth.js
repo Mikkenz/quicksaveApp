@@ -88,6 +88,8 @@ export function AuthProvider({ children }) {
       perfilCompleto,
       aceitouTermos,
       menorDeIdade: anos !== null && anos < 18,
+      // Menores de 12, com ou sem autorização: sem a aba Loja, que leva a um site de compras
+      crianca: precisaResponsavel,
       // Menor de 12 sem autorização do responsável: ainda sem amizades, grupos e interações
       precisaAutorizacao: precisaResponsavel && !privado?.guardian_consent_at,
       suspensa: Boolean(perfil?.suspended_at),

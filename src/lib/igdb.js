@@ -33,6 +33,12 @@ export async function capasDoJogo(id) {
   return r.erro ? { erro: r.erro, capas: [] } : { capas: r.capas || [] };
 }
 
+/** Menor preço em loja oficial de cada plataforma (GG.deals), para a aba "Loja". */
+export async function precosDaLoja(id) {
+  const r = await chamar({ acao: 'loja', id: Number(id) });
+  return r.erro ? { erro: r.erro } : { itens: r.itens || [] };
+}
+
 /** Atualiza a lista de plataformas no banco (a função só busca no IGDB se ela tiver mais de 30 dias). */
 export async function sincronizarPlataformas() {
   return chamar({ acao: 'plataformas' });
