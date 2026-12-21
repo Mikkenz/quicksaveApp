@@ -95,7 +95,8 @@ function Navegacao() {
         </Stack.Protected>
         <Stack.Protected guard={logado && perfilCompleto}>
           <Stack.Screen name="(tabs)" />
-          <Stack.Screen name="jogo/[id]" />
+          {/* Vindo de "O que jogar", o cartão sai pelo lado e a página surge no lugar dele */}
+          <Stack.Screen name="jogo/[id]" options={({ route }) => (route.params?.de === 'jogar' ? { animation: 'fade' } : {})} />
           <Stack.Screen name="registro/[id]" options={{ presentation: 'modal' }} />
           <Stack.Screen name="editar-perfil" />
           <Stack.Screen name="u/[username]" />
@@ -115,6 +116,7 @@ function Navegacao() {
           <Stack.Screen name="admin/rewind" />
           <Stack.Screen name="conta" />
           <Stack.Screen name="semana" />
+          <Stack.Screen name="o-que-jogar" />
         </Stack.Protected>
         {/* Aberta pelo link do e-mail, logado ou não */}
         <Stack.Protected guard={recuperando}>

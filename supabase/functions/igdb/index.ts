@@ -3,11 +3,13 @@
 // - Guarda o token da Twitch, as buscas (24 h) e os jogos (tabela games).
 // - Limita as buscas por pessoa e tenta de novo se o IGDB pedir para esperar.
 // - Guarda as plataformas do IGDB e escolhe a sugestão do dia ("O que jogar hoje").
+// - Escolhe os jogos de "O que jogar" pelas respostas da pessoa (jogar.ts).
 // - Consulta os preços da aba "Loja" no GG.deals (loja.ts).
 // Segredos necessários (Supabase > Edge Functions > Secrets): TWITCH_CLIENT_ID, TWITCH_CLIENT_SECRET e GGDEALS_API_KEY.
 
 import { createClient } from 'npm:@supabase/supabase-js@2';
 import { criarConsulta, descobrirPaginas, idsDaSteam, precosDasPaginas } from './loja.ts';
+import { type Candidato, escolher, filtroIgdb, horasDoTempo, lerPedido } from './jogar.ts';
 
 const CORS = {
   'Access-Control-Allow-Origin': '*',
@@ -568,6 +570,158 @@ async function dispensar(userId: string) {
   return { ok: true };
 }
 
+// ---------- o que jogar ----------
+const PASSADOS_MS = 30 * 24 * 60 * 60 * 1000;
+const RECENTES_MS = 30 * 24 * 60 * 60 * 1000;
+const EXTRAS_JOGAR = ', total_rating_count, game_modes, player_perspectives, similar_games';
+
+const inteiros = (v: any): number[] => (v ?? []).map((x: any) => (typeof x === 'object' ? x?.id : x)).filter(Number.isInteger);
+
+function candidato(x: any, naLista: boolean): Candidato {
+  return {
+    id: x.id,
+    nome: String(x.name).slice(0, 200),
+    generos: inteiros(x.genres),
+    temas: inteiros(x.themes),
+    modos: inteiros(x.game_modes),
+    visoes: inteiros(x.player_perspectives),
+    plataformas: inteiros(x.platforms),
+    parecidos: inteiros(x.similar_games),
+    ano: x.first_release_date ? new Date(x.first_release_date * 1000).getUTCFullYear() : null,
+    nota: typeof x.total_rating === 'number' ? x.total_rating : null,
+    avaliacoes: x.total_rating_count ?? 0,
+    adulto: ehAdulto(x),
+    horas: null,
+    naLista,
+  };
+}
+
+const jogosDoIgdb = (ids: number[]) =>
+  ids.length ? consultarJogos(EXTRAS_JOGAR, `where id = (${ids.join(',')}); limit ${ids.length};`) : Promise.resolve([]);
+
+/** Uma rodada de até 5 jogos, conforme as respostas da pessoa. */
+async function jogar(corpo: any, userId: string) {
+  const pedido = lerPedido(corpo);
+  if (!pedido.plataformas.length) return { precisa_plataformas: true };
+  const { data: dentro } = await admin.rpc('igdb_rate_hit', { p_user: userId, p_max: BUSCAS_POR_MINUTO });
+  if (dentro === false) return { erro: 'limite', mensagem: 'Muitos pedidos em pouco tempo. Espere um minuto.' };
+
+  const validade = new Date(Date.now() - PASSADOS_MS).toISOString();
+  // Depois de 30 dias, o jogo pode aparecer de novo e a linha não serve mais
+  await admin.from('suggestion_passes').delete().eq('user_id', userId).lt('passed_at', validade);
+  const [{ data: registros, error: e1 }, { data: privado, error: e2 }, { data: passados, error: e3 }, alcance] = await Promise.all([
+    admin.from('logs').select('game_id, status, rating, updated_at').eq('user_id', userId).order('updated_at', { ascending: false }).limit(1000),
+    admin.from('profile_private').select('birth_date').eq('id', userId).maybeSingle(),
+    admin.from('suggestion_passes').select('game_id').eq('user_id', userId),
+    expandirPlataformas(pedido.plataformas),
+  ]);
+  const erro = e1 ?? e2;
+  if (erro) throw new Error(`banco: ${erro.message}`);
+  // Sem a tabela dos passados (SQL 022), a rodada segue: só pode repetir jogos já recusados
+  if (e3) console.error('jogar: suggestion_passes:', e3.message, e3.code);
+
+  const menor = menorDeIdade(privado?.birth_date);
+  const lista = (registros ?? []).filter((r) => r.status === 'wishlist').map((r) => r.game_id);
+  const naLista = new Set<number>(lista);
+  const jaRegistrados = new Set<number>((registros ?? []).filter((r) => r.status !== 'wishlist').map((r) => r.game_id));
+  const jaPassados = new Set<number>((passados ?? []).map((v) => v.game_id));
+  const fora = new Set(pedido.fora);
+  // O que ela tem jogado: "Jogando" primeiro, depois o que zerou no último mês com nota boa
+  const sementes = (registros ?? [])
+    .filter(
+      (r) =>
+        r.status === 'playing' ||
+        (r.status === 'finished' && (r.rating == null || r.rating >= 7) && Date.now() - new Date(r.updated_at).getTime() < RECENTES_MS),
+    )
+    .sort((a, b) => Number(b.status === 'playing') - Number(a.status === 'playing'))
+    .slice(0, 3)
+    .map((r) => r.game_id);
+
+  const plataformasIds = [...alcance];
+  const comNovos = pedido.origem !== 'lista';
+  const buscarNovos = (largo: boolean) =>
+    consultarJogos(EXTRAS_JOGAR, `where ${filtroIgdb(pedido, plataformasIds, largo)}; sort total_rating_count desc; limit 400;`);
+  const conhecidos = [
+    ...new Set([
+      ...sementes,
+      ...(pedido.parecido ? [pedido.parecido] : []),
+      ...pedido.recusados,
+      ...(pedido.origem === 'novos' ? [] : lista.filter((id) => !fora.has(id)).slice(0, 400)),
+    ]),
+  ].slice(0, 500);
+  const [fichas, novos] = await Promise.all([jogosDoIgdb(conhecidos), comNovos ? buscarNovos(false) : Promise.resolve([])]);
+
+  const brutos = new Map<number, any>([...novos, ...fichas].map((x) => [x.id, x]));
+  const ficha = (id: number | null) => (id && brutos.has(id) ? candidato(brutos.get(id), naLista.has(id)) : null);
+  const dasSementes = sementes.map(ficha).filter((x): x is Candidato => x !== null);
+  const parecido = ficha(pedido.parecido);
+
+  const serve = (x: any) =>
+    x?.name &&
+    !fora.has(x.id) &&
+    !jaRegistrados.has(x.id) &&
+    x.id !== pedido.parecido &&
+    (naLista.has(x.id) ? pedido.origem !== 'novos' : comNovos && !jaPassados.has(x.id) && ehJogoValido(x)) &&
+    !(menor && ehAdulto(x)) &&
+    inteiros(x.platforms).some((p) => alcance.has(p));
+
+  if (comNovos) {
+    const daBase = [...(parecido ? [parecido] : []), ...(pedido.recente === 'mais' ? dasSementes : [])].flatMap((s) => s.parecidos);
+    const faltam = [...new Set(daBase)].filter((id) => !brutos.has(id)).slice(0, 60);
+    const [parecidos, largos] = await Promise.all([
+      jogosDoIgdb(faltam),
+      // Respostas muito específicas: abre a busca, e os pontos cuidam da ordem
+      [...brutos.values()].filter(serve).length < 20 ? buscarNovos(true) : Promise.resolve([]),
+    ]);
+    [...parecidos, ...largos].forEach((x) => brutos.has(x.id) || brutos.set(x.id, x));
+  }
+
+  const candidatos = [...brutos.values()].filter(serve).map((x) => candidato(x, naLista.has(x.id)));
+  if (!candidatos.length) return { jogos: [] };
+
+  // Duração: nem todo jogo tem. Sem ela, ou se o IGDB falhar aqui, a rodada segue sem esse ponto
+  try {
+    const horas = new Map<number, number | null>();
+    const ids = candidatos.map((x) => x.id);
+    for (let i = 0; i < ids.length; i += 500) {
+      const tempos = await igdb('game_time_to_beats', `fields game_id, hastily, normally, completely; where game_id = (${ids.slice(i, i + 500).join(',')}); limit 500;`);
+      tempos.forEach((t) => horas.set(t.game_id, horasDoTempo(t)));
+    }
+    candidatos.forEach((x) => (x.horas = horas.get(x.id) ?? null));
+    console.log(`jogar: ${candidatos.length} candidatos, ${horas.size} com duração`);
+  } catch (e) {
+    console.warn('jogar: duração:', (e as Error).message);
+  }
+
+  const escolhidos = escolher(candidatos, pedido, {
+    sementes: dasSementes,
+    parecido,
+    recusados: pedido.recusados.map(ficha).filter((x): x is Candidato => x !== null),
+    anoAtual: new Date().getFullYear(),
+  });
+
+  // Os 5 precisam estar na tabela games para entrar em "Quero jogar" ou nos passados
+  const linhas = escolhidos.map(({ jogo }) => {
+    const { fetched_at: _, ...linha } = formatar(brutos.get(jogo.id), false);
+    return linha;
+  });
+  const { error: erroJogos } = await admin.from('games').upsert(linhas, { onConflict: 'igdb_id' });
+  if (erroJogos) throw new Error(`banco: games: ${erroJogos.message}`);
+
+  return {
+    jogos: escolhidos.map(({ jogo, motivo }, i) => ({
+      igdb_id: jogo.id,
+      name: jogo.nome,
+      cover_image_id: linhas[i].cover_image_id,
+      first_release: linhas[i].first_release,
+      plataformas: jogo.plataformas.filter((p) => alcance.has(p)),
+      horas: jogo.horas,
+      na_lista: jogo.naLista,
+      motivo,
+    })),
+  };
+}
+
 // ---------- entrada ----------
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: CORS });
@@ -589,6 +743,18 @@ Deno.serve(async (req) => {
       const r: any = await sugestao(usuario.user.id, corpo.trocar === true);
       const tipo = r.precisa_plataformas ? 'sem plataformas' : r.vazio ? 'vazia' : r.erro ? `erro ${r.erro}` : `jogo ${r.sugestao?.jogo?.igdb_id}`;
       console.log(`sugestao: ${tipo}, ${Date.now() - inicio} ms`);
+      return resposta(r);
+    }
+    if (corpo.acao === 'jogar') {
+      const inicio = Date.now();
+      const r: any = await jogar(corpo, usuario.user.id).catch((e) => {
+        const msg = String((e as Error).message);
+        // Falha do IGDB ou da Twitch cai no aviso do IGDB, lá embaixo; as outras não são culpa dele
+        if (/IGDB|Twitch|TWITCH/.test(msg)) throw e;
+        console.error('jogar:', msg);
+        return { erro: 'jogar', mensagem: 'Não foi possível buscar os jogos agora. Tente de novo.' };
+      });
+      console.log(`jogar: ${r.erro ?? `${r.jogos?.length ?? 0} jogos`}, ${Date.now() - inicio} ms`);
       return resposta(r);
     }
     if (corpo.acao === 'dispensar') return resposta(await dispensar(usuario.user.id));
