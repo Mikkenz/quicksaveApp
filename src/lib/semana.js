@@ -1,6 +1,7 @@
 // "Sua semana": de sábado a segunda, a pessoa atualiza as horas totais dos jogos.
 import { supabase } from './supabase';
-import { NOMES_MESES, salvarRegistro } from './registros';
+import { salvarRegistro } from './registros';
+import { MESES, ingles, tr } from './idioma';
 
 const DIA_MS = 86400000;
 const FUSO_BRASIL_MS = 3 * 3600000; // horário de Brasília (sem horário de verão desde 2019)
@@ -26,8 +27,9 @@ export function semanaDoResumo(agora = Date.now()) {
 export function rotuloSemana(inicio) {
   const a = new Date(`${inicio}T12:00:00Z`);
   const b = new Date(a.getTime() + 6 * DIA_MS);
-  const mesA = NOMES_MESES[a.getUTCMonth()];
-  const mesB = NOMES_MESES[b.getUTCMonth()];
+  const mesA = MESES[a.getUTCMonth()];
+  const mesB = MESES[b.getUTCMonth()];
+  if (ingles) return `${mesA} ${a.getUTCDate()}–${mesA === mesB ? '' : `${mesB} `}${b.getUTCDate()}`;
   return mesA === mesB
     ? `${a.getUTCDate()} a ${b.getUTCDate()} ${mesB}`
     : `${a.getUTCDate()} ${mesA} a ${b.getUTCDate()} ${mesB}`;
@@ -87,7 +89,7 @@ export async function jogosDaSemana(userId, semana) {
     const h = porJogo.get(l.game_id);
     return {
       gameId: l.game_id,
-      nome: l.games?.name || 'Jogo',
+      nome: l.games?.name || tr('Jogo'),
       capa: l.games?.cover_image_id || null,
       novo: false,
       statusInicial: l.status,
@@ -114,7 +116,7 @@ export async function salvarSemana(userId, semana, itens) {
       campos.has_spoilers = it.spoiler;
     }
     const r = await salvarRegistro(userId, it.gameId, campos);
-    if (r.erro) return { erro: `Não foi possível salvar ${it.nome}. Tente de novo.` };
+    if (r.erro) return { erro: tr('Não foi possível salvar {0}. Tente de novo.', it.nome) };
     if (it.total !== it.inicio || it.novo) {
       const { error } = await supabase.from('weekly_hours').upsert(
         { user_id: userId, game_id: it.gameId, week_start: semana, hours_start: it.inicio, hours_end: it.total, updated_at: new Date().toISOString() },
@@ -122,14 +124,14 @@ export async function salvarSemana(userId, semana, itens) {
       );
       if (error) {
         console.warn('salvarSemana horas:', error.message);
-        return { erro: 'Não foi possível salvar as horas agora. Tente de novo.' };
+        return { erro: tr('Não foi possível salvar as horas agora. Tente de novo.') };
       }
     }
   }
   const { error } = await supabase.rpc('publish_week', { p_week: semana });
   if (error) {
     console.warn('publish_week:', error.message);
-    return { erro: 'Não foi possível salvar a semana agora. Tente de novo.' };
+    return { erro: tr('Não foi possível salvar a semana agora. Tente de novo.') };
   }
   return {};
 }

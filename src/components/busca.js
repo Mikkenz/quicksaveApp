@@ -5,6 +5,7 @@ import { IconeBuscar } from './icons';
 import { Capa, Chip } from './jogos';
 import { anoDe, buscarJogos } from '../lib/igdb';
 import { ALVO_TOQUE, sombra, useTheme } from '../theme';
+import { tr } from '../lib/idioma';
 
 export function LinhaJogo({ jogo, aoRegistrar }) {
   const { cores, fonts, borda } = useTheme();
@@ -12,7 +13,7 @@ export function LinhaJogo({ jogo, aoRegistrar }) {
   const abrir = () => router.push(`/jogo/${jogo.igdb_id}`);
   return (
     <View style={{ flexDirection: 'row', gap: 12, alignItems: 'center', paddingVertical: 10, borderBottomWidth: 2, borderColor: cores.divisor }}>
-      <Pressable onPress={abrir} role="link" aria-label={`Abrir ${jogo.name}`} style={{ flexDirection: 'row', gap: 12, alignItems: 'center', flex: 1 }}>
+      <Pressable onPress={abrir} role="link" aria-label={tr('Abrir {0}', jogo.name)} style={{ flexDirection: 'row', gap: 12, alignItems: 'center', flex: 1 }}>
         <Capa imageId={jogo.cover_image_id} nome={jogo.name} largura={56} tamanho="t_cover_small" />
         <View style={{ flex: 1, gap: 4 }}>
           <Text style={{ fontFamily: fonts.display, fontSize: 16, lineHeight: 19, color: cores.texto }} numberOfLines={2}>
@@ -28,7 +29,7 @@ export function LinhaJogo({ jogo, aoRegistrar }) {
       </Pressable>
       <Pressable
         role="button"
-        aria-label={`Registrar ${jogo.name}`}
+        aria-label={tr('Registrar {0}', jogo.name)}
         onPress={aoRegistrar || (() => router.push(`/registro/${jogo.igdb_id}`))}
         style={[
           { width: ALVO_TOQUE, height: ALVO_TOQUE, borderWidth: borda.largura, borderColor: cores.borda, borderRadius: 10, backgroundColor: cores.primario, alignItems: 'center', justifyContent: 'center' },
@@ -41,7 +42,7 @@ export function LinhaJogo({ jogo, aoRegistrar }) {
   );
 }
 
-export function CampoBusca({ valor, onChange, autoFocus, placeholder = 'Buscar jogos' }) {
+export function CampoBusca({ valor, onChange, autoFocus, placeholder = tr('Buscar jogos') }) {
   const { cores, fonts, borda } = useTheme();
   return (
     <View

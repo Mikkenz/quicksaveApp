@@ -3,13 +3,14 @@ import { BotaoPequeno } from './social';
 import { IconeCadeado, IconeFechar } from './icons';
 import { MAX_REGRAS, REGRAS_FIXAS, TAMANHO_REGRA } from '../lib/comunidades';
 import { ALVO_TOQUE, useTheme } from '../theme';
+import { tr } from '../lib/idioma';
 
 /** Regra fixa: com cadeado e fundo apagado, sem como editar. */
 function RegraFixa({ texto }) {
   const { cores, fonts, borda } = useTheme();
   return (
     <View
-      aria-label={`${texto} Regra fixa, vale em todas as comunidades.`}
+      aria-label={tr('{0} Regra fixa, vale em todas as comunidades.', texto)}
       accessible
       style={{
         minHeight: ALVO_TOQUE,
@@ -40,7 +41,7 @@ export function EditorRegras({ valor, onChange }) {
   const tirar = (i) => onChange(valor.filter((_, j) => j !== i));
 
   return (
-    <View role="group" aria-label="Regras" style={{ gap: 8 }}>
+    <View role="group" aria-label={tr('Regras')} style={{ gap: 8 }}>
       {REGRAS_FIXAS.map((r) => <RegraFixa key={r} texto={r} />)}
       {valor.map((r, i) => (
         <View
@@ -56,11 +57,11 @@ export function EditorRegras({ valor, onChange }) {
           }}
         >
           <TextInput
-            aria-label={`Regra ${REGRAS_FIXAS.length + i + 1}`}
+            aria-label={tr('Regra {0}', REGRAS_FIXAS.length + i + 1)}
             value={r}
             onChangeText={(t) => mudar(i, t)}
             maxLength={Math.max(TAMANHO_REGRA, r.length)}
-            placeholder="Escreva uma regra"
+            placeholder={tr('Escreva uma regra')}
             placeholderTextColor={cores.textoSuave}
             autoFocus={!r && i === valor.length - 1}
             multiline
@@ -68,7 +69,7 @@ export function EditorRegras({ valor, onChange }) {
           />
           <Pressable
             role="button"
-            aria-label={`Tirar a regra ${REGRAS_FIXAS.length + i + 1}`}
+            aria-label={tr('Tirar a regra {0}', REGRAS_FIXAS.length + i + 1)}
             onPress={() => tirar(i)}
             style={{ width: ALVO_TOQUE, height: ALVO_TOQUE, alignItems: 'center', justifyContent: 'center' }}
           >
@@ -78,7 +79,7 @@ export function EditorRegras({ valor, onChange }) {
       ))}
       {valor.length < MAX_REGRAS ? (
         <View style={{ alignItems: 'flex-start' }}>
-          <BotaoPequeno titulo="+ Regra" variante="primario" onPress={() => onChange([...valor, ''])} />
+          <BotaoPequeno titulo={tr('+ Regra')} variante="primario" onPress={() => onChange([...valor, ''])} />
         </View>
       ) : null}
     </View>

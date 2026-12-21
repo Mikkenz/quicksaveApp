@@ -4,6 +4,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { IconePlay, IconeVoltar } from './icons';
 import { urlCapa } from '../lib/igdb';
 import { ALVO_TOQUE, palette, useTheme } from '../theme';
+import { tr } from '../lib/idioma';
 
 export const ALTURA_TOPO = 230;
 const DURACAO_ZOOM_MS = 18000;
@@ -62,7 +63,7 @@ export function TopoJogo({ jogo, onVoltar }) {
       <SafeAreaView edges={['top']} style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start' }}>
         <Pressable
           role="button"
-          aria-label="Voltar"
+          aria-label={tr('Voltar')}
           onPress={onVoltar}
           style={{ margin: 12, width: ALVO_TOQUE, height: ALVO_TOQUE, borderRadius: 22, borderWidth: 3, borderColor: palette.tinta, backgroundColor: palette.creme, alignItems: 'center', justifyContent: 'center' }}
         >
@@ -71,7 +72,7 @@ export function TopoJogo({ jogo, onVoltar }) {
         {trailer ? (
           <Pressable
             role="link"
-            aria-label={`Ver o trailer de ${jogo?.name || 'este jogo'} no YouTube`}
+            aria-label={tr('Ver o trailer de {0} no YouTube', jogo?.name || tr('este jogo'))}
             onPress={() => Linking.openURL(`https://www.youtube.com/watch?v=${trailer}`)}
             style={{
               margin: 12,
@@ -87,7 +88,7 @@ export function TopoJogo({ jogo, onVoltar }) {
             }}
           >
             <IconePlay cor={palette.creme} tamanho={18} />
-            <Text style={{ fontFamily: fonts.display, fontSize: 15, color: palette.creme }}>Trailer</Text>
+            <Text style={{ fontFamily: fonts.display, fontSize: 15, color: palette.creme }}>{tr('Trailer')}</Text>
           </Pressable>
         ) : null}
       </SafeAreaView>

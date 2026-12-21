@@ -7,6 +7,7 @@ import { SeletorPlataformas } from '../components/SeletorPlataformas';
 import { useAuth } from '../lib/auth';
 import { minhasPlataformas } from '../lib/plataformas';
 import { supabase } from '../lib/supabase';
+import { tr } from '../lib/idioma';
 
 export default function EditarPerfil() {
   const { perfil, sessao, recarregarPerfil } = useAuth();
@@ -35,7 +36,7 @@ export default function EditarPerfil() {
       .eq('id', sessao.user.id);
     setSalvando(false);
     if (error) {
-      setErro('Não foi possível salvar agora. Tente de novo.');
+      setErro(tr('Não foi possível salvar agora. Tente de novo.'));
       return;
     }
     await recarregarPerfil();
@@ -44,16 +45,16 @@ export default function EditarPerfil() {
 
   return (
     <Tela rodape>
-      <Cabecalho titulo="Editar perfil" />
-      <Campo rotulo="Nome" value={nome} onChangeText={setNome} maxLength={50} />
-      <Campo rotulo="Bio" value={bio} onChangeText={setBio} maxLength={160} multiline dica={`${bio.length}/160`} />
+      <Cabecalho titulo={tr('Editar perfil')} />
+      <Campo rotulo={tr('Nome')} value={nome} onChangeText={setNome} maxLength={50} />
+      <Campo rotulo={tr('Bio')} value={bio} onChangeText={setBio} maxLength={160} multiline dica={`${bio.length}/160`} />
       <View style={{ gap: 8 }}>
-        <Rotulo>Minhas plataformas</Rotulo>
-        <SeletorPlataformas valor={plataformas} onChange={setPlataformas} rotulo="Minhas plataformas" />
+        <Rotulo>{tr('Minhas plataformas')}</Rotulo>
+        <SeletorPlataformas valor={plataformas} onChange={setPlataformas} rotulo={tr('Minhas plataformas')} />
       </View>
       <Aviso>{erro}</Aviso>
       <View style={{ flex: 1 }} />
-      <Botao titulo="Salvar" variante="destaque" onPress={salvar} carregando={salvando} />
+      <Botao titulo={tr('Salvar')} variante="destaque" onPress={salvar} carregando={salvando} />
     </Tela>
   );
 }

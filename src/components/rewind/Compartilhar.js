@@ -5,6 +5,7 @@ import { captureRef } from 'react-native-view-shot';
 import { urlCapa } from '../../lib/igdb';
 import { nomeDoPeriodo, numero, perfilDeJogador } from '../../lib/rewind';
 import { palette, useTheme } from '../../theme';
+import { tr } from '../../lib/idioma';
 
 // Tamanho lógico do cartão; a imagem sai em 1080 x 1920 (formato de stories)
 export const LARGURA = 300;
@@ -52,10 +53,10 @@ export const CartaoRewind = forwardRef(function CartaoRewind({ rewind, semCapa }
   // Maior nota e maior tempo jogado; se for o mesmo jogo, aparece uma vez só com os dois
   const destaques = [];
   if (favorito && maisJogado && favorito.id === maisJogado.id) {
-    destaques.push({ ...favorito, rotulo: 'MAIOR NOTA E MAIS JOGADO', detalhe: `${textoEstrelas(favorito.rating, true)} · ${maisJogado.horas} h` });
+    destaques.push({ ...favorito, rotulo: tr('MAIOR NOTA E MAIS JOGADO'), detalhe: `${textoEstrelas(favorito.rating, true)} · ${maisJogado.horas} h` });
   } else {
-    if (favorito) destaques.push({ ...favorito, rotulo: 'MAIOR NOTA', detalhe: textoEstrelas(favorito.rating, true) });
-    if (maisJogado) destaques.push({ ...maisJogado, rotulo: 'MAIOR TEMPO JOGADO', detalhe: `${maisJogado.horas} h` });
+    if (favorito) destaques.push({ ...favorito, rotulo: tr('MAIOR NOTA'), detalhe: textoEstrelas(favorito.rating, true) });
+    if (maisJogado) destaques.push({ ...maisJogado, rotulo: tr('MAIOR TEMPO JOGADO'), detalhe: `${maisJogado.horas} h` });
   }
 
   return (
@@ -71,9 +72,9 @@ export const CartaoRewind = forwardRef(function CartaoRewind({ rewind, semCapa }
       </View>
 
       <View style={{ backgroundColor: palette.creme, borderWidth: 3, borderColor: palette.tinta, borderRadius: 14, paddingVertical: 12, flexDirection: 'row', boxShadow: `5px 5px 0px ${palette.tinta}` }}>
-        <Numero valor={d.jogos} rotulo="Jogos" />
-        <Numero valor={d.zerados} rotulo="Zerados" />
-        <Numero valor={d.horas} rotulo="Horas" />
+        <Numero valor={d.jogos} rotulo={tr('Jogos')} />
+        <Numero valor={d.zerados} rotulo={tr('Zerados')} />
+        <Numero valor={d.horas} rotulo={tr('Horas')} />
       </View>
 
       {destaques.length ? (
@@ -87,7 +88,7 @@ export const CartaoRewind = forwardRef(function CartaoRewind({ rewind, semCapa }
       )}
 
       <View style={{ backgroundColor: palette.vermelho, borderWidth: 3, borderColor: palette.tinta, borderRadius: 14, padding: 12, gap: 2 }}>
-        <Text style={{ fontFamily: fonts.monoMedia, fontSize: 10, letterSpacing: 1.4, color: palette.creme }}>PERFIL DE JOGADOR</Text>
+        <Text style={{ fontFamily: fonts.monoMedia, fontSize: 10, letterSpacing: 1.4, color: palette.creme }}>{tr('PERFIL DE JOGADOR')}</Text>
         <Text style={{ fontFamily: fonts.display, fontSize: 24, lineHeight: 27, color: palette.creme }}>{perfil.titulo}</Text>
         <Text style={{ fontFamily: fonts.corpo, fontSize: 13, color: palette.creme }}>{perfil.descricao}</Text>
       </View>
@@ -103,7 +104,7 @@ async function compartilharNaWeb(dataUri, nomeArquivo) {
   const blob = await (await fetch(dataUri)).blob();
   const arquivo = typeof File !== 'undefined' ? new File([blob], nomeArquivo, { type: 'image/png' }) : null;
   if (arquivo && navigator.canShare?.({ files: [arquivo] })) {
-    await navigator.share({ files: [arquivo], title: 'Meu Rewind no Quicksave' });
+    await navigator.share({ files: [arquivo], title: tr('Meu Rewind no Quicksave') });
     return 'compartilhado';
   }
   // Sem compartilhar no navegador: baixa a imagem
@@ -149,11 +150,11 @@ export function useCompartilharRewind(rewind) {
       }
       if (Platform.OS === 'web') {
         const r = await compartilharNaWeb(uri, nome);
-        setEstado({ enviando: false, mensagem: r === 'baixado' ? 'Imagem baixada.' : null, erro: null });
+        setEstado({ enviando: false, mensagem: r === 'baixado' ? tr('Imagem baixada.') : null, erro: null });
       } else {
         const Sharing = require('expo-sharing');
         if (!(await Sharing.isAvailableAsync())) throw new Error('compartilhar indisponível');
-        await Sharing.shareAsync(uri, { mimeType: 'image/png', dialogTitle: 'Compartilhar meu Rewind' });
+        await Sharing.shareAsync(uri, { mimeType: 'image/png', dialogTitle: tr('Compartilhar meu Rewind') });
         setEstado({ enviando: false, mensagem: null, erro: null });
       }
     } catch (e) {
@@ -162,7 +163,7 @@ export function useCompartilharRewind(rewind) {
         return;
       }
       console.warn('Compartilhar Rewind:', e?.message || e);
-      setEstado({ enviando: false, mensagem: null, erro: 'Não foi possível gerar a imagem agora. Tente de novo.' });
+      setEstado({ enviando: false, mensagem: null, erro: tr('Não foi possível gerar a imagem agora. Tente de novo.') });
     }
   }
 

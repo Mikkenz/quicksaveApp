@@ -1,31 +1,32 @@
 // Comunidades, tópicos, respostas, moderação e denúncias (supabase/migrations/006_comunidades.sql).
 import { supabase } from './supabase';
+import { tr } from './idioma';
 
 const MENSAGENS = {
-  so_adultos: 'No beta, só maiores de 18 anos podem criar comunidades, postar e responder.',
-  precisa_responsavel: 'Para participar de comunidades, falta a autorização do seu responsável.',
-  limite_comunidades: 'Você já criou 3 comunidades, que é o máximo.',
-  endereco_invalido: 'O endereço precisa ter de 3 a 36 letras, números ou hífens.',
-  endereco_em_uso: 'Esse endereço já está em uso. Escolha outro.',
-  comunidade_nao_encontrada: 'Comunidade não encontrada.',
-  banido: 'Você foi banido desta comunidade.',
-  dono_nao_sai: 'Quem criou a comunidade não pode sair. Você pode apagá-la em Gerenciar.',
-  nao_e_membro: 'Essa pessoa não participa da comunidade.',
-  limite_moderadores: 'A comunidade já tem 5 moderadores.',
-  precisa_participar: 'Toque em Participar para postar nesta comunidade.',
-  limite_topicos: 'Você criou muitos tópicos na última hora. Tente de novo mais tarde.',
-  limite_respostas: 'Você respondeu muitas vezes na última hora. Tente de novo mais tarde.',
-  topico_nao_encontrado: 'Esse tópico não está mais disponível.',
-  resposta_nao_encontrada: 'Essa resposta não está mais disponível.',
-  topico_trancado: 'Este tópico foi trancado pela moderação.',
-  limite_denuncias: 'Você enviou muitas denúncias na última hora. Tente de novo mais tarde.',
-  alvo_nao_encontrado: 'Esse conteúdo não existe mais.',
-  acao_invalida: 'Ação inválida.',
-  sem_acesso: 'Você não tem acesso a isso.',
-  conta_suspensa: 'Sua conta está suspensa: não é possível fazer isso agora.',
+  so_adultos: tr('No beta, só maiores de 18 anos podem criar comunidades, postar e responder.'),
+  precisa_responsavel: tr('Para participar de comunidades, falta a autorização do seu responsável.'),
+  limite_comunidades: tr('Você já criou 3 comunidades, que é o máximo.'),
+  endereco_invalido: tr('O endereço precisa ter de 3 a 36 letras, números ou hífens.'),
+  endereco_em_uso: tr('Esse endereço já está em uso. Escolha outro.'),
+  comunidade_nao_encontrada: tr('Comunidade não encontrada.'),
+  banido: tr('Você foi banido desta comunidade.'),
+  dono_nao_sai: tr('Quem criou a comunidade não pode sair. Você pode apagá-la em Gerenciar.'),
+  nao_e_membro: tr('Essa pessoa não participa da comunidade.'),
+  limite_moderadores: tr('A comunidade já tem 5 moderadores.'),
+  precisa_participar: tr('Toque em Participar para postar nesta comunidade.'),
+  limite_topicos: tr('Você criou muitos tópicos na última hora. Tente de novo mais tarde.'),
+  limite_respostas: tr('Você respondeu muitas vezes na última hora. Tente de novo mais tarde.'),
+  topico_nao_encontrado: tr('Esse tópico não está mais disponível.'),
+  resposta_nao_encontrada: tr('Essa resposta não está mais disponível.'),
+  topico_trancado: tr('Este tópico foi trancado pela moderação.'),
+  limite_denuncias: tr('Você enviou muitas denúncias na última hora. Tente de novo mais tarde.'),
+  alvo_nao_encontrado: tr('Esse conteúdo não existe mais.'),
+  acao_invalida: tr('Ação inválida.'),
+  sem_acesso: tr('Você não tem acesso a isso.'),
+  conta_suspensa: tr('Sua conta está suspensa: não é possível fazer isso agora.'),
 };
 
-function traduzir(error, padrao = 'Não foi possível fazer isso agora. Tente de novo.') {
+function traduzir(error, padrao = tr('Não foi possível fazer isso agora. Tente de novo.')) {
   const msg = error?.message || '';
   const chave = Object.keys(MENSAGENS).find((k) => msg.includes(k));
   if (!chave) console.warn('comunidades:', msg);
@@ -49,18 +50,18 @@ async function um(nome, args) {
 }
 
 export const TIPOS_TOPICO = [
-  { valor: 'discussao', rotulo: 'Discussão' },
-  { valor: 'indicacao', rotulo: 'Indicação' },
-  { valor: 'pergunta', rotulo: 'Pergunta' },
+  { valor: 'discussao', rotulo: tr('Discussão') },
+  { valor: 'indicacao', rotulo: tr('Indicação') },
+  { valor: 'pergunta', rotulo: tr('Pergunta') },
 ];
 export const rotuloTipo = (v) => TIPOS_TOPICO.find((t) => t.valor === v)?.rotulo || v;
 
 export const MOTIVOS_DENUNCIA = [
-  { valor: 'spam', rotulo: 'Spam ou propaganda' },
-  { valor: 'ofensa', rotulo: 'Ofensa ou assédio' },
-  { valor: 'adulto', rotulo: 'Conteúdo adulto' },
-  { valor: 'spoiler', rotulo: 'Spoiler sem aviso' },
-  { valor: 'outro', rotulo: 'Outro motivo' },
+  { valor: 'spam', rotulo: tr('Spam ou propaganda') },
+  { valor: 'ofensa', rotulo: tr('Ofensa ou assédio') },
+  { valor: 'adulto', rotulo: tr('Conteúdo adulto') },
+  { valor: 'spoiler', rotulo: tr('Spoiler sem aviso') },
+  { valor: 'outro', rotulo: tr('Outro motivo') },
 ];
 export const rotuloMotivo = (v) => MOTIVOS_DENUNCIA.find((m) => m.valor === v)?.rotulo || v;
 
@@ -78,7 +79,7 @@ export function criarEndereco(nome) {
 
 // ---------- Regras ----------
 // Valem em todas as comunidades e ninguém edita. Ficam no app, não no banco.
-export const REGRAS_FIXAS = ['Marque spoilers.', 'Respeite todo mundo.', 'Sem ódio nem difamação.'];
+export const REGRAS_FIXAS = [tr('Marque spoilers.'), tr('Respeite todo mundo.'), tr('Sem ódio nem difamação.')];
 export const MAX_REGRAS = 10;
 export const TAMANHO_REGRA = 150;
 

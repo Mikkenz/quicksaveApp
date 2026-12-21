@@ -8,6 +8,7 @@ import { SeletorJogos } from '../../components/SeletorJogos';
 import { MarcarSpoiler } from '../../components/Spoiler';
 import { TIPOS_TOPICO, criarTopico, editarTopico, topico } from '../../lib/comunidades';
 import { useTheme } from '../../theme';
+import { tr } from '../../lib/idioma';
 
 // Novo tópico (?comunidade=<id>&nome=<nome>) ou edição (?editar=<id do tópico>)
 export default function NovoTopico() {
@@ -35,8 +36,8 @@ export default function NovoTopico() {
 
   async function publicar() {
     setErro(null);
-    if (titulo.trim().length < 3) return setErro('O título precisa ter pelo menos 3 letras.');
-    if (tipo === 'indicacao' && jogos.length === 0) return setErro('Numa indicação, anexe pelo menos um jogo.');
+    if (titulo.trim().length < 3) return setErro(tr('O título precisa ter pelo menos 3 letras.'));
+    if (tipo === 'indicacao' && jogos.length === 0) return setErro(tr('Numa indicação, anexe pelo menos um jogo.'));
     setSalvando(true);
     const ids = jogos.map((j) => j.id);
     const r = editar
@@ -50,23 +51,23 @@ export default function NovoTopico() {
 
   return (
     <Tela>
-      <Cabecalho titulo={editar ? 'Editar tópico' : 'Novo tópico'} />
-      {nomeComunidade ? <Texto suave style={{ fontSize: 15 }}>em {nomeComunidade}</Texto> : null}
+      <Cabecalho titulo={editar ? tr('Editar tópico') : tr('Novo tópico')} />
+      {nomeComunidade ? <Texto suave style={{ fontSize: 15 }}>{tr('em {0}', nomeComunidade)}</Texto> : null}
 
       <View style={{ gap: 8 }}>
-        <Rotulo>Tipo</Rotulo>
-        <Opcoes rotulo="Tipo do tópico" opcoes={TIPOS_TOPICO} valor={tipo} onChange={setTipo} colunas={3} />
+        <Rotulo>{tr('Tipo')}</Rotulo>
+        <Opcoes rotulo={tr('Tipo do tópico')} opcoes={TIPOS_TOPICO} valor={tipo} onChange={setTipo} colunas={3} />
       </View>
-      <Campo rotulo="Título" value={titulo} onChangeText={setTitulo} maxLength={120} dica={`${titulo.length}/120`} />
+      <Campo rotulo={tr('Título')} value={titulo} onChangeText={setTitulo} maxLength={120} dica={`${titulo.length}/120`} />
       <View style={{ gap: 6 }}>
-        <Rotulo>Texto</Rotulo>
+        <Rotulo>{tr('Texto')}</Rotulo>
         <TextInput
-          aria-label="Texto do tópico"
+          aria-label={tr('Texto do tópico')}
           value={texto}
           onChangeText={setTexto}
           maxLength={5000}
           multiline
-          placeholder={tipo === 'indicacao' ? 'Por que você indica? Para quem?' : tipo === 'pergunta' ? 'Explique sua dúvida' : 'Sobre o que vamos conversar?'}
+          placeholder={tipo === 'indicacao' ? tr('Por que você indica? Para quem?') : tipo === 'pergunta' ? tr('Explique sua dúvida') : tr('Sobre o que vamos conversar?')}
           placeholderTextColor={cores.textoSuave}
           style={{ minHeight: 150, textAlignVertical: 'top', borderWidth: borda.largura, borderColor: cores.borda, borderRadius: 12, backgroundColor: cores.superficie, padding: 12, fontFamily: fonts.corpo, fontSize: 16, color: cores.texto }}
         />
@@ -75,7 +76,7 @@ export default function NovoTopico() {
       </View>
       <SeletorJogos valor={jogos} onChange={setJogos} maximo={5} />
       <Aviso>{erro}</Aviso>
-      <Botao titulo={editar ? 'Salvar' : 'Publicar'} variante="destaque" onPress={publicar} carregando={salvando} />
+      <Botao titulo={editar ? tr('Salvar') : tr('Publicar')} variante="destaque" onPress={publicar} carregando={salvando} />
     </Tela>
   );
 }

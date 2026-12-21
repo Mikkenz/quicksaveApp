@@ -10,13 +10,14 @@ import { pedirAutorizacao } from '../lib/conta';
 import { supabase } from '../lib/supabase';
 import { VERSAO_TERMOS } from '../lib/termos';
 import { IDADE_RESPONSAVEL, erroEmail, idade, lerData } from '../lib/validacao';
+import { tr } from '../lib/idioma';
 
 const MENSAGENS = {
-  usuario_invalido: 'Use de 3 a 20 letras minúsculas, números ou _.',
-  usuario_em_uso: 'Esse @usuário acabou de ser usado. Escolha outro.',
-  data_invalida: 'Confira a data de nascimento.',
-  responsavel_obrigatorio: 'Digite o e-mail do responsável.',
-  termos_obrigatorios: 'Para continuar, aceite os termos de uso e a política de privacidade.',
+  usuario_invalido: tr('Use de 3 a 20 letras minúsculas, números ou _.'),
+  usuario_em_uso: tr('Esse @usuário acabou de ser usado. Escolha outro.'),
+  data_invalida: tr('Confira a data de nascimento.'),
+  responsavel_obrigatorio: tr('Digite o e-mail do responsável.'),
+  termos_obrigatorios: tr('Para continuar, aceite os termos de uso e a política de privacidade.'),
 };
 
 function dataParaTexto(iso) {
@@ -46,13 +47,13 @@ export default function CompletarPerfil() {
     const iso = lerData(nascimento);
     const precisaResponsavel = iso && idade(iso) < IDADE_RESPONSAVEL;
     const e = {
-      data: iso ? null : 'Use o formato DD/MM/AAAA.',
-      responsavel: precisaResponsavel && erroEmail(responsavel) ? 'Digite o e-mail do responsável.' : null,
+      data: iso ? null : tr('Use o formato DD/MM/AAAA.'),
+      responsavel: precisaResponsavel && erroEmail(responsavel) ? tr('Digite o e-mail do responsável.') : null,
     };
     setErros(e);
     if (Object.values(e).some(Boolean)) return;
     if (disponibilidade.status !== 'livre') {
-      setErroGeral('Escolha um @usuário disponível.');
+      setErroGeral(tr('Escolha um @usuário disponível.'));
       return;
     }
     if (!aceite) {
@@ -72,7 +73,7 @@ export default function CompletarPerfil() {
     if (error) {
       setCarregando(false);
       const chave = Object.keys(MENSAGENS).find((k) => error.message?.includes(k));
-      setErroGeral(chave ? MENSAGENS[chave] : 'Não foi possível salvar agora. Tente de novo.');
+      setErroGeral(chave ? MENSAGENS[chave] : tr('Não foi possível salvar agora. Tente de novo.'));
       return;
     }
     // Menor de 12: manda o e-mail de autorização ao responsável (se falhar, dá para reenviar depois)
@@ -84,11 +85,11 @@ export default function CompletarPerfil() {
   return (
     <Tela rodape>
       <View style={{ height: 24 }} />
-      <Titulo>{soTermos ? 'Atualizamos os termos' : primeiroNome ? `Falta pouco, ${primeiroNome}` : 'Falta pouco'}</Titulo>
+      <Titulo>{soTermos ? tr('Atualizamos os termos') : primeiroNome ? tr('Falta pouco, {0}', primeiroNome) : tr('Falta pouco')}</Titulo>
       <Texto>
         {soTermos
-          ? 'Os termos de uso ou a política de privacidade mudaram. Leia e aceite para continuar.'
-          : 'Escolha como vão te encontrar no Quicksave.'}
+          ? tr('Os termos de uso ou a política de privacidade mudaram. Leia e aceite para continuar.')
+          : tr('Escolha como vão te encontrar no Quicksave.')}
       </Texto>
       <CampoUsuario valor={usuario} onChange={setUsuario} estado={disponibilidade} />
       <CamposIdade
@@ -101,19 +102,19 @@ export default function CompletarPerfil() {
       />
       {soTermos ? null : (
         <View style={{ gap: 8 }}>
-          <Rotulo>Em quais plataformas você joga?</Rotulo>
-          <SeletorPlataformas valor={plataformas} onChange={setPlataformas} rotulo="Em quais plataformas você joga?" />
+          <Rotulo>{tr('Em quais plataformas você joga?')}</Rotulo>
+          <SeletorPlataformas valor={plataformas} onChange={setPlataformas} rotulo={tr('Em quais plataformas você joga?')} />
         </View>
       )}
       <Caixa marcado={aceite} onChange={setAceite}>
-        <Texto style={{ fontSize: 15, lineHeight: 21 }}>Li e aceito os termos de uso e a política de privacidade.</Texto>
+        <Texto style={{ fontSize: 15, lineHeight: 21 }}>{tr('Li e aceito os termos de uso e a política de privacidade.')}</Texto>
       </Caixa>
       <LinksTermos />
       <Aviso>{erroGeral}</Aviso>
       <View style={{ flex: 1 }} />
-      <Botao titulo="Começar" variante="destaque" onPress={salvar} carregando={carregando} />
+      <Botao titulo={tr('Começar')} variante="destaque" onPress={salvar} carregando={carregando} />
       <View style={{ alignItems: 'center' }}>
-        <LinkTexto titulo="Sair e usar outra conta" onPress={sair} />
+        <LinkTexto titulo={tr('Sair e usar outra conta')} onPress={sair} />
       </View>
     </Tela>
   );

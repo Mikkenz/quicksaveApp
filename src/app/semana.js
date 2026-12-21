@@ -13,11 +13,12 @@ import { useAuth } from '../lib/auth';
 import { meuRegistro } from '../lib/registros';
 import { jogosDaSemana, rotuloSemana, salvarSemana, semanaDoResumo } from '../lib/semana';
 import { ALVO_TOQUE, useTheme } from '../theme';
+import { tr } from '../lib/idioma';
 
 const STATUS_SEMANA = [
-  { valor: 'playing', rotulo: 'Jogando' },
-  { valor: 'finished', rotulo: 'Zerei' },
-  { valor: 'dropped', rotulo: 'Larguei' },
+  { valor: 'playing', rotulo: tr('Jogando') },
+  { valor: 'finished', rotulo: tr('Zerei') },
+  { valor: 'dropped', rotulo: tr('Larguei') },
 ];
 const MAX_HORAS = 9999;
 
@@ -52,18 +53,18 @@ function ItemSemana({ item, onMudar, onTirar }) {
         <Capa imageId={item.capa} nome={item.nome} largura={40} tamanho="t_cover_small" />
         <Text style={{ flex: 1, fontFamily: fonts.display, fontSize: 17, color: cores.texto }} numberOfLines={2}>{item.nome}</Text>
         {item.novo ? (
-          <Pressable role="button" aria-label={`Tirar ${item.nome}`} onPress={onTirar} style={{ width: ALVO_TOQUE, height: ALVO_TOQUE, alignItems: 'center', justifyContent: 'center' }}>
+          <Pressable role="button" aria-label={tr('Tirar {0}', item.nome)} onPress={onTirar} style={{ width: ALVO_TOQUE, height: ALVO_TOQUE, alignItems: 'center', justifyContent: 'center' }}>
             <IconeFechar cor={cores.texto} tamanho={18} />
           </Pressable>
         ) : null}
       </View>
 
       <View style={{ gap: 6 }}>
-        <Rotulo>Horas no total</Rotulo>
+        <Rotulo>{tr('Horas no total')}</Rotulo>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-          {botaoHora('−', 'Uma hora a menos', -1)}
+          {botaoHora('−', tr('Uma hora a menos'), -1)}
           <TextInput
-            aria-label={`Horas no total de ${item.nome}`}
+            aria-label={tr('Horas no total de {0}', item.nome)}
             value={item.totalTexto}
             onChangeText={(t) => onMudar({ totalTexto: t.replace(/\D/g, '').slice(0, 4) })}
             keyboardType="number-pad"
@@ -82,29 +83,29 @@ function ItemSemana({ item, onMudar, onTirar }) {
               color: cores.texto,
             }}
           />
-          {botaoHora('+', 'Uma hora a mais', 1)}
+          {botaoHora('+', tr('Uma hora a mais'), 1)}
         </View>
         {daSemana !== null && daSemana > 0 ? (
-          <Text style={{ fontFamily: fonts.mono, fontSize: 13, color: cores.textoSuave }}>{`+${daSemana} h nesta semana`}</Text>
+          <Text style={{ fontFamily: fonts.mono, fontSize: 13, color: cores.textoSuave }}>{tr('+{0} h nesta semana', daSemana)}</Text>
         ) : null}
         {daSemana !== null && daSemana < 0 ? (
-          <Text style={{ fontFamily: fonts.mono, fontSize: 13, color: cores.erro }}>{`Antes da semana você já tinha ${item.inicio} h.`}</Text>
+          <Text style={{ fontFamily: fonts.mono, fontSize: 13, color: cores.erro }}>{tr('Antes da semana você já tinha {0} h.', item.inicio)}</Text>
         ) : null}
       </View>
 
-      <Opcoes rotulo={`Status de ${item.nome}`} opcoes={STATUS_SEMANA} valor={item.status} onChange={(v) => v && onMudar({ status: v })} colunas={3} />
+      <Opcoes rotulo={tr('Status de {0}', item.nome)} opcoes={STATUS_SEMANA} valor={item.status} onChange={(v) => v && onMudar({ status: v })} colunas={3} />
 
       {fechou ? (
         <View style={{ gap: 8 }}>
-          <Rotulo>Nota</Rotulo>
+          <Rotulo>{tr('Nota')}</Rotulo>
           <SeletorEstrelas valor={item.rating} onChange={(v) => onMudar({ rating: v })} />
           <TextInput
-            aria-label={`Review de ${item.nome}`}
+            aria-label={tr('Review de {0}', item.nome)}
             multiline
             value={item.review}
             onChangeText={(t) => onMudar({ review: t })}
             maxLength={5000}
-            placeholder="O que você achou?"
+            placeholder={tr('O que você achou?')}
             placeholderTextColor={cores.textoSuave}
             style={{
               minHeight: 90,
@@ -120,7 +121,7 @@ function ItemSemana({ item, onMudar, onTirar }) {
             }}
           />
           <Caixa marcado={item.spoiler} onChange={(v) => onMudar({ spoiler: v })}>
-            <Texto style={{ fontSize: 15 }}>Contém spoilers</Texto>
+            <Texto style={{ fontSize: 15 }}>{tr('Contém spoilers')}</Texto>
           </Caixa>
         </View>
       ) : null}
@@ -143,7 +144,7 @@ function BuscarOutro({ visivel, onEscolher, onFechar }) {
     <Modal visible={visivel} animationType="slide" onRequestClose={fechar}>
       <SafeAreaView style={{ flex: 1, backgroundColor: cores.fundo }} edges={['top', 'bottom', 'left', 'right']}>
         <View style={{ flex: 1, padding: 20, gap: 12 }}>
-          <Titulo nivel={2}>Outro jogo</Titulo>
+          <Titulo nivel={2}>{tr('Outro jogo')}</Titulo>
           <CampoBusca valor={texto} onChange={setTexto} autoFocus />
           {carregando ? <ActivityIndicator color={cores.link} /> : null}
           <FlatList
@@ -166,7 +167,7 @@ function BuscarOutro({ visivel, onEscolher, onFechar }) {
               </Pressable>
             )}
           />
-          <Botao titulo="Cancelar" onPress={fechar} />
+          <Botao titulo={tr('Cancelar')} onPress={fechar} />
         </View>
       </SafeAreaView>
     </Modal>
@@ -236,8 +237,8 @@ export default function SuaSemana() {
     const prontos = [];
     for (const it of itens) {
       const total = it.totalTexto === '' ? it.totalSalvo : numero(it.totalTexto);
-      if (total === null || total > MAX_HORAS) return setErro(`${it.nome}: use só números inteiros, até ${MAX_HORAS}.`);
-      if (total < it.inicio) return setErro(`${it.nome}: antes da semana você já tinha ${it.inicio} h.`);
+      if (total === null || total > MAX_HORAS) return setErro(tr('{0}: use só números inteiros, até {1}.', it.nome, MAX_HORAS));
+      if (total < it.inicio) return setErro(tr('{0}: antes da semana você já tinha {1} h.', it.nome, it.inicio));
       const fechou = it.status === 'finished' || it.status === 'dropped';
       const mexido =
         it.novo ||
@@ -257,15 +258,15 @@ export default function SuaSemana() {
   if (!semana) {
     return (
       <Tela>
-        <Cabecalho titulo="Sua semana" />
-        <Texto suave>O resumo da semana abre de sábado a segunda.</Texto>
+        <Cabecalho titulo={tr('Sua semana')} />
+        <Texto suave>{tr('O resumo da semana abre de sábado a segunda.')}</Texto>
       </Tela>
     );
   }
 
   return (
     <Tela rodape>
-      <Cabecalho titulo="Sua semana" />
+      <Cabecalho titulo={tr('Sua semana')} />
       <Text style={{ fontFamily: fonts.mono, fontSize: 13, color: cores.textoSuave, marginTop: -8 }}>{rotuloSemana(semana)}</Text>
 
       {itens === null ? <ActivityIndicator color={cores.link} /> : null}
@@ -278,12 +279,12 @@ export default function SuaSemana() {
         />
       ))}
 
-      {itens ? <Botao titulo="+ Outro jogo" onPress={() => setBuscando(true)} /> : null}
+      {itens ? <Botao titulo={tr('+ Outro jogo')} onPress={() => setBuscando(true)} /> : null}
       <BuscarOutro visivel={buscando} onEscolher={adicionar} onFechar={() => setBuscando(false)} />
 
       <Aviso>{erro}</Aviso>
       <View style={{ flex: 1 }} />
-      <Botao titulo="Salvar a semana" variante="destaque" onPress={salvar} carregando={salvando} desabilitado={!itens} />
+      <Botao titulo={tr('Salvar a semana')} variante="destaque" onPress={salvar} carregando={salvando} desabilitado={!itens} />
     </Tela>
   );
 }

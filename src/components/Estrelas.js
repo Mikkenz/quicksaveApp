@@ -2,6 +2,7 @@ import { Pressable, View } from 'react-native';
 import Svg, { Polygon } from 'react-native-svg';
 import { textoEstrelas } from '../lib/registros';
 import { ALVO_TOQUE, useTheme } from '../theme';
+import { tr } from '../lib/idioma';
 
 // Estrela de 5 pontas num quadrado 24 x 24, e a metade esquerda dela
 const PONTOS = '12,1.6 14.9,8.3 22.4,8.9 16.7,13.8 18.5,21.2 12,17.3 5.5,21.2 7.3,13.8 1.6,8.9 9.1,8.3';
@@ -58,8 +59,8 @@ export function SeletorEstrelas({ valor, onChange, tamanho = 36 }) {
     <View
       accessible
       role="adjustable"
-      aria-label="Nota"
-      accessibilityValue={{ text: valor ? textoEstrelas(valor) : 'Sem nota' }}
+      aria-label={tr('Nota')}
+      accessibilityValue={{ text: valor ? textoEstrelas(valor) : tr('Sem nota') }}
       accessibilityActions={[{ name: 'increment' }, { name: 'decrement' }]}
       onAccessibilityAction={ajustar}
       style={{ flexDirection: 'row', gap: 2 }}

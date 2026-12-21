@@ -7,11 +7,12 @@ import { Opcoes } from '../components/jogos';
 import { CartaoRewindLista } from '../components/rewind/CartaoLista';
 import { meusRewinds } from '../lib/rewind';
 import { useTheme } from '../theme';
+import { tr } from '../lib/idioma';
 
 const TIPOS = [
-  { valor: 'todos', rotulo: 'Todos' },
-  { valor: 'month', rotulo: 'Mensais' },
-  { valor: 'year', rotulo: 'Anuais' },
+  { valor: 'todos', rotulo: tr('Todos') },
+  { valor: 'month', rotulo: tr('Mensais') },
+  { valor: 'year', rotulo: tr('Anuais') },
 ];
 
 const anoDoRewind = (r) => String(r.starts_on).slice(0, 4);
@@ -39,17 +40,17 @@ export default function Rewinds() {
 
   return (
     <Tela>
-      <Cabecalho titulo="Rewinds" />
+      <Cabecalho titulo={tr('Rewinds')} />
       {itens === null ? <ActivityIndicator color={cores.link} /> : null}
-      {itens && itens.length === 0 ? <Texto suave>Nenhum Rewind ainda.</Texto> : null}
+      {itens && itens.length === 0 ? <Texto suave>{tr('Nenhum Rewind ainda.')}</Texto> : null}
 
       {temAnuais && temMensais ? (
-        <Opcoes rotulo="Tipo de Rewind" opcoes={TIPOS} valor={tipo} onChange={(v) => v && setTipo(v)} colunas={3} />
+        <Opcoes rotulo={tr('Tipo de Rewind')} opcoes={TIPOS} valor={tipo} onChange={(v) => v && setTipo(v)} colunas={3} />
       ) : null}
       {anos.length > 1 ? (
         <Opcoes
-          rotulo="Ano"
-          opcoes={[{ valor: 'todos', rotulo: 'Todos' }, ...anos.map((a) => ({ valor: a, rotulo: a, mono: true }))]}
+          rotulo={tr('Ano')}
+          opcoes={[{ valor: 'todos', rotulo: tr('Todos') }, ...anos.map((a) => ({ valor: a, rotulo: a, mono: true }))]}
           valor={ano}
           onChange={(v) => v && setAno(v)}
         />

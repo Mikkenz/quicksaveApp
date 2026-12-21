@@ -4,6 +4,7 @@ import { Campo } from './ui';
 import { supabase } from '../lib/supabase';
 import { IDADE_RESPONSAVEL, erroUsuario, idade, lerData, mascaraData, normalizarUsuario } from '../lib/validacao';
 import { ALVO_TOQUE, useTheme } from '../theme';
+import { tr } from '../lib/idioma';
 
 /** Verifica no banco, com atraso de 400 ms, se o @ está livre. */
 export function useUsuarioDisponivel(usuario) {
@@ -25,9 +26,9 @@ export function useUsuarioDisponivel(usuario) {
       if (!ativo) return;
       if (error) {
         console.warn('username_available falhou:', error.message);
-        setEstado({ status: 'desconhecido', mensagem: 'Não foi possível verificar o @ agora. Confira sua conexão e tente de novo.' });
+        setEstado({ status: 'desconhecido', mensagem: tr('Não foi possível verificar o @ agora. Confira sua conexão e tente de novo.') });
       }
-      else setEstado(data ? { status: 'livre' } : { status: 'ocupado', mensagem: `@${usuario} já está em uso.` });
+      else setEstado(data ? { status: 'livre' } : { status: 'ocupado', mensagem: tr('@{0} já está em uso.', usuario) });
     }, 400);
     return () => {
       ativo = false;
@@ -40,10 +41,10 @@ export function useUsuarioDisponivel(usuario) {
 export function CampoUsuario({ valor, onChange, estado }) {
   const { cores } = useTheme();
   const dica =
-    estado.status === 'livre' ? `@${valor} está disponível` : estado.status === 'verificando' ? 'Verificando...' : '3 a 20 letras minúsculas, números ou _';
+    estado.status === 'livre' ? tr('@{0} está disponível', valor) : estado.status === 'verificando' ? tr('Verificando...') : tr('3 a 20 letras minúsculas, números ou _');
   return (
     <Campo
-      rotulo="@usuário"
+      rotulo={tr('@usuário')}
       value={valor}
       onChangeText={(t) => onChange(normalizarUsuario(t))}
       autoCapitalize="none"
@@ -65,8 +66,8 @@ export function CamposIdade({ nascimento, setNascimento, responsavel, setRespons
   return (
     <View style={{ gap: 16 }}>
       <Campo
-        rotulo="Data de nascimento"
-        placeholder="DD/MM/AAAA"
+        rotulo={tr('Data de nascimento')}
+        placeholder={tr('DD/MM/AAAA')}
         value={nascimento}
         onChangeText={(t) => setNascimento(mascaraData(t))}
         keyboardType="number-pad"
@@ -75,13 +76,13 @@ export function CamposIdade({ nascimento, setNascimento, responsavel, setRespons
       />
       {precisaResponsavel ? (
         <Campo
-          rotulo="E-mail do responsável"
+          rotulo={tr('E-mail do responsável')}
           value={responsavel}
           onChangeText={setResponsavel}
           autoCapitalize="none"
           keyboardType="email-address"
           erro={erroResponsavel}
-          dica="Menores de 12 anos precisam da autorização de um responsável. Vamos pedir a confirmação por e-mail."
+          dica={tr('Menores de 12 anos precisam da autorização de um responsável. Vamos pedir a confirmação por e-mail.')}
         />
       ) : null}
     </View>

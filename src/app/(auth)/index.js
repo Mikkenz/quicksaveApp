@@ -6,6 +6,7 @@ import { Aviso, Botao, LinkTexto, Texto } from '../../components/ui';
 import { LinksTermos } from '../../components/LinksTermos';
 import { entrarComGoogle } from '../../lib/google';
 import { palette, useTheme } from '../../theme';
+import { tr } from '../../lib/idioma';
 
 export default function BoasVindas() {
   const { cores, fonts } = useTheme();
@@ -35,20 +36,20 @@ export default function BoasVindas() {
             Quicksave
           </Text>
           <Text style={{ fontFamily: fonts.corpo, fontSize: 19, lineHeight: 27, color: palette.creme }}>
-            Seu diário de jogos. Registre o que você joga, dê notas, escreva reviews e veja o que seus amigos estão jogando.
+            {tr('Seu diário de jogos. Registre o que você joga, dê notas, escreva reviews e veja o que seus amigos estão jogando.')}
           </Text>
         </ScrollView>
       </SafeAreaView>
       <SafeAreaView edges={['bottom']} style={{ padding: 28, paddingTop: 24, gap: 14 }}>
-        <Botao titulo="Criar conta" variante="destaque" onPress={() => router.push('/criar-conta')} />
-        <Botao titulo="Continuar com Google" onPress={google} carregando={carregandoGoogle} />
+        <Botao titulo={tr('Criar conta')} variante="destaque" onPress={() => router.push('/criar-conta')} />
+        <Botao titulo={tr('Continuar com Google')} onPress={google} carregando={carregandoGoogle} />
         <Aviso>{erro}</Aviso>
         <View style={{ flexDirection: 'row', justifyContent: 'center', alignItems: 'center', gap: 6 }}>
-          <Texto style={{ fontSize: 16 }}>Já tem conta?</Texto>
-          <LinkTexto titulo="Entrar" onPress={() => router.push('/entrar')} />
+          <Texto style={{ fontSize: 16 }}>{tr('Já tem conta?')}</Texto>
+          <LinkTexto titulo={tr('Entrar')} onPress={() => router.push('/entrar')} />
         </View>
         <Texto suave style={{ fontSize: 13, lineHeight: 19, textAlign: 'center' }}>
-          Grátis e sem anúncios. Antes de começar, você lê e aceita os termos de uso e a política de privacidade.
+          {tr('Grátis e sem anúncios. Antes de começar, você lê e aceita os termos de uso e a política de privacidade.')}
         </Texto>
         <LinksTermos centralizado />
       </SafeAreaView>

@@ -6,6 +6,7 @@ import { Cabecalho } from '../../components/Cabecalho';
 import { useAuth } from '../../lib/auth';
 import { EditorRegras } from '../../components/Regras';
 import { criarComunidade, criarEndereco, textoDasRegras } from '../../lib/comunidades';
+import { tr } from '../../lib/idioma';
 
 export default function NovaComunidade() {
   const { menorDeIdade } = useAuth();
@@ -22,8 +23,8 @@ export default function NovaComunidade() {
   async function criar() {
     setErro(null);
     const limpo = criarEndereco(enderecoFinal);
-    if (nome.trim().length < 3) return setErro('O nome precisa ter pelo menos 3 letras.');
-    if (limpo.length < 3) return setErro('O endereço precisa ter pelo menos 3 letras ou números.');
+    if (nome.trim().length < 3) return setErro(tr('O nome precisa ter pelo menos 3 letras.'));
+    if (limpo.length < 3) return setErro(tr('O endereço precisa ter pelo menos 3 letras ou números.'));
     setSalvando(true);
     const r = await criarComunidade(nome.trim(), limpo, descricao.trim(), textoDasRegras(regras));
     setSalvando(false);
@@ -34,18 +35,18 @@ export default function NovaComunidade() {
   if (menorDeIdade) {
     return (
       <Tela>
-        <Cabecalho titulo="Nova comunidade" />
-        <Aviso tipo="info">No beta, só maiores de 18 anos podem criar comunidades.</Aviso>
+        <Cabecalho titulo={tr('Nova comunidade')} />
+        <Aviso tipo="info">{tr('No beta, só maiores de 18 anos podem criar comunidades.')}</Aviso>
       </Tela>
     );
   }
 
   return (
     <Tela>
-      <Cabecalho titulo="Nova comunidade" />
-      <Campo rotulo="Nome" value={nome} onChangeText={setNome} maxLength={50} placeholder="Ex.: Jogos de terror" dica={`${nome.length}/50`} />
+      <Cabecalho titulo={tr('Nova comunidade')} />
+      <Campo rotulo={tr('Nome')} value={nome} onChangeText={setNome} maxLength={50} placeholder={tr('Ex.: Jogos de terror')} dica={`${nome.length}/50`} />
       <Campo
-        rotulo="Endereço"
+        rotulo={tr('Endereço')}
         value={enderecoFinal}
         onChangeText={(t) => {
           setEnderecoMexido(true);
@@ -59,14 +60,14 @@ export default function NovaComunidade() {
         maxLength={36}
         dica={`/comunidade/${enderecoFinal || 'endereco'}`}
       />
-      <Campo rotulo="Descrição (opcional)" value={descricao} onChangeText={setDescricao} maxLength={300} multiline dica={`${descricao.length}/300`} />
+      <Campo rotulo={tr('Descrição (opcional)')} value={descricao} onChangeText={setDescricao} maxLength={300} multiline dica={`${descricao.length}/300`} />
       <View style={{ gap: 8 }}>
-        <Rotulo>Regras</Rotulo>
+        <Rotulo>{tr('Regras')}</Rotulo>
         <EditorRegras valor={regras} onChange={setRegras} />
       </View>
       <Aviso>{erro}</Aviso>
       <View style={{ flex: 1 }} />
-      <Botao titulo="Criar comunidade" variante="destaque" onPress={criar} carregando={salvando} />
+      <Botao titulo={tr('Criar comunidade')} variante="destaque" onPress={criar} carregando={salvando} />
     </Tela>
   );
 }

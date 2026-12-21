@@ -9,6 +9,7 @@ import { useAuth } from '../lib/auth';
 import { resumoDenuncias } from '../lib/comunidades';
 import { meusRewinds } from '../lib/rewind';
 import { ALVO_TOQUE, useTheme } from '../theme';
+import { tr } from '../lib/idioma';
 
 /** Item grande do menu, com a linha lilás embaixo (igual ao menu do site). */
 function Item({ titulo, onPress }) {
@@ -60,7 +61,7 @@ export function MenuPerfil({ aberto, aoFechar }) {
         <View
           role="dialog"
           aria-modal
-          aria-label="Menu do perfil"
+          aria-label={tr('Menu do perfil')}
           style={{
             width: '85%',
             maxWidth: 320,
@@ -84,7 +85,7 @@ export function MenuPerfil({ aberto, aoFechar }) {
               </View>
               <Pressable
                 role="button"
-                aria-label="Fechar menu"
+                aria-label={tr('Fechar menu')}
                 onPress={aoFechar}
                 style={{ width: ALVO_TOQUE, height: ALVO_TOQUE, borderRadius: 12, borderWidth: 2.5, borderColor: cores.borda, alignItems: 'center', justifyContent: 'center' }}
               >
@@ -92,12 +93,12 @@ export function MenuPerfil({ aberto, aoFechar }) {
               </Pressable>
             </View>
 
-            <Item titulo="Editar perfil" onPress={() => ir('/editar-perfil')} />
-            {temRewind ? <Item titulo="Rewinds" onPress={() => ir('/rewinds')} /> : null}
-            <Item titulo="Minha conta" onPress={() => ir('/conta')} />
-            {perfil?.role === 'admin' ? <Item titulo="Admin · Rewind" onPress={() => ir('/admin/rewind')} /> : null}
+            <Item titulo={tr('Editar perfil')} onPress={() => ir('/editar-perfil')} />
+            {temRewind ? <Item titulo={tr('Rewinds')} onPress={() => ir('/rewinds')} /> : null}
+            <Item titulo={tr('Minha conta')} onPress={() => ir('/conta')} />
+            {perfil?.role === 'admin' ? <Item titulo={tr('Admin · Rewind')} onPress={() => ir('/admin/rewind')} /> : null}
             {denuncias?.can_review ? (
-              <Item titulo={denuncias.open ? `Denúncias (${denuncias.open})` : 'Denúncias'} onPress={() => ir('/denuncias')} />
+              <Item titulo={denuncias.open ? tr('Denúncias ({0})', denuncias.open) : tr('Denúncias')} onPress={() => ir('/denuncias')} />
             ) : null}
 
             <View style={{ marginTop: 24, gap: 6 }}>
@@ -116,7 +117,7 @@ export function MenuPerfil({ aberto, aoFechar }) {
                 })}
               >
                 <Text style={{ fontFamily: fonts.monoMedia, fontSize: 13, letterSpacing: 1.2, textTransform: 'uppercase', color: cores.texto }}>
-                  {escuro ? 'Modo claro' : 'Modo escuro'}
+                  {escuro ? tr('Modo claro') : tr('Modo escuro')}
                 </Text>
               </Pressable>
             </View>
@@ -125,7 +126,7 @@ export function MenuPerfil({ aberto, aoFechar }) {
 
             <LinksTermos />
             <Botao
-              titulo="Sair"
+              titulo={tr('Sair')}
               style={{ marginTop: 8 }}
               carregando={saindo}
               onPress={async () => {
@@ -137,7 +138,7 @@ export function MenuPerfil({ aberto, aoFechar }) {
         </View>
         <Pressable
           role="button"
-          aria-label="Fechar menu"
+          aria-label={tr('Fechar menu')}
           onPress={aoFechar}
           style={{ flex: 1, backgroundColor: cores.fundoMenu }}
         />

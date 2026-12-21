@@ -1,6 +1,7 @@
 // Plataformas (lista do IGDB guardada no banco) e as plataformas de cada pessoa.
 import { supabase } from './supabase';
 import { sincronizarPlataformas } from './igdb';
+import { tr } from './idioma';
 
 // As quatro da geração atual, sempre à mostra, com a cor de cada marca.
 // O nome é o mesmo do IGDB; o id vem da tabela platforms.
@@ -48,7 +49,7 @@ export async function salvarMinhasPlataformas(userId, ids) {
   const { error } = await supabase.from('profiles').update({ platforms: ids.slice(0, 30) }).eq('id', userId);
   if (error) {
     console.warn('salvarMinhasPlataformas:', error.message);
-    return { erro: 'Não foi possível salvar suas plataformas agora. Tente de novo.' };
+    return { erro: tr('Não foi possível salvar suas plataformas agora. Tente de novo.') };
   }
   return {};
 }

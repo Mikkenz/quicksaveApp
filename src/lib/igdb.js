@@ -1,5 +1,6 @@
 // Conversa com a Edge Function "igdb" (o app nunca fala direto com o IGDB).
 import { supabase } from './supabase';
+import { tr } from './idioma';
 
 async function chamar(corpo) {
   const { data, error } = await supabase.functions.invoke('igdb', { body: corpo });
@@ -11,9 +12,9 @@ async function chamar(corpo) {
       // sem corpo
     }
     console.warn('igdb falhou:', error.message, detalhe);
-    return { erro: detalhe?.mensagem || 'Não foi possível buscar os jogos agora. Tente de novo.' };
+    return { erro: detalhe?.mensagem ? tr(detalhe.mensagem) : tr('Não foi possível buscar os jogos agora. Tente de novo.') };
   }
-  if (data?.erro) return { erro: data.mensagem || 'Não foi possível buscar os jogos agora.' };
+  if (data?.erro) return { erro: data.mensagem ? tr(data.mensagem) : tr('Não foi possível buscar os jogos agora.') };
   return data;
 }
 
@@ -58,10 +59,10 @@ export async function sugestaoDoDia(trocar = false) {
   ]);
   if (error) {
     console.warn('sugestao falhou:', error.message);
-    return { erro: 'Não foi possível buscar a sugestão agora. Tente de novo.' };
+    return { erro: tr('Não foi possível buscar a sugestão agora. Tente de novo.') };
   }
   // Com limite_trocas, a resposta traz a sugestão atual e a mensagem
-  if (data?.erro) return { ...data, erro: data.mensagem || 'Não foi possível buscar a sugestão agora.' };
+  if (data?.erro) return { ...data, erro: data.mensagem ? tr(data.mensagem) : tr('Não foi possível buscar a sugestão agora.') };
   return data || {};
 }
 

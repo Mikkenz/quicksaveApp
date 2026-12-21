@@ -2,13 +2,14 @@ import { Tabs } from 'expo-router';
 import { IconeAmigos, IconeComunidades, IconeInicio, IconePerfil, IconeRegistrar } from '../../components/icons';
 import { useAtualizacaoDasContagens, useContagens } from '../../lib/contagens';
 import { useTheme } from '../../theme';
+import { tr } from '../../lib/idioma';
 
 const ABAS = [
-  { nome: 'index', titulo: 'Início', Icone: IconeInicio },
-  { nome: 'comunidades', titulo: 'Comunidades', Icone: IconeComunidades },
-  { nome: 'registrar', titulo: 'Registrar', Icone: IconeRegistrar },
-  { nome: 'amigos', titulo: 'Amigos', Icone: IconeAmigos },
-  { nome: 'perfil', titulo: 'Perfil', Icone: IconePerfil },
+  { nome: 'index', titulo: tr('Início'), Icone: IconeInicio },
+  { nome: 'comunidades', titulo: tr('Comunidades#aba'), Icone: IconeComunidades },
+  { nome: 'registrar', titulo: tr('Registrar'), Icone: IconeRegistrar },
+  { nome: 'amigos', titulo: tr('Amigos'), Icone: IconeAmigos },
+  { nome: 'perfil', titulo: tr('Perfil'), Icone: IconePerfil },
 ];
 
 export default function TabsLayout() {
@@ -38,7 +39,7 @@ export default function TabsLayout() {
             tabBarIcon: ({ color }) => <Icone cor={color} tamanho={26} />,
             tabBarBadge: nome === 'amigos' && pendentesAmigos > 0 ? pendentesAmigos : undefined,
             tabBarAccessibilityLabel:
-              nome === 'amigos' && pendentesAmigos > 0 ? `Amigos, ${pendentesAmigos} pendentes` : undefined,
+              nome === 'amigos' && pendentesAmigos > 0 ? tr('Amigos, {0} pendentes', pendentesAmigos) : undefined,
           }}
         />
       ))}

@@ -8,15 +8,16 @@ import { IconeComentario, IconeComunidades, IconeCoracao } from './icons';
 import { rotuloTipo } from '../lib/comunidades';
 import { tempoRelativo } from '../lib/social';
 import { ALVO_TOQUE, useTheme } from '../theme';
+import { tr } from '../lib/idioma';
 
 /** Linha de comunidade (lista, busca e em alta). */
 export function LinhaComunidade({ c, detalhe }) {
   const { cores, fonts, borda } = useTheme();
-  const membros = `${c.members} ${c.members === 1 ? 'membro' : 'membros'}`;
+  const membros = `${c.members} ${c.members === 1 ? tr('membro') : tr('membros')}`;
   return (
     <Pressable
       role="link"
-      aria-label={`Comunidade ${c.name}, ${membros}${c.new_posts ? `, ${c.new_posts} tópicos novos` : ''}`}
+      aria-label={tr('Comunidade {0}, {1}{2}', c.name, membros, c.new_posts ? tr(', {0} tópicos novos', c.new_posts) : '')}
       onPress={() => router.push(`/comunidade/${c.slug}`)}
       style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 10, minHeight: ALVO_TOQUE, borderBottomWidth: 2, borderColor: cores.divisor }}
     >
@@ -40,20 +41,20 @@ export function LinhaComunidade({ c, detalhe }) {
 /** Cartão de tópico na lista da comunidade. */
 export function CartaoTopico({ t }) {
   const { cores, fonts } = useTheme();
-  const marcas = [t.has_spoilers ? 'Spoiler' : null, t.pinned ? 'Fixado' : null, t.locked ? 'Trancado' : null, t.removed ? 'Removido' : null, t.hidden ? 'Escondido por denúncias' : null].filter(Boolean);
+  const marcas = [t.has_spoilers ? tr('Spoiler') : null, t.pinned ? tr('Fixado') : null, t.locked ? tr('Trancado') : null, t.removed ? tr('Removido') : null, t.hidden ? tr('Escondido por denúncias') : null].filter(Boolean);
   return (
-    <Pressable role="link" aria-label={`Tópico: ${t.title}`} onPress={() => router.push(`/topico/${t.id}`)}>
+    <Pressable role="link" aria-label={tr('Tópico: {0}', t.title)} onPress={() => router.push(`/topico/${t.id}`)}>
       <Cartao style={{ gap: 8, padding: 14, opacity: t.removed || t.hidden ? 0.7 : 1 }}>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6, alignItems: 'center' }}>
           <Etiqueta texto={rotuloTipo(t.kind)} destaque={t.kind === 'indicacao'} />
           {marcas.map((m) => <Etiqueta key={m} texto={m} />)}
           {t.community_name ? (
-            <Text style={{ fontFamily: fonts.mono, fontSize: 12, color: cores.textoSuave }} numberOfLines={1}>em {t.community_name}</Text>
+            <Text style={{ fontFamily: fonts.mono, fontSize: 12, color: cores.textoSuave }} numberOfLines={1}>{tr('em {0}', t.community_name)}</Text>
           ) : null}
         </View>
         <Text style={{ fontFamily: fonts.display, fontSize: 18, lineHeight: 22, color: cores.texto }}>{t.title}</Text>
         {t.has_spoilers ? (
-          <Text style={{ fontFamily: fonts.monoMedia, fontSize: 12, color: cores.textoSuave }}>Pode conter spoilers. Abra o tópico para ler.</Text>
+          <Text style={{ fontFamily: fonts.monoMedia, fontSize: 12, color: cores.textoSuave }}>{tr('Pode conter spoilers. Abra o tópico para ler.')}</Text>
         ) : (
           <>
             {t.excerpt ? (
@@ -87,14 +88,14 @@ export function Etiqueta({ texto, destaque }) {
 }
 
 /** Botão de curtir com contagem (tópicos e respostas). */
-export function BotaoCurtir({ curtido, total, aoTocar, rotulo = 'Curtir' }) {
+export function BotaoCurtir({ curtido, total, aoTocar, rotulo = tr('Curtir') }) {
   const { cores, fonts } = useTheme();
   const [enviando, setEnviando] = useState(false);
   return (
     <Pressable
       role="button"
       aria-pressed={!!curtido}
-      aria-label={`${rotulo}, ${total || 0} curtidas`}
+      aria-label={tr('{0}, {1} curtidas', rotulo, total || 0)}
       disabled={enviando}
       onPress={async () => {
         setEnviando(true);

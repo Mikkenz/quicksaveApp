@@ -5,6 +5,7 @@ import { Cabecalho } from '../../components/Cabecalho';
 import { supabase } from '../../lib/supabase';
 import { erroEmail } from '../../lib/validacao';
 import { linkRedefinirSenha } from '../../lib/conta';
+import { tr } from '../../lib/idioma';
 
 export default function EsqueciSenha() {
   const [email, setEmail] = useState('');
@@ -22,19 +23,19 @@ export default function EsqueciSenha() {
     setCarregando(true);
     const { error } = await supabase.auth.resetPasswordForEmail(email.trim(), { redirectTo: linkRedefinirSenha() });
     setCarregando(false);
-    if (error) setErro('Não foi possível enviar agora. Tente de novo em alguns minutos.');
+    if (error) setErro(tr('Não foi possível enviar agora. Tente de novo em alguns minutos.'));
     else setEnviado(true);
   }
 
   return (
     <Tela rodape>
-      <Cabecalho titulo="Esqueci a senha" />
-      <Texto>Digite seu e-mail e enviaremos um link para criar uma senha nova.</Texto>
-      <Campo rotulo="E-mail" value={email} onChangeText={setEmail} autoCapitalize="none" autoComplete="email" keyboardType="email-address" />
+      <Cabecalho titulo={tr('Esqueci a senha')} />
+      <Texto>{tr('Digite seu e-mail e enviaremos um link para criar uma senha nova.')}</Texto>
+      <Campo rotulo={tr('E-mail')} value={email} onChangeText={setEmail} autoCapitalize="none" autoComplete="email" keyboardType="email-address" />
       <Aviso>{erro}</Aviso>
-      <Aviso tipo="sucesso">{enviado ? 'Pronto. Se esse e-mail tiver conta, o link chega em alguns minutos.' : null}</Aviso>
+      <Aviso tipo="sucesso">{enviado ? tr('Pronto. Se esse e-mail tiver conta, o link chega em alguns minutos.') : null}</Aviso>
       <View style={{ flex: 1 }} />
-      <Botao titulo="Enviar link" variante="destaque" onPress={enviar} carregando={carregando} />
+      <Botao titulo={tr('Enviar link')} variante="destaque" onPress={enviar} carregando={carregando} />
     </Tela>
   );
 }

@@ -7,6 +7,7 @@ import { Avatar } from '../components/social';
 import { atualizarContagens } from '../lib/contagens';
 import { destinoNotificacao, marcarNotificacoesLidas, minhasNotificacoes, tempoRelativo, textoNotificacao } from '../lib/social';
 import { ALVO_TOQUE, useTheme } from '../theme';
+import { tr } from '../lib/idioma';
 
 export default function Notificacoes() {
   const { cores, fonts } = useTheme();
@@ -31,10 +32,10 @@ export default function Notificacoes() {
 
   return (
     <Tela>
-      <Cabecalho titulo="Notificações" />
+      <Cabecalho titulo={tr('Notificações')} />
       {itens === null ? <ActivityIndicator color={cores.link} /> : null}
       {itens && itens.length === 0 ? (
-        <Texto suave>Nada por aqui ainda.</Texto>
+        <Texto suave>{tr('Nada por aqui ainda.')}</Texto>
       ) : null}
       <View>
         {(itens || []).map((n) => {
@@ -44,7 +45,7 @@ export default function Notificacoes() {
             <Pressable
               key={n.id}
               role={destino ? 'link' : undefined}
-              aria-label={`${n.read ? '' : 'Nova: '}${texto}`}
+              aria-label={`${n.read ? '' : tr('Nova: ')}${texto}`}
               disabled={!destino}
               onPress={() => destino && router.push(destino)}
               style={{ flexDirection: 'row', gap: 12, alignItems: 'center', paddingVertical: 10, minHeight: ALVO_TOQUE, borderBottomWidth: 2, borderColor: cores.divisor }}

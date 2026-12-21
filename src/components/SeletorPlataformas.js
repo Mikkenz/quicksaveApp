@@ -4,6 +4,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { Botao, Campo, Texto, Titulo } from './ui';
 import { PRINCIPAIS, corDaMarca, listarPlataformas, normalizar, rotuloPlataforma } from '../lib/plataformas';
 import { ALVO_TOQUE, sombra, useTheme } from '../theme';
+import { tr } from '../lib/idioma';
 
 /** Botão de uma plataforma. As principais têm a cor da marca; as outras, o roxo. */
 function BotaoPlataforma({ rotulo, nomeCompleto, cor, marcado, onPress }) {
@@ -65,7 +66,7 @@ function ordemPrincipal(p) {
  * com as principais e as mais novas primeiro; na lista do "+", as do jogo vêm no topo.
  * valor: ids do IGDB marcados. multiplo: permite mais de uma; senão, uma só.
  */
-export function SeletorPlataformas({ valor = [], onChange, multiplo = true, rotulo = 'Plataformas', disponiveis, limite = 6 }) {
+export function SeletorPlataformas({ valor = [], onChange, multiplo = true, rotulo = tr('Plataformas'), disponiveis, limite = 6 }) {
   const { cores, fonts, borda } = useTheme();
   const [todas, setTodas] = useState(null);
   const [aberto, setAberto] = useState(false);
@@ -141,7 +142,7 @@ export function SeletorPlataformas({ valor = [], onChange, multiplo = true, rotu
       ))}
       <Pressable
         role="button"
-        aria-label="Mais plataformas"
+        aria-label={tr('Mais plataformas')}
         onPress={() => setAberto(true)}
         style={{
           minHeight: ALVO_TOQUE,
@@ -160,15 +161,15 @@ export function SeletorPlataformas({ valor = [], onChange, multiplo = true, rotu
       <Modal visible={aberto} animationType="slide" onRequestClose={fecharLista}>
         <SafeAreaView style={{ flex: 1, backgroundColor: cores.fundo }} edges={['top', 'bottom', 'left', 'right']}>
           <View style={{ padding: 20, gap: 12, flex: 1 }}>
-            <Titulo nivel={2}>Mais plataformas</Titulo>
-            <Campo rotulo="Buscar plataforma" value={busca} onChangeText={setBusca} placeholder="Ex.: PS4, 3DS, Mega Drive" autoCorrect={false} />
-            {todas && todas.length === 0 ? <Texto suave>Não foi possível carregar a lista agora. Tente de novo mais tarde.</Texto> : null}
+            <Titulo nivel={2}>{tr('Mais plataformas')}</Titulo>
+            <Campo rotulo={tr('Buscar plataforma')} value={busca} onChangeText={setBusca} placeholder={tr('Ex.: PS4, 3DS, Mega Drive')} autoCorrect={false} />
+            {todas && todas.length === 0 ? <Texto suave>{tr('Não foi possível carregar a lista agora. Tente de novo mais tarde.')}</Texto> : null}
             <FlatList
               data={filtradas}
               keyExtractor={(p) => String(p.igdb_id)}
               keyboardShouldPersistTaps="handled"
               contentContainerStyle={{ gap: 8, paddingBottom: 12 }}
-              ListEmptyComponent={todas?.length ? <Texto suave>Nenhuma plataforma com esse nome.</Texto> : null}
+              ListEmptyComponent={todas?.length ? <Texto suave>{tr('Nenhuma plataforma com esse nome.')}</Texto> : null}
               renderItem={({ item }) => {
                 const marcado = valor.includes(item.igdb_id);
                 return (
@@ -198,7 +199,7 @@ export function SeletorPlataformas({ valor = [], onChange, multiplo = true, rotu
                 );
               }}
             />
-            <Botao titulo="Pronto" variante="destaque" onPress={fecharLista} />
+            <Botao titulo={tr('Pronto')} variante="destaque" onPress={fecharLista} />
           </View>
         </SafeAreaView>
       </Modal>
@@ -233,7 +234,7 @@ export function SelosPlataformas({ ids = [] }) {
   return (
     <View
       accessible
-      aria-label={`Joga em: ${selos.map((p) => rotuloPlataforma(p)).join(', ')}`}
+      aria-label={tr('Joga em: {0}', selos.map((p) => rotuloPlataforma(p)).join(', '))}
       style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 4 }}
     >
       {selos.map((p) => {

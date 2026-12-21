@@ -3,6 +3,7 @@ import { Pressable, Text, View } from 'react-native';
 import { IconeOlhoFechado } from './icons';
 import { Caixa } from './CamposPerfil';
 import { useTheme } from '../theme';
+import { tr } from '../lib/idioma';
 
 /**
  * Esconde o conteúdo atrás de um aviso de spoiler (como no Letterboxd).
@@ -15,7 +16,7 @@ export function ConteudoSpoiler({ spoiler, aberto = false, children }) {
   return (
     <Pressable
       role="button"
-      aria-label="Pode conter spoilers. Toque para ler."
+      aria-label={tr('Pode conter spoilers. Toque para ler.')}
       onPress={() => setMostrar(true)}
       style={({ pressed }) => ({
         minHeight: 96,
@@ -32,7 +33,7 @@ export function ConteudoSpoiler({ spoiler, aberto = false, children }) {
     >
       <IconeOlhoFechado cor={cores.textoSuave} tamanho={30} />
       <Text style={{ fontFamily: fonts.monoMedia, fontSize: 13, color: cores.textoSuave, textAlign: 'center' }}>
-        Pode conter spoilers. Toque para ler.
+        {tr('Pode conter spoilers. Toque para ler.')}
       </Text>
     </Pressable>
   );
@@ -44,7 +45,7 @@ export function MarcarSpoiler({ valor, onChange }) {
   return (
     <View>
       <Caixa marcado={valor} onChange={onChange}>
-        <Text style={{ fontFamily: fonts.corpo, fontSize: 15, color: cores.texto }}>Contém spoilers</Text>
+        <Text style={{ fontFamily: fonts.corpo, fontSize: 15, color: cores.texto }}>{tr('Contém spoilers')}</Text>
       </Caixa>
     </View>
   );

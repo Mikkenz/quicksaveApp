@@ -1,25 +1,26 @@
 // Amizades, grupos, feed, reações, comentários, curtidas e notificações.
 // Tudo passa por funções do banco (supabase/migrations/004_social.sql), que checam quem pode o quê.
 import { supabase } from './supabase';
+import { diaEMes, tr } from './idioma';
 
 const MENSAGENS = {
-  precisa_responsavel: 'Para fazer amizades e participar de grupos, falta a autorização do seu responsável.',
-  nao_disponivel: 'Não é possível enviar pedido para essa pessoa agora.',
-  pessoa_nao_encontrada: 'Pessoa não encontrada.',
-  limite_pedidos_dia: 'Você já enviou muitos pedidos hoje. Tente de novo amanhã.',
-  limite_pedidos_pendentes: 'Você tem muitos pedidos esperando resposta. Cancele alguns antes de enviar outros.',
-  pedido_nao_encontrado: 'Esse pedido não existe mais.',
-  limite_grupos: 'Você já criou 10 grupos, que é o máximo.',
-  so_amigos: 'Só dá para convidar amigos para o grupo.',
-  grupo_cheio: 'O grupo já tem 20 pessoas, contando os convites.',
-  convite_nao_encontrado: 'Esse convite não existe mais.',
-  limite_comentarios: 'Calma! Espere um pouco antes de comentar de novo.',
-  propria_review: 'Você não pode curtir a sua própria review.',
-  sem_acesso: 'Você não tem acesso a isso.',
-  conta_suspensa: 'Sua conta está suspensa: não é possível fazer isso agora.',
+  precisa_responsavel: tr('Para fazer amizades e participar de grupos, falta a autorização do seu responsável.'),
+  nao_disponivel: tr('Não é possível enviar pedido para essa pessoa agora.'),
+  pessoa_nao_encontrada: tr('Pessoa não encontrada.'),
+  limite_pedidos_dia: tr('Você já enviou muitos pedidos hoje. Tente de novo amanhã.'),
+  limite_pedidos_pendentes: tr('Você tem muitos pedidos esperando resposta. Cancele alguns antes de enviar outros.'),
+  pedido_nao_encontrado: tr('Esse pedido não existe mais.'),
+  limite_grupos: tr('Você já criou 10 grupos, que é o máximo.'),
+  so_amigos: tr('Só dá para convidar amigos para o grupo.'),
+  grupo_cheio: tr('O grupo já tem 20 pessoas, contando os convites.'),
+  convite_nao_encontrado: tr('Esse convite não existe mais.'),
+  limite_comentarios: tr('Calma! Espere um pouco antes de comentar de novo.'),
+  propria_review: tr('Você não pode curtir a sua própria review.'),
+  sem_acesso: tr('Você não tem acesso a isso.'),
+  conta_suspensa: tr('Sua conta está suspensa: não é possível fazer isso agora.'),
 };
 
-function traduzir(error, padrao = 'Não foi possível fazer isso agora. Tente de novo.') {
+function traduzir(error, padrao = tr('Não foi possível fazer isso agora. Tente de novo.')) {
   const msg = error?.message || '';
   const chave = Object.keys(MENSAGENS).find((k) => msg.includes(k));
   if (!chave) console.warn('social:', msg);
@@ -86,8 +87,8 @@ export async function atividade(eventId) {
 
 // ---------- Reações e comentários ----------
 export const REACOES = [
-  { valor: 'curti', rotulo: 'Curti' },
-  { valor: 'quero', rotulo: 'Quero jogar' },
+  { valor: 'curti', rotulo: tr('Curti') },
+  { valor: 'quero', rotulo: tr('Quero jogar') },
   { valor: 'gg', rotulo: 'GG' },
 ];
 
@@ -115,63 +116,62 @@ export async function contagens() {
 
 // ---------- Textos ----------
 const VERBOS = {
-  wishlisted: 'quer jogar',
-  started: 'começou',
-  finished: 'zerou',
-  dropped: 'largou',
-  rated: 'avaliou',
-  reviewed: 'escreveu sobre',
-  week: 'jogou nesta semana',
+  wishlisted: tr('quer jogar'),
+  started: tr('começou'),
+  finished: tr('zerou'),
+  dropped: tr('largou'),
+  rated: tr('avaliou'),
+  reviewed: tr('escreveu sobre'),
+  week: tr('jogou nesta semana'),
 };
-export const verboAtividade = (tipo) => VERBOS[tipo] || 'registrou';
+export const verboAtividade = (tipo) => VERBOS[tipo] || tr('registrou');
 
 export function textoHoras(horas, tipo) {
   if (horas === null || horas === undefined) return null;
   const h = `${horas} h`;
-  return tipo === 'dropped' ? `depois de ${h}` : `em ${h}`;
+  return tipo === 'dropped' ? tr('depois de {0}', h) : tr('em {0}', h);
 }
 
 /** "agora", "há 5 min", "há 3 h", "há 2 d" ou a data. */
 export function tempoRelativo(iso) {
   if (!iso) return '';
   const seg = Math.max(0, (Date.now() - new Date(iso).getTime()) / 1000);
-  if (seg < 60) return 'agora';
-  if (seg < 3600) return `há ${Math.floor(seg / 60)} min`;
-  if (seg < 86400) return `há ${Math.floor(seg / 3600)} h`;
-  if (seg < 86400 * 7) return `há ${Math.floor(seg / 86400)} d`;
+  if (seg < 60) return tr('agora');
+  if (seg < 3600) return tr('há {0} min', Math.floor(seg / 60));
+  if (seg < 86400) return tr('há {0} h', Math.floor(seg / 3600));
+  if (seg < 86400 * 7) return tr('há {0} d', Math.floor(seg / 86400));
   const d = new Date(iso);
-  const meses = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'];
   const mesmoAno = d.getFullYear() === new Date().getFullYear();
-  return `${d.getDate()} ${meses[d.getMonth()]}${mesmoAno ? '' : ` ${d.getFullYear()}`}`;
+  return diaEMes(d.getDate(), d.getMonth() + 1, mesmoAno ? null : d.getFullYear());
 }
 
 export function textoNotificacao(n) {
-  const quem = n.actor_username ? `@${n.actor_username}` : 'Alguém';
+  const quem = n.actor_username ? `@${n.actor_username}` : tr('Alguém');
   switch (n.type) {
     case 'friend_request':
-      return `${quem} quer ser seu amigo.`;
+      return tr('{0} quer ser seu amigo.', quem);
     case 'friend_accepted':
-      return `${quem} aceitou seu pedido de amizade.`;
+      return tr('{0} aceitou seu pedido de amizade.', quem);
     case 'group_invite':
-      return `${quem} convidou você para o grupo ${n.group_name || ''}.`;
+      return tr('{0} convidou você para o grupo {1}.', quem, n.group_name || '');
     case 'reaction':
-      return `${quem} reagiu à sua atividade${n.game_name ? ` em ${n.game_name}` : ''}.`;
+      return tr('{0} reagiu à sua atividade{1}.', quem, n.game_name ? tr(' em {0}', n.game_name) : '');
     case 'comment':
-      return `${quem} comentou na sua atividade${n.game_name ? ` em ${n.game_name}` : ''}.`;
+      return tr('{0} comentou na sua atividade{1}.', quem, n.game_name ? tr(' em {0}', n.game_name) : '');
     case 'review_like':
-      return `${quem} curtiu sua review${n.game_name ? ` de ${n.game_name}` : ''}.`;
+      return tr('{0} curtiu sua review{1}.', quem, n.game_name ? tr(' de {0}', n.game_name) : '');
     case 'group_activity':
-      return `${quem} ${verboAtividade(n.event_type)} ${n.game_name || 'um jogo'}${n.group_name ? ` · ${n.group_name}` : ''}.`;
+      return `${quem} ${verboAtividade(n.event_type)} ${n.game_name || tr('um jogo')}${n.group_name ? ` · ${n.group_name}` : ''}.`;
     case 'post_reply':
-      return `${quem} respondeu seu tópico${n.post_title ? ` "${n.post_title}"` : ''}${n.community_name ? ` em ${n.community_name}` : ''}.`;
+      return tr('{0} respondeu seu tópico{1}{2}.', quem, n.post_title ? ` "${n.post_title}"` : '', n.community_name ? tr(' em {0}', n.community_name) : '');
     case 'mod_action':
-      return `A moderação${n.community_name ? ` de ${n.community_name}` : ''} removeu um conteúdo seu${n.post_title ? ` no tópico "${n.post_title}"` : ''}.`;
+      return tr('A moderação{0} removeu um conteúdo seu{1}.', n.community_name ? tr(' de {0}', n.community_name) : '', n.post_title ? tr(' no tópico "{0}"', n.post_title) : '');
     case 'rewind':
-      return 'Seu Rewind chegou! Toque para ver sua retrospectiva.';
+      return tr('Seu Rewind chegou! Toque para ver sua retrospectiva.');
     case 'report':
-      return n.community_name ? `Nova denúncia para analisar em ${n.community_name}.` : 'Nova denúncia para analisar.';
+      return n.community_name ? tr('Nova denúncia para analisar em {0}.', n.community_name) : tr('Nova denúncia para analisar.');
     default:
-      return 'Novidade no Quicksave.';
+      return tr('Novidade no Quicksave.');
   }
 }
 

@@ -9,6 +9,7 @@ import { useCompartilharRewind } from '../../components/rewind/Compartilhar';
 import { useAuth } from '../../lib/auth';
 import { abrirRewind } from '../../lib/rewind';
 import { useTheme } from '../../theme';
+import { tr } from '../../lib/idioma';
 
 function Player({ rewind }) {
   const { precisaAutorizacao } = useAuth();
@@ -40,8 +41,8 @@ export default function RewindPeriodo() {
   if (!rewind) {
     return (
       <Tela>
-        <Cabecalho titulo="Rewind" />
-        <Texto suave>Este Rewind não está disponível para você.</Texto>
+        <Cabecalho titulo={tr('Rewind')} />
+        <Texto suave>{tr('Este Rewind não está disponível para você.')}</Texto>
       </Tela>
     );
   }

@@ -10,6 +10,7 @@ import { useAuth } from '../../lib/auth';
 import { AvisoResponsavel } from '../../components/AvisoConta';
 import { buscarComunidades, buscarTopicos, comunidadesEmAlta, minhasComunidades } from '../../lib/comunidades';
 import { useTheme } from '../../theme';
+import { tr } from '../../lib/idioma';
 
 // Busca comunidades e tópicos ao mesmo tempo
 function Busca({ texto }) {
@@ -42,13 +43,13 @@ function Busca({ texto }) {
     <View style={{ gap: 16 }}>
       {buscando ? <ActivityIndicator color={cores.link} /> : null}
       <View style={{ gap: 2 }}>
-        <Rotulo>Comunidades</Rotulo>
-        {!buscando && comunidades.length === 0 ? <Texto suave style={{ fontSize: 15 }}>Nenhuma comunidade encontrada.</Texto> : null}
-        {comunidades.map((c) => <LinhaComunidade key={c.id} c={c} detalhe={c.is_member ? 'você participa' : null} />)}
+        <Rotulo>{tr('Comunidades')}</Rotulo>
+        {!buscando && comunidades.length === 0 ? <Texto suave style={{ fontSize: 15 }}>{tr('Nenhuma comunidade encontrada.')}</Texto> : null}
+        {comunidades.map((c) => <LinhaComunidade key={c.id} c={c} detalhe={c.is_member ? tr('você participa') : null} />)}
       </View>
       <View style={{ gap: 12 }}>
-        <Rotulo>Tópicos</Rotulo>
-        {!buscando && posts.length === 0 ? <Texto suave style={{ fontSize: 15 }}>Nenhum tópico encontrado.</Texto> : null}
+        <Rotulo>{tr('Tópicos')}</Rotulo>
+        {!buscando && posts.length === 0 ? <Texto suave style={{ fontSize: 15 }}>{tr('Nenhum tópico encontrado.')}</Texto> : null}
         {posts.map((p) => <CartaoTopico key={p.id} t={p} />)}
       </View>
     </View>
@@ -76,8 +77,8 @@ export default function Comunidades() {
   if (precisaAutorizacao) {
     return (
       <Tela>
-        <CabecalhoAba titulo="Comunidades" />
-        <AvisoResponsavel texto="Para ver as comunidades, seu responsável precisa autorizar. Enquanto isso, você pode usar o seu diário normalmente." />
+        <CabecalhoAba titulo={tr('Comunidades')} />
+        <AvisoResponsavel texto={tr('Para ver as comunidades, seu responsável precisa autorizar. Enquanto isso, você pode usar o seu diário normalmente.')} />
       </Tela>
     );
   }
@@ -85,14 +86,14 @@ export default function Comunidades() {
   return (
     <Tela>
       <CabecalhoAba
-        titulo="Comunidades"
-        direita={menorDeIdade ? null : <BotaoPequeno titulo="Criar" variante="primario" accessibilityLabel="Criar comunidade" onPress={() => router.push('/comunidade/nova')} />}
+        titulo={tr('Comunidades')}
+        direita={menorDeIdade ? null : <BotaoPequeno titulo={tr('Criar')} variante="primario" accessibilityLabel={tr('Criar comunidade')} onPress={() => router.push('/comunidade/nova')} />}
       >
-        <CampoBusca valor={busca} onChange={setBusca} placeholder="Buscar comunidades e tópicos" />
+        <CampoBusca valor={busca} onChange={setBusca} placeholder={tr('Buscar comunidades e tópicos')} />
       </CabecalhoAba>
 
       {menorDeIdade ? (
-        <Aviso tipo="info">Você pode ler e participar das comunidades. Postar e responder fica liberado a partir dos 18 anos.</Aviso>
+        <Aviso tipo="info">{tr('Você pode ler e participar das comunidades. Postar e responder fica liberado a partir dos 18 anos.')}</Aviso>
       ) : null}
 
       {busca.trim().length >= 2 ? (
@@ -100,23 +101,23 @@ export default function Comunidades() {
       ) : (
         <>
           <View style={{ gap: 2 }}>
-            <Rotulo>Suas comunidades</Rotulo>
+            <Rotulo>{tr('Suas comunidades')}</Rotulo>
             {carregou && minhas.length === 0 ? (
-              <Texto suave style={{ fontSize: 15 }}>Você ainda não participa de nenhuma.</Texto>
+              <Texto suave style={{ fontSize: 15 }}>{tr('Você ainda não participa de nenhuma.')}</Texto>
             ) : null}
             {minhas.map((c) => (
-              <LinhaComunidade key={c.id} c={c} detalhe={c.my_role === 'owner' ? 'você criou' : c.my_role === 'mod' ? 'você modera' : null} />
+              <LinhaComunidade key={c.id} c={c} detalhe={c.my_role === 'owner' ? tr('você criou') : c.my_role === 'mod' ? tr('você modera') : null} />
             ))}
           </View>
 
           <View style={{ gap: 2 }}>
-            <Rotulo>Em alta</Rotulo>
-            {carregou && alta.length === 0 ? <Texto suave style={{ fontSize: 15 }}>Ainda não há comunidades.</Texto> : null}
+            <Rotulo>{tr('Em alta')}</Rotulo>
+            {carregou && alta.length === 0 ? <Texto suave style={{ fontSize: 15 }}>{tr('Ainda não há comunidades.')}</Texto> : null}
             {alta.map((c) => (
               <LinhaComunidade
                 key={c.id}
                 c={c}
-                detalhe={[c.activity ? `${c.activity} ${c.activity === 1 ? 'post' : 'posts'} na semana` : null, c.is_member ? 'você participa' : null].filter(Boolean).join(' · ')}
+                detalhe={[c.activity ? tr('{0} {1} na semana', c.activity, c.activity === 1 ? tr('post') : tr('posts')) : null, c.is_member ? tr('você participa') : null].filter(Boolean).join(' · ')}
               />
             ))}
           </View>

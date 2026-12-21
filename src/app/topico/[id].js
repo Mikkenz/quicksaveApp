@@ -24,15 +24,16 @@ import {
 } from '../../lib/comunidades';
 import { tempoRelativo } from '../../lib/social';
 import { useTheme } from '../../theme';
+import { tr } from '../../lib/idioma';
 
 function Autor({ username, avatar, quando, editado }) {
   const { cores, fonts } = useTheme();
   return (
-    <Pressable role="link" aria-label={`Perfil de @${username}`} onPress={() => router.push(`/u/${username}`)} style={{ flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 44 }}>
+    <Pressable role="link" aria-label={tr('Perfil de @{0}', username)} onPress={() => router.push(`/u/${username}`)} style={{ flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 44 }}>
       <Avatar url={avatar} nome={username} tamanho={30} />
       <Text style={{ fontFamily: fonts.mono, fontSize: 12, color: cores.textoSuave }}>
         <Text style={{ fontFamily: fonts.display, fontSize: 14, color: cores.texto }}>@{username}</Text> · {tempoRelativo(quando)}
-        {editado ? ' · editado' : ''}
+        {editado ? tr(' · editado') : ''}
       </Text>
     </Pressable>
   );
@@ -41,7 +42,7 @@ function Autor({ username, avatar, quando, editado }) {
 function AvisoRemovido({ porAutor, escondido }) {
   return (
     <Texto suave style={{ fontSize: 15, fontStyle: 'italic' }}>
-      {escondido ? 'Escondido após denúncias, aguardando a moderação.' : porAutor ? 'Removido pelo autor.' : 'Removido pela moderação.'}
+      {escondido ? tr('Escondido após denúncias, aguardando a moderação.') : porAutor ? tr('Removido pelo autor.') : tr('Removido pela moderação.')}
     </Texto>
   );
 }
@@ -80,7 +81,7 @@ function Resposta({ r, podeModerar, aoMudar, aoErro }) {
           <BotaoCurtir
             curtido={r.liked}
             total={r.like_count}
-            rotulo="Curtir resposta"
+            rotulo={tr('Curtir resposta')}
             aoTocar={async () => {
               const res = await curtirResposta(r.id);
               if (res.erro) aoErro(res.erro);
@@ -89,16 +90,16 @@ function Resposta({ r, podeModerar, aoMudar, aoErro }) {
           />
         )}
         {r.is_author && !r.removed ? (
-          <Acao titulo={confirmar === 'apagar' ? 'Confirmar' : 'Apagar'} perigo onPress={() => executar('apagar', () => apagarResposta(r.id))} />
+          <Acao titulo={confirmar === 'apagar' ? tr('Confirmar') : tr('Apagar')} perigo onPress={() => executar('apagar', () => apagarResposta(r.id))} />
         ) : null}
         {podeModerar && !r.is_author ? (
           fora ? (
-            <Acao titulo={confirmar === 'restaurar' ? 'Confirmar' : 'Restaurar'} onPress={() => executar('restaurar', () => moderarResposta(r.id, 'restore'))} />
+            <Acao titulo={confirmar === 'restaurar' ? tr('Confirmar') : tr('Restaurar')} onPress={() => executar('restaurar', () => moderarResposta(r.id, 'restore'))} />
           ) : (
-            <Acao titulo={confirmar === 'remover' ? 'Confirmar' : 'Remover'} perigo onPress={() => executar('remover', () => moderarResposta(r.id, 'remove'))} />
+            <Acao titulo={confirmar === 'remover' ? tr('Confirmar') : tr('Remover')} perigo onPress={() => executar('remover', () => moderarResposta(r.id, 'remove'))} />
           )
         ) : null}
-        {!r.is_author && !fora ? <Denunciar tipo="reply" alvo={r.id} descricao="esta resposta" compacto /> : null}
+        {!r.is_author && !fora ? <Denunciar tipo="reply" alvo={r.id} descricao={tr('esta resposta')} compacto /> : null}
       </View>
     </View>
   );
@@ -173,7 +174,7 @@ export default function PaginaTopico() {
   if (t === undefined) {
     return (
       <Tela>
-        <Cabecalho titulo="Tópico" />
+        <Cabecalho titulo={tr('Tópico')} />
         <ActivityIndicator color={cores.link} />
       </Tela>
     );
@@ -181,8 +182,8 @@ export default function PaginaTopico() {
   if (!t) {
     return (
       <Tela>
-        <Cabecalho titulo="Tópico" />
-        <Texto suave>Este tópico não existe mais ou não está disponível.</Texto>
+        <Cabecalho titulo={tr('Tópico')} />
+        <Texto suave>{tr('Este tópico não existe mais ou não está disponível.')}</Texto>
       </Tela>
     );
   }
@@ -193,14 +194,14 @@ export default function PaginaTopico() {
     <Tela>
       <Cabecalho titulo={t.community_name} />
       <Pressable role="link" onPress={() => router.push(`/comunidade/${t.community_slug}`)} style={{ minHeight: 44, justifyContent: 'center', marginTop: -12 }}>
-        <Text style={{ fontFamily: fonts.monoMedia, fontSize: 12, color: cores.link }}>VER A COMUNIDADE</Text>
+        <Text style={{ fontFamily: fonts.monoMedia, fontSize: 12, color: cores.link }}>{tr('VER A COMUNIDADE')}</Text>
       </Pressable>
 
       <Cartao style={{ gap: 10 }}>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
           <Etiqueta texto={rotuloTipo(t.kind)} destaque={t.kind === 'indicacao'} />
-          {t.pinned ? <Etiqueta texto="Fixado" /> : null}
-          {t.locked ? <Etiqueta texto="Trancado" /> : null}
+          {t.pinned ? <Etiqueta texto={tr('Fixado')} /> : null}
+          {t.locked ? <Etiqueta texto={tr('Trancado')} /> : null}
         </View>
         <Titulo nivel={2}>{t.title}</Titulo>
         <Autor username={t.username} avatar={t.avatar_url} quando={t.created_at} editado={t.edited} />
@@ -216,7 +217,7 @@ export default function PaginaTopico() {
             <BotaoCurtir
               curtido={t.liked}
               total={t.like_count}
-              rotulo="Curtir tópico"
+              rotulo={tr('Curtir tópico')}
               aoTocar={async () => {
                 const r = await curtirTopico(t.id);
                 if (r.erro) setErro(r.erro);
@@ -226,27 +227,27 @@ export default function PaginaTopico() {
           )}
           {t.is_author && !t.removed ? (
             <>
-              <Acao titulo="Editar" onPress={() => router.push(`/topico/novo?editar=${t.id}`)} />
-              <Acao titulo={confirmar === 'apagar' ? 'Confirmar' : 'Apagar'} perigo onPress={() => moderar('apagar', 'apagar')} />
+              <Acao titulo={tr('Editar')} onPress={() => router.push(`/topico/novo?editar=${t.id}`)} />
+              <Acao titulo={confirmar === 'apagar' ? tr('Confirmar') : tr('Apagar')} perigo onPress={() => moderar('apagar', 'apagar')} />
             </>
           ) : null}
-          {!t.is_author && !fora ? <Denunciar tipo="post" alvo={t.id} descricao="este tópico" compacto /> : null}
+          {!t.is_author && !fora ? <Denunciar tipo="post" alvo={t.id} descricao={tr('este tópico')} compacto /> : null}
         </View>
       </Cartao>
 
       {com && !com.my_role && !com.banned && !fora ? (
         <View style={{ gap: 10, borderWidth: borda.largura, borderColor: cores.borda, borderRadius: borda.raioCartao, borderStyle: 'dashed', padding: 14 }}>
           <Texto style={{ fontSize: 16 }}>
-            Você ainda não participa de <Text style={{ fontFamily: fonts.corpoForte }}>{com.name}</Text>. Participe para responder e ver os tópicos novos na aba Comunidades.
+            {tr('Você ainda não participa de ')}<Text style={{ fontFamily: fonts.corpoForte }}>{com.name}</Text>{tr('. Participe para responder e ver os tópicos novos na aba Comunidades.')}
           </Texto>
           {verRegras && com.rules ? (
             <View style={{ gap: 4 }}>
-              <Rotulo>Regras</Rotulo>
+              <Rotulo>{tr('Regras')}</Rotulo>
               <Texto style={{ fontSize: 15 }}>{com.rules}</Texto>
             </View>
           ) : null}
           <BotaoPequeno
-            titulo={entrando ? 'Entrando...' : verRegras && com.rules ? 'Aceito as regras, participar' : 'Participar da comunidade'}
+            titulo={entrando ? tr('Entrando...') : verRegras && com.rules ? tr('Aceito as regras, participar') : tr('Participar da comunidade')}
             variante="primario"
             onPress={entrarNaComunidade}
             desabilitado={entrando}
@@ -256,14 +257,14 @@ export default function PaginaTopico() {
 
       {t.can_moderate ? (
         <View style={{ gap: 6 }}>
-          <Rotulo>Moderação</Rotulo>
+          <Rotulo>{tr('Moderação')}</Rotulo>
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-            <BotaoPequeno titulo={t.pinned ? 'Desafixar' : 'Fixar'} onPress={() => moderar(t.pinned ? 'unpin' : 'pin')} />
-            <BotaoPequeno titulo={t.locked ? 'Destrancar' : 'Trancar'} onPress={() => moderar(t.locked ? 'unlock' : 'lock')} />
+            <BotaoPequeno titulo={t.pinned ? tr('Desafixar') : tr('Fixar')} onPress={() => moderar(t.pinned ? 'unpin' : 'pin')} />
+            <BotaoPequeno titulo={t.locked ? tr('Destrancar') : tr('Trancar')} onPress={() => moderar(t.locked ? 'unlock' : 'lock')} />
             {fora ? (
-              <BotaoPequeno titulo={confirmar === 'restore' ? 'Confirmar' : 'Restaurar'} onPress={() => moderar('restore', 'restore')} />
+              <BotaoPequeno titulo={confirmar === 'restore' ? tr('Confirmar') : tr('Restaurar')} onPress={() => moderar('restore', 'restore')} />
             ) : (
-              <BotaoPequeno titulo={confirmar === 'remove' ? 'Confirmar remoção' : 'Remover'} variante="destaque" onPress={() => moderar('remove', 'remove')} />
+              <BotaoPequeno titulo={confirmar === 'remove' ? tr('Confirmar remoção') : tr('Remover')} variante="destaque" onPress={() => moderar('remove', 'remove')} />
             )}
           </View>
         </View>
@@ -271,8 +272,8 @@ export default function PaginaTopico() {
 
       <Aviso>{erro}</Aviso>
 
-      <Rotulo>Respostas ({lista.length})</Rotulo>
-      {lista.length === 0 ? <Texto suave style={{ fontSize: 15 }}>Ninguém respondeu ainda.</Texto> : null}
+      <Rotulo>{tr('Respostas ({0})', lista.length)}</Rotulo>
+      {lista.length === 0 ? <Texto suave style={{ fontSize: 15 }}>{tr('Ninguém respondeu ainda.')}</Texto> : null}
       <View>
         {lista.map((r) => (
           <Resposta key={r.id} r={r} podeModerar={t.can_moderate} aoMudar={carregar} aoErro={setErro} />
@@ -282,8 +283,8 @@ export default function PaginaTopico() {
       {t.can_reply ? (
         <View style={{ gap: 8 }}>
           <TextInput
-            aria-label="Escrever resposta"
-            placeholder="Escreva uma resposta"
+            aria-label={tr('Escrever resposta')}
+            placeholder={tr('Escreva uma resposta')}
             placeholderTextColor={cores.textoSuave}
             value={texto}
             onChangeText={setTexto}
@@ -294,15 +295,15 @@ export default function PaginaTopico() {
           <MarcarSpoiler valor={spoiler} onChange={setSpoiler} />
           {anexar ? <SeletorJogos valor={jogos} onChange={setJogos} maximo={3} /> : null}
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-            <BotaoPequeno titulo={anexar ? 'Fechar jogos' : 'Anexar jogo'} onPress={() => setAnexar(!anexar)} />
+            <BotaoPequeno titulo={anexar ? tr('Fechar jogos') : tr('Anexar jogo')} onPress={() => setAnexar(!anexar)} />
             <View style={{ flex: 1 }} />
-            <BotaoPequeno titulo={enviando ? 'Enviando...' : 'Responder'} variante="primario" onPress={enviar} desabilitado={!texto.trim() || enviando} />
+            <BotaoPequeno titulo={enviando ? tr('Enviando...') : tr('Responder')} variante="primario" onPress={enviar} desabilitado={!texto.trim() || enviando} />
           </View>
         </View>
       ) : t.locked ? (
-        <Texto suave style={{ fontSize: 15 }}>Este tópico foi trancado pela moderação.</Texto>
+        <Texto suave style={{ fontSize: 15 }}>{tr('Este tópico foi trancado pela moderação.')}</Texto>
       ) : fora || (com && !com.my_role) ? null : (
-        <Texto suave style={{ fontSize: 15 }}>Responder fica liberado a partir dos 18 anos.</Texto>
+        <Texto suave style={{ fontSize: 15 }}>{tr('Responder fica liberado a partir dos 18 anos.')}</Texto>
       )}
     </Tela>
   );

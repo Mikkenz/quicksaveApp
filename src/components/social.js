@@ -22,6 +22,7 @@ import { useAuth } from '../lib/auth';
 import { Denunciar } from './Denunciar';
 import { ConteudoSpoiler } from './Spoiler';
 import { ALVO_TOQUE, palette, sombra, useTheme } from '../theme';
+import { tr } from '../lib/idioma';
 
 /** Foto redonda; sem foto, a inicial sobre lilás. */
 export function Avatar({ url, nome, tamanho = 40 }) {
@@ -108,27 +109,27 @@ export function BotaoRelacao({ pessoa, relacao, aoMudar }) {
   }
 
   if (relacao === 'self') return null;
-  if (relacao === 'friends') return <BotaoPequeno titulo="Amigos" desabilitado accessibilityLabel={`Você e ${nome} são amigos`} />;
+  if (relacao === 'friends') return <BotaoPequeno titulo={tr('Amigos')} desabilitado accessibilityLabel={tr('Você e {0} são amigos', nome)} />;
   if (relacao === 'sent') {
     return (
-      <BotaoPequeno titulo="Cancelar pedido" accessibilityLabel={`Cancelar pedido para ${nome}`} desabilitado={enviando}
+      <BotaoPequeno titulo={tr('Cancelar pedido')} accessibilityLabel={tr('Cancelar pedido para {0}', nome)} desabilitado={enviando}
         onPress={() => executar(() => desfazerAmizade(pessoa.id), 'none')} />
     );
   }
   if (relacao === 'received') {
     return (
-      <BotaoPequeno titulo="Aceitar" variante="primario" accessibilityLabel={`Aceitar pedido de ${nome}`} desabilitado={enviando}
+      <BotaoPequeno titulo={tr('Aceitar')} variante="primario" accessibilityLabel={tr('Aceitar pedido de {0}', nome)} desabilitado={enviando}
         onPress={() => executar(() => responderPedido(pessoa.id, true), 'friends')} />
     );
   }
   if (relacao === 'blocked') {
     return (
-      <BotaoPequeno titulo="Desbloquear" accessibilityLabel={`Desbloquear ${nome}`} desabilitado={enviando}
+      <BotaoPequeno titulo={tr('Desbloquear')} accessibilityLabel={tr('Desbloquear {0}', nome)} desabilitado={enviando}
         onPress={() => executar(() => desbloquear(pessoa.id), 'none')} />
     );
   }
   return (
-    <BotaoPequeno titulo="Adicionar" variante="primario" accessibilityLabel={`Adicionar ${nome} como amigo`} desabilitado={enviando}
+    <BotaoPequeno titulo={tr('Adicionar')} variante="primario" accessibilityLabel={tr('Adicionar {0} como amigo', nome)} desabilitado={enviando}
       onPress={() => executar(() => enviarPedido(pessoa.id), 'sent')} />
   );
 }
@@ -139,7 +140,7 @@ export function LinhaPessoa({ pessoa, subtitulo, children, aoTocar }) {
   const abrir = aoTocar || (() => router.push(`/u/${pessoa.username}`));
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 8, borderBottomWidth: 2, borderColor: cores.divisor }}>
-      <Pressable role="link" aria-label={`Perfil de @${pessoa.username}`} onPress={abrir} style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: ALVO_TOQUE }}>
+      <Pressable role="link" aria-label={tr('Perfil de @{0}', pessoa.username)} onPress={abrir} style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: ALVO_TOQUE }}>
         <Avatar url={pessoa.avatar_url} nome={pessoa.display_name || pessoa.username} />
         <View style={{ flex: 1 }}>
           <Text style={{ fontFamily: fonts.display, fontSize: 16, color: cores.texto }} numberOfLines={1}>
@@ -227,12 +228,12 @@ function BarraReacoes({ item, aoMudar, comComentarios = true }) {
       {comComentarios ? (
         <Pressable
           role="link"
-          aria-label={`Comentários${item.comments ? `, ${item.comments}` : ''}`}
+          aria-label={tr('Comentários{0}', item.comments ? `, ${item.comments}` : '')}
           onPress={() => router.push(`/atividade/${item.event_id}`)}
           style={{ minHeight: ALVO_TOQUE, minWidth: ALVO_TOQUE, paddingHorizontal: 10, flexDirection: 'row', alignItems: 'center', gap: 5 }}
         >
           <IconeComentario cor={cores.texto} tamanho={18} />
-          <Text style={{ fontFamily: fonts.monoMedia, fontSize: 12, color: cores.texto }}>{item.comments || 'Comentar'}</Text>
+          <Text style={{ fontFamily: fonts.monoMedia, fontSize: 12, color: cores.texto }}>{item.comments || tr('Comentar')}</Text>
         </Pressable>
       ) : null}
     </View>
@@ -241,7 +242,7 @@ function BarraReacoes({ item, aoMudar, comComentarios = true }) {
 
 /** Cartão de uma atividade do feed: "@ana zerou Hades em 38 h". */
 const MAX_JOGOS_RESUMO = 5;
-const STATUS_RESUMO = { finished: 'zerou', dropped: 'largou' };
+const STATUS_RESUMO = { finished: tr('zerou'), dropped: tr('largou') };
 
 /** Texto do resumo da semana no feed: "@ana jogou 15 h nesta semana" e os jogos, com as horas de cada. */
 function ResumoDaSemana({ item }) {
@@ -255,9 +256,9 @@ function ResumoDaSemana({ item }) {
         <Text role="link" onPress={() => router.push(`/u/${item.username}`)} style={{ fontFamily: fonts.display, color: cores.link }}>
           @{item.username}
         </Text>
-        {' jogou '}
+        {tr(' jogou ')}
         <Text style={{ fontFamily: fonts.display }}>{`${item.details?.hours ?? 0} h`}</Text>
-        {' nesta semana'}
+        {tr(' nesta semana')}
       </Text>
       {mostrados.map((j) => (
         <Text
@@ -271,7 +272,7 @@ function ResumoDaSemana({ item }) {
         </Text>
       ))}
       {resto > 0 ? (
-        <Text style={{ fontFamily: fonts.mono, fontSize: 12, color: cores.textoSuave }}>{`e mais ${resto} ${resto === 1 ? 'jogo' : 'jogos'}`}</Text>
+        <Text style={{ fontFamily: fonts.mono, fontSize: 12, color: cores.textoSuave }}>{tr('e mais {0} {1}', resto, resto === 1 ? tr('jogo') : tr('jogos'))}</Text>
       ) : null}
       <Text style={{ fontFamily: fonts.mono, fontSize: 12, color: cores.textoSuave }}>{tempoRelativo(item.created_at)}</Text>
     </View>
@@ -286,7 +287,7 @@ export function CartaoAtividade({ item, aoMudar, comComentarios = true, reviewCo
   return (
     <Cartao style={{ gap: 10, padding: 14 }}>
       <View style={{ flexDirection: 'row', gap: 12 }}>
-        <Pressable role="link" aria-label={`Abrir ${item.game_name}`} onPress={() => router.push(`/jogo/${item.game_id}`)}>
+        <Pressable role="link" aria-label={tr('Abrir {0}', item.game_name)} onPress={() => router.push(`/jogo/${item.game_id}`)}>
           <Capa imageId={item.cover_image_id} pessoal={item.custom_cover} nome={item.game_name} largura={52} tamanho="t_cover_small" />
         </Pressable>
         {item.type === 'week' ? (
@@ -336,7 +337,7 @@ export function CartaoReview({ r, jogo, aoMudar }) {
     <Cartao style={{ gap: 8, padding: 14 }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
         {r.game_name ? (
-          <Pressable role="link" aria-label={`Abrir ${r.game_name}`} onPress={() => router.push(`/jogo/${r.game_id}`)}>
+          <Pressable role="link" aria-label={tr('Abrir {0}', r.game_name)} onPress={() => router.push(`/jogo/${r.game_id}`)}>
             <Capa imageId={r.cover_image_id} nome={r.game_name} largura={40} tamanho="t_cover_small" />
           </Pressable>
         ) : (
@@ -353,7 +354,7 @@ export function CartaoReview({ r, jogo, aoMudar }) {
           </Pressable>
           <Estrelas valor={r.rating} tamanho={13} />
         </View>
-        {r.is_friend ? <Chip texto="Amigo" /> : null}
+        {r.is_friend ? <Chip texto={tr('Amigo')} /> : null}
         {r.platform ? <Chip texto={r.platform} /> : null}
       </View>
       <TextoReview texto={r.review} spoiler={r.has_spoilers} aberto={r.user_id === meuId} linhas={r.game_name ? 6 : undefined} />
@@ -361,16 +362,16 @@ export function CartaoReview({ r, jogo, aoMudar }) {
         <Pressable
           role="button"
           aria-pressed={!!r.liked}
-          aria-label={`Curtir review${r.likes ? `, ${r.likes} curtidas` : ''}`}
+          aria-label={tr('Curtir review{0}', r.likes ? tr(', {0} curtidas', r.likes) : '')}
           onPress={curtir}
           style={{ minHeight: ALVO_TOQUE, paddingHorizontal: 10, flexDirection: 'row', alignItems: 'center', gap: 6, borderWidth: 2, borderColor: cores.borda, borderRadius: 22, backgroundColor: r.liked ? cores.destaque : cores.superficie }}
         >
           <IconeCoracao cor={r.liked ? cores.textoNoDestaque : cores.texto} tamanho={18} />
           <Text style={{ fontFamily: fonts.monoMedia, fontSize: 12, color: r.liked ? cores.textoNoDestaque : cores.texto }}>{r.likes || 0}</Text>
         </Pressable>
-        {horas ? <Text style={{ fontFamily: fonts.mono, fontSize: 12, color: cores.textoSuave }}>Zerou {horas}</Text> : null}
+        {horas ? <Text style={{ fontFamily: fonts.mono, fontSize: 12, color: cores.textoSuave }}>{tr('Zerou {0}', horas)}</Text> : null}
         {r.user_id !== meuId ? (
-          <Denunciar tipo="review" alvo={`${r.user_id}:${r.game_id ?? jogo?.igdb_id}`} descricao={`a review de @${r.username}`} compacto />
+          <Denunciar tipo="review" alvo={`${r.user_id}:${r.game_id ?? jogo?.igdb_id}`} descricao={tr('a review de @{0}', r.username)} compacto />
         ) : null}
         <Text style={{ flex: 1, textAlign: 'right', fontFamily: fonts.mono, fontSize: 12, color: cores.textoSuave }}>{tempoRelativo(r.updated_at)}</Text>
       </View>
@@ -392,8 +393,8 @@ export function ListaAtividades({ itens, setItens, carregarMais, temMais, carreg
     <View style={{ gap: 14 }}>
       {carregou && !carregando && itens.length === 0 ? vazio : null}
       {itens.map((i) => <CartaoAtividade key={i.event_id} item={i} aoMudar={trocar} />)}
-      {temMais ? <BotaoPequeno titulo="Carregar mais" onPress={carregarMais} desabilitado={carregando} /> : null}
-      {carregando ? <Text style={{ textAlign: 'center', color: cores.textoSuave }}>Carregando...</Text> : null}
+      {temMais ? <BotaoPequeno titulo={tr('Carregar mais')} onPress={carregarMais} desabilitado={carregando} /> : null}
+      {carregando ? <Text style={{ textAlign: 'center', color: cores.textoSuave }}>{tr('Carregando...')}</Text> : null}
     </View>
   );
 }

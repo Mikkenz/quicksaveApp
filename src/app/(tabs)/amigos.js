@@ -20,6 +20,7 @@ import {
   responderPedido,
 } from '../../lib/social';
 import { ALVO_TOQUE, useTheme } from '../../theme';
+import { tr } from '../../lib/idioma';
 
 function Secao({ titulo, children }) {
   return (
@@ -53,9 +54,9 @@ function BuscaPessoas({ texto, aoErro }) {
   }, [texto]);
 
   return (
-    <Secao titulo="Pessoas">
+    <Secao titulo={tr('Pessoas')}>
       {!buscando && itens.length === 0 ? (
-        <Texto suave style={{ fontSize: 15 }}>Ninguém encontrado.</Texto>
+        <Texto suave style={{ fontSize: 15 }}>{tr('Ninguém encontrado.')}</Texto>
       ) : null}
       {itens.map((p) => (
         <LinhaPessoa key={p.id} pessoa={p}>
@@ -75,7 +76,7 @@ function LinhaGrupo({ g }) {
   return (
     <Pressable
       role="link"
-      aria-label={`Grupo ${g.name}, ${g.members} ${g.members === 1 ? 'pessoa' : 'pessoas'}`}
+      aria-label={tr('Grupo {0}, {1} {2}', g.name, g.members, g.members === 1 ? tr('pessoa') : tr('pessoas'))}
       onPress={() => router.push(`/grupo/${g.id}`)}
       style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 8, minHeight: ALVO_TOQUE, borderBottomWidth: 2, borderColor: cores.divisor }}
     >
@@ -85,7 +86,7 @@ function LinhaGrupo({ g }) {
       <View style={{ flex: 1 }}>
         <Text style={{ fontFamily: fonts.display, fontSize: 16, color: cores.texto }} numberOfLines={1}>{g.name}</Text>
         <Text style={{ fontFamily: fonts.mono, fontSize: 12, color: cores.textoSuave }}>
-          {g.members} {g.members === 1 ? 'pessoa' : 'pessoas'}
+          {g.members} {g.members === 1 ? tr('pessoa') : tr('pessoas')}
         </Text>
       </View>
     </Pressable>
@@ -134,16 +135,16 @@ export default function Amigos() {
   if (precisaAutorizacao) {
     return (
       <Tela>
-        <CabecalhoAba titulo="Amigos" />
-        <AvisoResponsavel texto="Para adicionar amigos e entrar em grupos, seu responsável precisa autorizar. Enquanto isso, você pode usar o seu diário normalmente." />
+        <CabecalhoAba titulo={tr('Amigos')} />
+        <AvisoResponsavel texto={tr('Para adicionar amigos e entrar em grupos, seu responsável precisa autorizar. Enquanto isso, você pode usar o seu diário normalmente.')} />
       </Tela>
     );
   }
 
   return (
     <Tela>
-      <CabecalhoAba titulo="Amigos">
-        <CampoBusca valor={busca} onChange={setBusca} placeholder="Buscar pessoas por @ ou nome" />
+      <CabecalhoAba titulo={tr('Amigos')}>
+        <CampoBusca valor={busca} onChange={setBusca} placeholder={tr('Buscar pessoas por @ ou nome')} />
       </CabecalhoAba>
       <Aviso>{erro}</Aviso>
 
@@ -152,12 +153,12 @@ export default function Amigos() {
       ) : (
         <>
           {recebidos.length ? (
-            <Secao titulo={`Pedidos recebidos (${recebidos.length})`}>
+            <Secao titulo={tr('Pedidos recebidos ({0})', recebidos.length)}>
               {recebidos.map((p) => (
                 <LinhaPessoa key={p.id} pessoa={p}>
                   <View style={{ flexDirection: 'row', gap: 6 }}>
-                    <BotaoPequeno titulo="Aceitar" variante="primario" accessibilityLabel={`Aceitar pedido de @${p.username}`} onPress={() => acao(responderPedido(p.id, true))} />
-                    <BotaoPequeno titulo="Recusar" accessibilityLabel={`Recusar pedido de @${p.username}`} onPress={() => acao(responderPedido(p.id, false))} />
+                    <BotaoPequeno titulo={tr('Aceitar')} variante="primario" accessibilityLabel={tr('Aceitar pedido de @{0}', p.username)} onPress={() => acao(responderPedido(p.id, true))} />
+                    <BotaoPequeno titulo={tr('Recusar')} accessibilityLabel={tr('Recusar pedido de @{0}', p.username)} onPress={() => acao(responderPedido(p.id, false))} />
                   </View>
                 </LinhaPessoa>
               ))}
@@ -165,40 +166,40 @@ export default function Amigos() {
           ) : null}
 
           {convites.length ? (
-            <Secao titulo={`Convites para grupos (${convites.length})`}>
+            <Secao titulo={tr('Convites para grupos ({0})', convites.length)}>
               {convites.map((g) => (
                 <View key={g.id} style={{ gap: 8, paddingVertical: 8 }}>
                   <Texto style={{ fontSize: 16 }}>
-                    {g.invited_by ? `@${g.invited_by} convidou você para ` : 'Convite para '}
-                    <Text style={{ fontFamily: fonts.corpoForte }}>{g.name}</Text> ({g.members} {g.members === 1 ? 'pessoa' : 'pessoas'}).
+                    {g.invited_by ? tr('@{0} convidou você para ', g.invited_by) : tr('Convite para ')}
+                    <Text style={{ fontFamily: fonts.corpoForte }}>{g.name}</Text> ({g.members} {g.members === 1 ? tr('pessoa') : tr('pessoas')}).
                   </Texto>
                   <Texto suave style={{ fontSize: 14 }}>
-                    Ao entrar, as pessoas do grupo passam a ver os seus registros marcados como "Amigos".
+                    {tr('Ao entrar, as pessoas do grupo passam a ver os seus registros marcados como "Amigos".')}
                   </Texto>
                   <View style={{ flexDirection: 'row', gap: 8 }}>
-                    <BotaoPequeno titulo="Entrar no grupo" variante="primario" onPress={() => acao(responderConvite(g.id, true))} />
-                    <BotaoPequeno titulo="Recusar" onPress={() => acao(responderConvite(g.id, false))} />
+                    <BotaoPequeno titulo={tr('Entrar no grupo')} variante="primario" onPress={() => acao(responderConvite(g.id, true))} />
+                    <BotaoPequeno titulo={tr('Recusar')} onPress={() => acao(responderConvite(g.id, false))} />
                   </View>
                 </View>
               ))}
             </Secao>
           ) : null}
 
-          <Secao titulo="Grupos">
+          <Secao titulo={tr('Grupos')}>
             {membro.map((g) => <LinhaGrupo key={g.id} g={g} />)}
             <View style={{ marginTop: 8 }}>
-              <Botao titulo="Criar grupo" onPress={() => router.push('/grupo/novo')} />
+              <Botao titulo={tr('Criar grupo')} onPress={() => router.push('/grupo/novo')} />
             </View>
           </Secao>
 
-          <Secao titulo={`Amigos (${amigos.length})`}>
+          <Secao titulo={tr('Amigos ({0})', amigos.length)}>
             {amigos.map((a) => <LinhaPessoa key={a.id} pessoa={a} />)}
           </Secao>
 
           {enviados.length ? (
-            <Secao titulo={`Pedidos enviados (${enviados.length})`}>
+            <Secao titulo={tr('Pedidos enviados ({0})', enviados.length)}>
               {enviados.map((p) => (
-                <LinhaPessoa key={p.id} pessoa={p} subtitulo={`@${p.username} · aguardando`}>
+                <LinhaPessoa key={p.id} pessoa={p} subtitulo={tr('@{0} · aguardando', p.username)}>
                   <BotaoRelacao pessoa={p} relacao="sent" aoMudar={(n, e) => (e ? setErro(e) : recarregar())} />
                 </LinhaPessoa>
               ))}
@@ -206,10 +207,10 @@ export default function Amigos() {
           ) : null}
 
           {bloqueios.length ? (
-            <Secao titulo="Bloqueados">
+            <Secao titulo={tr('Bloqueados')}>
               {bloqueios.map((b) => (
                 <LinhaPessoa key={b.id} pessoa={b} aoTocar={() => {}}>
-                  <BotaoPequeno titulo="Desbloquear" accessibilityLabel={`Desbloquear @${b.username}`} onPress={() => acao(desbloquear(b.id))} />
+                  <BotaoPequeno titulo={tr('Desbloquear')} accessibilityLabel={tr('Desbloquear @{0}', b.username)} onPress={() => acao(desbloquear(b.id))} />
                 </LinhaPessoa>
               ))}
             </Secao>
