@@ -157,6 +157,7 @@ export function SugestaoDoDia() {
       <Cartao style={{ gap: 8 }}>
         <Rotulo>{tr('O que jogar hoje')}</Rotulo>
         <Texto suave style={{ fontSize: 15 }}>{tr('Não achamos uma sugestão nova para as suas plataformas hoje.')}</Texto>
+        <Botao titulo={tr('Escolher do meu jeito')} variante="primario" onPress={() => router.push('/o-que-jogar')} />
       </Cartao>
     );
   }
@@ -216,6 +217,8 @@ export function SugestaoDoDia() {
           />
         </View>
       )}
+
+      <Botao titulo={tr('Escolher do meu jeito')} variante="primario" onPress={() => router.push('/o-que-jogar')} />
 
       <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 4 }}>
         {registrado ? (

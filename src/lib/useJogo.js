@@ -3,12 +3,22 @@ import { supabase } from './supabase';
 import { carregarJogo } from './igdb';
 import { tr } from './idioma';
 
+// Jogos lidos antes de a página abrir
+const adiantados = new Map();
+
+/** Lê do banco o jogo que a pessoa pode abrir em seguida. */
+export async function adiantarJogo(id) {
+  if (adiantados.has(id)) return;
+  const { data } = await supabase.from('games').select('*').eq('igdb_id', id).maybeSingle();
+  if (data) adiantados.set(id, data);
+}
+
 /**
  * Carrega um jogo: primeiro o que já está no banco (rápido), depois a ficha completa
  * pela função "igdb" se ainda não tiver (resumo etc.).
  */
 export function useJogo(id) {
-  const [estado, setEstado] = useState({ jogo: null, carregando: true, erro: null });
+  const [estado, setEstado] = useState({ jogo: adiantados.get(Number(id)) ?? null, carregando: true, erro: null });
 
   useEffect(() => {
     let ativo = true;

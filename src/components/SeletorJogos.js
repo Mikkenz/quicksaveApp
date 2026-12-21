@@ -24,8 +24,8 @@ export function JogosAnexados({ jogos, largura = 64 }) {
   );
 }
 
-/** Escolhe até "maximo" jogos pela busca do IGDB. valor: [{ id, name, cover }] */
-export function SeletorJogos({ valor, onChange, maximo = 5 }) {
+/** Escolhe até "maximo" jogos pela busca do IGDB. valor: [{ id, name, cover }]. Sem "rotulo", é o de anexar jogos. */
+export function SeletorJogos({ valor, onChange, maximo = 5, rotulo, placeholder = tr('Buscar um jogo para anexar'), acao = tr('Anexar') }) {
   const { cores, fonts, borda } = useTheme();
   const [texto, setTexto] = useState('');
   const { itens, carregando } = useBuscaJogos(texto);
@@ -39,7 +39,7 @@ export function SeletorJogos({ valor, onChange, maximo = 5 }) {
 
   return (
     <View style={{ gap: 8 }}>
-      <Rotulo>{tr('Jogos anexados ({0}/{1})', valor.length, maximo)}</Rotulo>
+      <Rotulo>{rotulo || tr('Jogos anexados ({0}/{1})', valor.length, maximo)}</Rotulo>
       {valor.map((j) => (
         <View key={j.id} style={{ flexDirection: 'row', alignItems: 'center', gap: 10, borderWidth: 2, borderColor: cores.borda, borderRadius: 10, padding: 6, backgroundColor: cores.superficie }}>
           <Capa imageId={j.cover} nome={j.name} largura={32} tamanho="t_cover_small" />
@@ -54,18 +54,18 @@ export function SeletorJogos({ valor, onChange, maximo = 5 }) {
           </Pressable>
         </View>
       ))}
-      {cheio ? (
+      {cheio && rotulo ? null : cheio ? (
         <Texto suave style={{ fontSize: 14 }}>{tr('Limite de {0} jogos atingido.', maximo)}</Texto>
       ) : (
         <>
-          <CampoBusca valor={texto} onChange={setTexto} placeholder={tr('Buscar um jogo para anexar')} />
+          <CampoBusca valor={texto} onChange={setTexto} placeholder={placeholder} />
           {carregando ? <ActivityIndicator color={cores.link} /> : null}
           {texto.trim().length >= 2
             ? itens.slice(0, 6).map((j) => (
                 <Pressable
                   key={j.igdb_id}
                   role="button"
-                  aria-label={tr('Anexar {0}', j.name)}
+                  aria-label={`${acao} ${j.name}`}
                   onPress={() => adicionar(j)}
                   style={{ flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: ALVO_TOQUE, paddingVertical: 4, borderBottomWidth: 2, borderColor: cores.divisor }}
                 >
@@ -75,7 +75,7 @@ export function SeletorJogos({ valor, onChange, maximo = 5 }) {
                     <Text style={{ fontFamily: fonts.mono, fontSize: 11, color: cores.textoSuave }}>{anoDe(j.first_release) || ''}</Text>
                   </View>
                   <View style={{ borderWidth: borda.largura, borderColor: cores.borda, borderRadius: 8, paddingHorizontal: 10, paddingVertical: 4, backgroundColor: cores.primario }}>
-                    <Text style={{ fontFamily: fonts.display, fontSize: 13, color: cores.textoNoPrimario }}>{tr('Anexar')}</Text>
+                    <Text style={{ fontFamily: fonts.display, fontSize: 13, color: cores.textoNoPrimario }}>{acao}</Text>
                   </View>
                 </Pressable>
               ))

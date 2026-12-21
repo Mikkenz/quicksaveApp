@@ -2,7 +2,7 @@
 import { supabase } from './supabase';
 import { tr } from './idioma';
 
-async function chamar(corpo) {
+export async function chamar(corpo) {
   const { data, error } = await supabase.functions.invoke('igdb', { body: corpo });
   if (error) {
     let detalhe = null;
