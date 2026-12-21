@@ -3,7 +3,7 @@ import { ingles } from './idioma';
 
 // Ao mudar algo importante nos termos ou na privacidade (páginas no site),
 // troque esta versão: o app vai pedir um novo aceite a todo mundo.
-export const VERSAO_TERMOS = '2026-11-25';
+export const VERSAO_TERMOS = '2026-12-21';
 
 export const URL_TERMOS = `https://quicksavegames.com.br/app/${ingles ? 'terms' : 'termos'}`;
 export const URL_PRIVACIDADE = `https://quicksavegames.com.br/app/${ingles ? 'privacy' : 'privacidade'}`;
