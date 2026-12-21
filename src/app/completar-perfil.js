@@ -36,8 +36,9 @@ export default function CompletarPerfil() {
   const [erroGeral, setErroGeral] = useState(null);
   const [carregando, setCarregando] = useState(false);
   const [aceite, setAceite] = useState(false);
-  // Já tinha perfil e só os termos mudaram
-  const soTermos = Boolean(perfil?.username && privado?.birth_date && privado?.terms_version);
+  // Já tinha perfil e só os termos mudaram (criança sem e-mail do responsável ainda precisa preencher)
+  const faltaResponsavel = privado?.birth_date && idade(privado.birth_date) < IDADE_RESPONSAVEL && !privado?.guardian_email;
+  const soTermos = Boolean(perfil?.username && privado?.birth_date && privado?.terms_version && !faltaResponsavel);
   const disponibilidadeNova = useUsuarioDisponivel(usuario === perfil?.username ? '' : usuario);
   const disponibilidade = usuario && usuario === perfil?.username ? { status: 'livre' } : disponibilidadeNova;
   const primeiroNome = (perfil?.display_name || '').split(' ')[0];
@@ -77,7 +78,7 @@ export default function CompletarPerfil() {
       return;
     }
     // Menor de 12: manda o e-mail de autorização ao responsável (se falhar, dá para reenviar depois)
-    if (precisaResponsavel) await pedirAutorizacao();
+    if (precisaResponsavel && !soTermos) await pedirAutorizacao();
     await recarregarPerfil();
     // Perfil completo: o _layout troca para as abas
   }
@@ -91,20 +92,23 @@ export default function CompletarPerfil() {
           ? tr('Os termos de uso ou a política de privacidade mudaram. Leia e aceite para continuar.')
           : tr('Escolha como vão te encontrar no Quicksave.')}
       </Texto>
-      <CampoUsuario valor={usuario} onChange={setUsuario} estado={disponibilidade} />
-      <CamposIdade
-        nascimento={nascimento}
-        setNascimento={setNascimento}
-        responsavel={responsavel}
-        setResponsavel={setResponsavel}
-        erroData={erros.data}
-        erroResponsavel={erros.responsavel}
-      />
+      {/* Só os termos mudaram: o @ e a data de nascimento não podem ser trocados aqui */}
       {soTermos ? null : (
-        <View style={{ gap: 8 }}>
-          <Rotulo>{tr('Em quais plataformas você joga?')}</Rotulo>
-          <SeletorPlataformas valor={plataformas} onChange={setPlataformas} rotulo={tr('Em quais plataformas você joga?')} />
-        </View>
+        <>
+          <CampoUsuario valor={usuario} onChange={setUsuario} estado={disponibilidade} />
+          <CamposIdade
+            nascimento={nascimento}
+            setNascimento={setNascimento}
+            responsavel={responsavel}
+            setResponsavel={setResponsavel}
+            erroData={erros.data}
+            erroResponsavel={erros.responsavel}
+          />
+          <View style={{ gap: 8 }}>
+            <Rotulo>{tr('Em quais plataformas você joga?')}</Rotulo>
+            <SeletorPlataformas valor={plataformas} onChange={setPlataformas} rotulo={tr('Em quais plataformas você joga?')} />
+          </View>
+        </>
       )}
       <Caixa marcado={aceite} onChange={setAceite}>
         <Texto style={{ fontSize: 15, lineHeight: 21 }}>{tr('Li e aceito os termos de uso e a política de privacidade.')}</Texto>

@@ -88,7 +88,8 @@ export function AuthProvider({ children }) {
     const nascimento = privado?.birth_date;
     const anos = nascimento ? idade(nascimento) : null;
     const precisaResponsavel = anos !== null && anos < IDADE_RESPONSAVEL;
-    const aceitouTermos = privado?.terms_version === VERSAO_TERMOS;
+    // Versão é uma data: quem já aceitou uma mais nova em outro aparelho não aceita de novo
+    const aceitouTermos = (privado?.terms_version || '') >= VERSAO_TERMOS;
     const perfilCompleto = Boolean(
       perfil?.username && nascimento && (!precisaResponsavel || privado?.guardian_email) && aceitouTermos
     );
