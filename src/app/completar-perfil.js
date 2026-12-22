@@ -9,7 +9,7 @@ import { useAuth } from '../lib/auth';
 import { pedirAutorizacao } from '../lib/conta';
 import { supabase } from '../lib/supabase';
 import { VERSAO_TERMOS } from '../lib/termos';
-import { IDADE_RESPONSAVEL, erroEmail, idade, lerData } from '../lib/validacao';
+import { IDADE_RESPONSAVEL, erroEmail, escreverData, idade, lerData } from '../lib/validacao';
 import { tr } from '../lib/idioma';
 
 const MENSAGENS = {
@@ -20,17 +20,11 @@ const MENSAGENS = {
   termos_obrigatorios: tr('Para continuar, aceite os termos de uso e a política de privacidade.'),
 };
 
-function dataParaTexto(iso) {
-  if (!iso) return '';
-  const [a, m, d] = iso.split('-');
-  return `${d}/${m}/${a}`;
-}
-
 export default function CompletarPerfil() {
   const { perfil, privado, sessao, recarregarPerfil, sair } = useAuth();
   const [plataformas, setPlataformas] = useState(perfil?.platforms || []);
   const [usuario, setUsuario] = useState(perfil?.username || '');
-  const [nascimento, setNascimento] = useState(dataParaTexto(privado?.birth_date));
+  const [nascimento, setNascimento] = useState(escreverData(privado?.birth_date));
   const [responsavel, setResponsavel] = useState(privado?.guardian_email || '');
   const [erros, setErros] = useState({});
   const [erroGeral, setErroGeral] = useState(null);
@@ -45,7 +39,8 @@ export default function CompletarPerfil() {
 
   async function salvar() {
     setErroGeral(null);
-    const iso = lerData(nascimento);
+    // Só os termos mudaram: vai a data que já está guardada, sem passar pelo texto do campo
+    const iso = soTermos ? privado.birth_date : lerData(nascimento);
     const precisaResponsavel = iso && idade(iso) < IDADE_RESPONSAVEL;
     const e = {
       data: iso ? null : tr('Use o formato DD/MM/AAAA.'),

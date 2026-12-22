@@ -279,6 +279,29 @@ function ResumoDaSemana({ item }) {
   );
 }
 
+/** " com @sally e @rick": quem joga junto, já confirmado. */
+function Companhia({ pessoas }) {
+  const { cores, fonts } = useTheme();
+  if (!Array.isArray(pessoas) || !pessoas.length) return null;
+  // Até 3 nomes; acima disso, 2 e quantos faltam
+  const mostrados = pessoas.length > 3 ? pessoas.slice(0, 2) : pessoas;
+  const resto = pessoas.length - mostrados.length;
+  return (
+    <>
+      {tr(' com ')}
+      {mostrados.map((p, i) => (
+        <Text key={p.id}>
+          {i === 0 ? '' : i === mostrados.length - 1 && !resto ? tr(' e ') : ', '}
+          <Text role="link" onPress={() => router.push(`/u/${p.username}`)} style={{ fontFamily: fonts.display, color: cores.link }}>
+            @{p.username}
+          </Text>
+        </Text>
+      ))}
+      {resto ? tr(' e mais {0}', resto) : ''}
+    </>
+  );
+}
+
 export function CartaoAtividade({ item, aoMudar, comComentarios = true, reviewCompleta }) {
   const { cores, fonts } = useTheme();
   const meuId = useAuth().sessao?.user?.id;
@@ -303,6 +326,7 @@ export function CartaoAtividade({ item, aoMudar, comComentarios = true, reviewCo
               <Text role="link" onPress={() => router.push(`/jogo/${item.game_id}`)} style={{ fontFamily: fonts.display }}>
                 {item.game_name}
               </Text>
+              <Companhia pessoas={item.companions} />
             </Text>
             <Text style={{ fontFamily: fonts.mono, fontSize: 12, color: cores.textoSuave }}>{meta}</Text>
           </View>

@@ -36,6 +36,13 @@ export function lerData(texto) {
   return `${a}-${String(mes).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
 }
 
+/** O contrário de lerData: 'AAAA-MM-DD' vira DD/MM/AAAA (em inglês, MM/DD/AAAA). */
+export function escreverData(iso) {
+  if (!iso) return '';
+  const [a, m, d] = iso.split('-');
+  return ingles ? `${m}/${d}/${a}` : `${d}/${m}/${a}`;
+}
+
 /** Coloca as barras enquanto a pessoa digita a data. */
 export function mascaraData(texto) {
   const n = texto.replace(/\D/g, '').slice(0, 8);

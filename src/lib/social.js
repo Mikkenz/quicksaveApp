@@ -17,6 +17,10 @@ const MENSAGENS = {
   limite_comentarios: tr('Calma! Espere um pouco antes de comentar de novo.'),
   propria_review: tr('Você não pode curtir a sua própria review.'),
   sem_acesso: tr('Você não tem acesso a isso.'),
+  limite_marcados: tr('Dá para marcar até 8 amigos por jogo.'),
+  limite_marcacoes_dia: tr('Você já marcou muita gente hoje. Tente de novo amanhã.'),
+  marcacao_nao_encontrada: tr('Essa marcação não existe mais.'),
+  sem_registro: tr('Registre o jogo antes de marcar amigos.'),
   conta_suspensa: tr('Sua conta está suspensa: não é possível fazer isso agora.'),
 };
 
@@ -84,6 +88,13 @@ export async function atividade(eventId) {
   const itens = await lista('activity_feed', { p_scope: 'event', p_event: eventId, p_limit: 1 });
   return itens[0] || null;
 }
+
+// ---------- Marcar amigos num jogo (024_marcar_amigos.sql) ----------
+export const MAX_MARCADOS = 8;
+export const companhiaNoJogo = (jogo) => lista('play_companions', { p_game: jogo });
+export const amigosJogando = (jogo) => lista('friends_playing', { p_game: jogo });
+export const marcarAmigos = (jogo, novos, tirados) => rpc('tag_friends', { p_game: jogo, p_add: novos, p_remove: tirados });
+export const responderMarcacao = (jogo, pessoa, aceitar) => rpc('respond_play_tag', { p_game: jogo, p_user: pessoa, p_accept: aceitar });
 
 // ---------- Reações e comentários ----------
 export const REACOES = [
@@ -162,6 +173,12 @@ export function textoNotificacao(n) {
       return tr('{0} curtiu sua review{1}.', quem, n.game_name ? tr(' de {0}', n.game_name) : '');
     case 'group_activity':
       return `${quem} ${verboAtividade(n.event_type)} ${n.game_name || tr('um jogo')}${n.group_name ? ` · ${n.group_name}` : ''}.`;
+    case 'play_tag':
+      return n.tag_status === 'accepted'
+        ? tr('Você confirmou a marcação de {0} em {1}.', quem, n.game_name || tr('um jogo'))
+        : tr('{0} marcou você em {1}.', quem, n.game_name || tr('um jogo'));
+    case 'play_tag_accepted':
+      return tr('{0} confirmou a sua marcação em {1}.', quem, n.game_name || tr('um jogo'));
     case 'post_reply':
       return tr('{0} respondeu seu tópico{1}{2}.', quem, n.post_title ? ` "${n.post_title}"` : '', n.community_name ? tr(' em {0}', n.community_name) : '');
     case 'mod_action':
@@ -181,7 +198,7 @@ export function destinoNotificacao(n) {
   if (n.type === 'rewind') return '/rewinds';
   if (n.post_id) return `/topico/${n.post_id}`;
   if (n.event_id) return `/atividade/${n.event_id}`;
-  if (n.type === 'review_like' && n.game_id) return `/jogo/${n.game_id}`;
+  if (['review_like', 'play_tag', 'play_tag_accepted'].includes(n.type) && n.game_id) return `/jogo/${n.game_id}`;
   if (n.type === 'group_invite' && n.group_id) return `/grupo/${n.group_id}`;
   if (n.actor_username) return `/u/${n.actor_username}`;
   return null;
