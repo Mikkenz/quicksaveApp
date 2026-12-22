@@ -29,6 +29,8 @@ const MAX_POR_PESSOA = 4; // acima disso, vira "Você tem mais N avisos"
 const CATEGORIA: Record<string, string> = {
   friend_request: 'friends',
   friend_accepted: 'friends',
+  play_tag: 'friends',
+  play_tag_accepted: 'friends',
   comment: 'comments',
   reaction: 'reactions',
   review_like: 'reactions',
@@ -92,6 +94,19 @@ function montar(n: any, x: any, idioma: Idioma): Mensagem {
         url: destino(x.ator ? `/u/${x.ator}` : null),
         categoria,
       };
+    case 'play_tag': {
+      const nome = x.jogo ?? t('um jogo', 'a game');
+      return { titulo: t('Marcaram você', 'You were tagged'), texto: t(`${quem} marcou você em ${nome}.`, `${quem} tagged you in ${nome}.`), url: '/notificacoes', categoria };
+    }
+    case 'play_tag_accepted': {
+      const nome = x.jogo ?? t('um jogo', 'a game');
+      return {
+        titulo: t('Marcação confirmada', 'Tag confirmed'),
+        texto: t(`${quem} confirmou a sua marcação em ${nome}.`, `${quem} confirmed your tag in ${nome}.`),
+        url: destino(n.game_id ? `/jogo/${n.game_id}` : null),
+        categoria,
+      };
+    }
     case 'group_invite':
       return {
         titulo: t('Convite de grupo', 'Group invite'),

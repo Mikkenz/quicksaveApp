@@ -5,6 +5,7 @@ import { Aviso, Botao, Cartao, Rotulo, Texto, Titulo } from '../../components/ui
 import { TopoJogo } from '../../components/TopoJogo';
 import { Capa, Chip, CreditoIGDB, Opcoes } from '../../components/jogos';
 import { Estrelas } from '../../components/Estrelas';
+import { CompanhiaDoJogo } from '../../components/CompanhiaJogo';
 import { LojaJogo, temLoja } from '../../components/LojaJogo';
 import { useAuth } from '../../lib/auth';
 import { anoDe } from '../../lib/igdb';
@@ -41,6 +42,7 @@ export default function PaginaJogo() {
   const [salvando, setSalvando] = useState(false);
   const [aba, setAba] = useState('sobre');
   const [precos, setPrecos] = useState(null);
+  const [visitas, setVisitas] = useState(0);
 
   const recarregar = useCallback(async () => {
     if (!userId || !Number.isInteger(gameId)) return;
@@ -59,6 +61,7 @@ export default function PaginaJogo() {
   useFocusEffect(
     useCallback(() => {
       recarregar();
+      setVisitas((n) => n + 1);
     }, [recarregar])
   );
 
@@ -137,6 +140,8 @@ export default function PaginaJogo() {
                   <Estrelas valor={registro.rating} tamanho={22} />
                 </View>
               ) : null}
+
+              <CompanhiaDoJogo gameId={gameId} status={registro?.status} versao={visitas} />
 
               <Aviso>{aviso}</Aviso>
 

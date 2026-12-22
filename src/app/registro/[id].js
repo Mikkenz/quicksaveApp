@@ -4,6 +4,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { router, useLocalSearchParams } from 'expo-router';
 import { Aviso, Botao, Campo, LinkTexto, Rotulo, Texto, Titulo } from '../../components/ui';
 import { Caixa } from '../../components/CamposPerfil';
+import { CampoCompanhia } from '../../components/CompanhiaJogo';
 import { Capa, Opcoes } from '../../components/jogos';
 import { SeletorDataTermino, deData, paraData } from '../../components/DataAproximada';
 import { SeletorEstrelas } from '../../components/Estrelas';
@@ -12,6 +13,7 @@ import { useAuth } from '../../lib/auth';
 import { capasDoJogo } from '../../lib/igdb';
 import { listarPlataformas, rotuloPlataforma } from '../../lib/plataformas';
 import { useJogo } from '../../lib/useJogo';
+import { companhiaNoJogo, marcarAmigos } from '../../lib/social';
 import { STATUS, VISIBILIDADE, apagarRegistro, dataComPrecisao, dataCurta, meuRegistro, salvarRegistro } from '../../lib/registros';
 import { ALVO_TOQUE, sombra, useTheme } from '../../theme';
 import { tr } from '../../lib/idioma';
@@ -88,7 +90,7 @@ function EscolherCapa({ visivel, gameId, oficial, nome, valor, onEscolher, onFec
 }
 
 export default function Registrar() {
-  const { id, jaJoguei } = useLocalSearchParams();
+  const { id, jaJoguei, jogando } = useLocalSearchParams();
   const gameId = Number(id);
   const { sessao, menorDeIdade } = useAuth();
   const userId = sessao?.user?.id;
@@ -115,6 +117,10 @@ export default function Registrar() {
   const [termino, setTermino] = useState({ ano: null, mes: null, dia: null });
   const [editarData, setEditarData] = useState(false);
   const [dataMexida, setDataMexida] = useState(false);
+  // Amigos marcados: como estavam no banco e como estão na tela
+  const [marcadosAntes, setMarcadosAntes] = useState([]);
+  const [marcados, setMarcados] = useState([]);
+  const [recusados, setRecusados] = useState(new Set());
   const [erro, setErro] = useState(null);
   const [salvando, setSalvando] = useState(false);
   const [confirmarApagar, setConfirmarApagar] = useState(false);
@@ -124,7 +130,8 @@ export default function Registrar() {
     meuRegistro(userId, gameId).then((r) => {
       if (r) {
         setExiste(true);
-        setStatus(r.status);
+        // Veio de uma marcação confirmada: quem só tinha "Quero jogar" passa para "Jogando"
+        setStatus(jogando && r.status === 'wishlist' ? 'playing' : r.status);
         setPlataformaId(r.platform_id ?? null);
         setPlataformaTexto(r.platform);
         setCapa(r.custom_cover ?? null);
@@ -141,6 +148,12 @@ export default function Registrar() {
         setEditarData(true);
       }
       setCarregado(true);
+    });
+    companhiaNoJogo(gameId).then((l) => {
+      const meus = l.filter((m) => m.state === 'accepted' || m.state === 'sent');
+      setMarcadosAntes(meus);
+      setMarcados(meus);
+      setRecusados(new Set(l.filter((m) => m.state === 'declined').map((m) => m.id)));
     });
   }, [userId, gameId]);
 
@@ -182,8 +195,15 @@ export default function Registrar() {
     if (capaMexida) campos.custom_cover = capa;
     setSalvando(true);
     const r = await salvarRegistro(userId, gameId, campos);
+    let falha = r.erro;
+    // Em "Quero jogar", o banco já desfaz as marcações
+    if (!falha && status !== 'wishlist') {
+      const novos = marcados.filter((m) => !marcadosAntes.some((a) => a.id === m.id)).map((m) => m.id);
+      const tirados = marcadosAntes.filter((a) => !marcados.some((m) => m.id === a.id)).map((a) => a.id);
+      if (novos.length || tirados.length) falha = (await marcarAmigos(gameId, novos, tirados)).erro;
+    }
     setSalvando(false);
-    if (r.erro) setErro(r.erro);
+    if (falha) setErro(falha);
     else fechar();
   }
 
@@ -266,6 +286,10 @@ export default function Registrar() {
             }}
           />
         </View>
+
+        {status !== 'wishlist' ? (
+          <CampoCompanhia status={status} valor={marcados} recusados={recusados} onChange={setMarcados} />
+        ) : null}
 
         {pedeHoras ? (
           <Campo

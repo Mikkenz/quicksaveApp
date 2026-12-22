@@ -12,7 +12,7 @@ const CANAL = 'avisos';
 // Padrão de quem nunca mexeu nas preferências (igual ao banco)
 export const PREFS_PADRAO = { friends: true, comments: true, reactions: false, groups: true, weekly: true, rewind: true };
 export const TIPOS_AVISO = [
-  { chave: 'friends', rotulo: tr('Pedidos de amizade') },
+  { chave: 'friends', rotulo: tr('Amizades e marcações') },
   { chave: 'comments', rotulo: tr('Comentários') },
   { chave: 'reactions', rotulo: tr('Reações e curtidas') },
   { chave: 'groups', rotulo: tr('Grupos e comunidades') },
