@@ -99,10 +99,24 @@ npx.cmd eas-cli@latest update --branch preview --environment preview --message "
 ```
 Se a mudança adicionar biblioteca nativa, aí sim é preciso um APK novo (e subir a versão em `app.json`).
 
+### Testar no seu celular antes de liberar
+O perfil `teste` gera um APK que só recebe as atualizações do canal `teste`. Ele substitui o Quicksave normal no celular, sem apagar a conta.
+1. Uma vez por versão, gere e instale o APK de teste:
+```powershell
+npx.cmd eas-cli@latest build --profile teste --platform android
+```
+2. A cada mudança, mande só para o seu celular:
+```powershell
+npx.cmd eas-cli@latest update --branch teste --environment preview --message "o que mudou"
+```
+3. Aprovou? Libere para todo mundo com o comando do canal `preview`, logo acima.
+
+Para voltar ao app normal, instale o `quicksave.apk` da release por cima. Ele precisa ter sido gerado depois do APK de teste; se o Android recusar, desinstale antes.
+
 ### Lançar uma versão nova (ex.: 0.3.0)
 Cada versão em `app.json` só recebe as atualizações feitas com aquele mesmo número. Por isso dá para testar a versão nova sem que todo mundo receba.
-1. Suba a versão em `app.json` (ex.: `"version": "0.3.0"`) e gere o APK de teste com o comando acima.
-2. Teste com `eas update` (só quem tem o APK 0.3.0 recebe).
+1. Suba a versão em `app.json` (ex.: `"version": "0.3.0"`) e gere o APK com o perfil `teste`.
+2. Teste com `eas update --branch teste` (só o seu celular recebe).
 3. Quando estiver pronto: gere o APK final, publique a release no GitHub (passos 1 a 3) e, no SQL Editor, avise quem está na versão antiga:
 ```sql
 update public.app_versions set latest = '0.3.0', updated_at = now() where platform = 'android';
