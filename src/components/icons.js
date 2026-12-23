@@ -63,3 +63,6 @@ export const IconeCadeado = (p) => (
 export const IconeFechar = (p) => (
   <Base {...p}><Path d="M6 6l12 12M18 6L6 18" /></Base>
 );
+export const IconeEnviar = (p) => (
+  <Base {...p}><Path d="M12 20V5M5.5 11.5L12 5l6.5 6.5" /></Base>
+);

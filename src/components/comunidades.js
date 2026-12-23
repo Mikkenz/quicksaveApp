@@ -111,10 +111,10 @@ export function BotaoCurtir({ curtido, total, aoTocar, rotulo = tr('Curtir') }) 
 }
 
 /** Link de texto pequeno com área de toque de 44px (ações de moderação e autor). */
-export function Acao({ titulo, onPress, perigo }) {
+export function Acao({ titulo, rotulo, onPress, perigo }) {
   const { cores, fonts } = useTheme();
   return (
-    <Pressable role="button" onPress={onPress} style={{ minHeight: ALVO_TOQUE, justifyContent: 'center', paddingHorizontal: 6 }}>
+    <Pressable role="button" aria-label={rotulo} onPress={onPress} style={{ minHeight: ALVO_TOQUE, justifyContent: 'center', paddingHorizontal: 6 }}>
       <Text style={{ fontFamily: fonts.monoMedia, fontSize: 12, letterSpacing: 0.4, textTransform: 'uppercase', color: perigo ? cores.erro : cores.link }}>{titulo}</Text>
     </Pressable>
   );
