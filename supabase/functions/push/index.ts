@@ -37,6 +37,8 @@ const CATEGORIA: Record<string, string> = {
   group_invite: 'groups',
   group_activity: 'groups',
   post_reply: 'groups',
+  reply_reply: 'groups',
+  mention: 'groups',
   mod_action: 'groups',
   report: 'groups',
   rewind: 'rewind',
@@ -151,7 +153,27 @@ function montar(n: any, x: any, idioma: Idioma): Mensagem {
           `${quem} respondeu${x.topico ? ` "${x.topico}"` : ' seu tópico'}${x.comunidade ? ` em ${x.comunidade}` : ''}.`,
           `${quem} replied to ${x.topico ? `"${x.topico}"` : 'your topic'}${x.comunidade ? ` in ${x.comunidade}` : ''}.`,
         ),
-        url: destino(n.post_id ? `/topico/${n.post_id}` : null),
+        url: destino(n.post_id ? `/topico/${n.post_id}${n.reply_id ? `?resposta=${n.reply_id}` : ''}` : null),
+        categoria,
+      };
+    case 'reply_reply':
+      return {
+        titulo: t('Responderam você', 'New reply to you'),
+        texto: t(
+          `${quem} respondeu sua mensagem${x.topico ? ` no tópico "${x.topico}"` : ''}${x.comunidade ? ` em ${x.comunidade}` : ''}.`,
+          `${quem} replied to your message${x.topico ? ` in the topic "${x.topico}"` : ''}${x.comunidade ? ` in ${x.comunidade}` : ''}.`,
+        ),
+        url: destino(n.post_id ? `/topico/${n.post_id}${n.reply_id ? `?resposta=${n.reply_id}` : ''}` : null),
+        categoria,
+      };
+    case 'mention':
+      return {
+        titulo: t('Marcaram você', 'You were mentioned'),
+        texto: t(
+          `${quem} marcou você${x.topico ? ` no tópico "${x.topico}"` : ''}${x.comunidade ? ` em ${x.comunidade}` : ''}.`,
+          `${quem} mentioned you${x.topico ? ` in the topic "${x.topico}"` : ''}${x.comunidade ? ` in ${x.comunidade}` : ''}.`,
+        ),
+        url: destino(n.post_id ? `/topico/${n.post_id}${n.reply_id ? `?resposta=${n.reply_id}` : ''}` : null),
         categoria,
       };
     case 'mod_action':
@@ -267,7 +289,7 @@ Deno.serve(async (req) => {
   // Avisos do sino e o que eles citam
   const avisos = await porId<any>(
     'notifications',
-    'id, user_id, type, read_at, actor_id, event_id, group_id, game_id, post_id, community_id',
+    'id, user_id, type, read_at, actor_id, event_id, group_id, game_id, post_id, community_id, reply_id',
     fila.map((f) => f.notification_id),
   );
   const lista = [...avisos.values()];

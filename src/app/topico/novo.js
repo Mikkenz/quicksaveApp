@@ -5,6 +5,7 @@ import { Aviso, Botao, Campo, Rotulo, Tela, Texto } from '../../components/ui';
 import { Cabecalho } from '../../components/Cabecalho';
 import { Opcoes } from '../../components/jogos';
 import { SeletorJogos } from '../../components/SeletorJogos';
+import { ListaMencoes, useMencoes } from '../../components/Mencoes';
 import { MarcarSpoiler } from '../../components/Spoiler';
 import { TIPOS_TOPICO, criarTopico, editarTopico, topico } from '../../lib/comunidades';
 import { useTheme } from '../../theme';
@@ -21,11 +22,14 @@ export default function NovoTopico() {
   const [spoiler, setSpoiler] = useState(false);
   const [erro, setErro] = useState(null);
   const [salvando, setSalvando] = useState(false);
+  const [comunidadeDoTopico, setComunidadeDoTopico] = useState(null); // na edição, vem do próprio tópico
+  const mencoes = useMencoes({ texto, setTexto, comunidadeId: comunidadeId || comunidadeDoTopico, topicoId: editar ? Number(editar) : null });
 
   useEffect(() => {
     if (!editar) return;
     topico(Number(editar)).then((t) => {
       if (!t) return;
+      setComunidadeDoTopico(t.community_id);
       setTipo(t.kind);
       setTitulo(t.title);
       setTexto(t.body || '');
@@ -50,7 +54,7 @@ export default function NovoTopico() {
   }
 
   return (
-    <Tela>
+    <Tela rodape fixo={<ListaMencoes mencoes={mencoes} style={{ marginHorizontal: 12, marginBottom: 8 }} />}>
       <Cabecalho titulo={editar ? tr('Editar tópico') : tr('Novo tópico')} />
       {nomeComunidade ? <Texto suave style={{ fontSize: 15 }}>{tr('em {0}', nomeComunidade)}</Texto> : null}
 
@@ -62,6 +66,7 @@ export default function NovoTopico() {
       <View style={{ gap: 6 }}>
         <Rotulo>{tr('Texto')}</Rotulo>
         <TextInput
+          {...mencoes.campo}
           aria-label={tr('Texto do tópico')}
           value={texto}
           onChangeText={setTexto}

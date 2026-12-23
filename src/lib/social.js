@@ -181,6 +181,10 @@ export function textoNotificacao(n) {
       return tr('{0} confirmou a sua marcação em {1}.', quem, n.game_name || tr('um jogo'));
     case 'post_reply':
       return tr('{0} respondeu seu tópico{1}{2}.', quem, n.post_title ? ` "${n.post_title}"` : '', n.community_name ? tr(' em {0}', n.community_name) : '');
+    case 'reply_reply':
+      return tr('{0} respondeu sua mensagem{1}{2}.', quem, n.post_title ? tr(' no tópico "{0}"', n.post_title) : '', n.community_name ? tr(' em {0}', n.community_name) : '');
+    case 'mention':
+      return tr('{0} marcou você{1}{2}.', quem, n.post_title ? tr(' no tópico "{0}"', n.post_title) : '', n.community_name ? tr(' em {0}', n.community_name) : '');
     case 'mod_action':
       return tr('A moderação{0} removeu um conteúdo seu{1}.', n.community_name ? tr(' de {0}', n.community_name) : '', n.post_title ? tr(' no tópico "{0}"', n.post_title) : '');
     case 'rewind':
@@ -196,7 +200,7 @@ export function textoNotificacao(n) {
 export function destinoNotificacao(n) {
   if (n.type === 'report') return '/denuncias';
   if (n.type === 'rewind') return '/rewinds';
-  if (n.post_id) return `/topico/${n.post_id}`;
+  if (n.post_id) return `/topico/${n.post_id}${n.reply_id ? `?resposta=${n.reply_id}` : ''}`;
   if (n.event_id) return `/atividade/${n.event_id}`;
   if (['review_like', 'play_tag', 'play_tag_accepted'].includes(n.type) && n.game_id) return `/jogo/${n.game_id}`;
   if (n.type === 'group_invite' && n.group_id) return `/grupo/${n.group_id}`;

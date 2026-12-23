@@ -20,14 +20,17 @@ export function EspacoDoTeclado({ children, style }) {
 /**
  * rodape: telas sem a barra de abas. Reserva o espaço da barra de navegação do celular
  * para os últimos botões não ficarem atrás dela.
+ * fixo: o que fica parado embaixo, fora da rolagem, logo acima do teclado (ex.: a caixa de resposta).
+ * rolagem: propriedades extras da rolagem (ref, onScroll...).
  */
-export function Tela({ children, rolar = true, rodape = false, style, contentStyle }) {
+export function Tela({ children, rolar = true, rodape = false, fixo, rolagem, style, contentStyle }) {
   const { cores } = useTheme();
   const extra = rodape ? styles.conteudoRodape : null;
   const conteudo = rolar ? (
     <ScrollView
       contentContainerStyle={[styles.conteudo, extra, contentStyle]}
       keyboardShouldPersistTaps="handled"
+      {...rolagem}
     >
       {children}
     </ScrollView>
@@ -39,7 +42,10 @@ export function Tela({ children, rolar = true, rodape = false, style, contentSty
       style={[{ flex: 1, backgroundColor: cores.fundo }, style]}
       edges={rodape ? ['top', 'left', 'right', 'bottom'] : ['top', 'left', 'right']}
     >
-      <EspacoDoTeclado>{conteudo}</EspacoDoTeclado>
+      <EspacoDoTeclado>
+        {conteudo}
+        {fixo}
+      </EspacoDoTeclado>
     </SafeAreaView>
   );
 }

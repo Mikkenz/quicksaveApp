@@ -1,4 +1,5 @@
 // Comunidades, tópicos, respostas, moderação e denúncias (supabase/migrations/006_comunidades.sql).
+// Conversas ligadas e @ para marcar pessoas: 025_conversas_comunidades.sql.
 import { supabase } from './supabase';
 import { tr } from './idioma';
 
@@ -134,8 +135,27 @@ export const criarTopico = (comunidadeId, tipo, titulo, texto, jogos, spoiler = 
 export const editarTopico = (id, tipo, titulo, texto, jogos, spoiler = false) =>
   rpc('edit_post', { p_id: id, p_kind: tipo, p_title: titulo, p_body: texto, p_games: jogos, p_spoiler: spoiler });
 export const apagarTopico = (id) => rpc('delete_post', { p_id: id });
-export const responder = (topicoId, texto, jogos, spoiler = false) =>
-  rpc('create_reply', { p_post: topicoId, p_body: texto, p_games: jogos, p_spoiler: spoiler });
+/** respostaId: a mensagem respondida. Sem ela, começa uma conversa nova. */
+export const responder = (topicoId, texto, jogos, spoiler = false, respostaId = null) =>
+  rpc('create_reply', { p_post: topicoId, p_body: texto, p_games: jogos, p_spoiler: spoiler, ...(respostaId ? { p_reply_to: respostaId } : null) });
+/** Sugestões do @: quem está na conversa, amigos e membros. */
+export const pessoasParaMarcar = (comunidadeId, q, topicoId) =>
+  lista('mention_people', { p_community: comunidadeId, p_q: q, p_post: topicoId || null });
+
+/**
+ * Respostas em ordem → conversas: [{ id, inicio, respostas }].
+ * Se quem começou a conversa não aparece para você (bloqueio), a primeira resposta visível fica no lugar.
+ */
+export function agruparConversas(lista) {
+  const conversas = new Map();
+  for (const r of lista) {
+    const chave = r.parent_id || r.id;
+    const c = conversas.get(chave);
+    if (c) c.respostas.push(r);
+    else conversas.set(chave, { id: chave, inicio: r, respostas: [] });
+  }
+  return [...conversas.values()];
+}
 export const editarResposta = (id, texto, jogos, spoiler = false) =>
   rpc('edit_reply', { p_id: id, p_body: texto, p_games: jogos, p_spoiler: spoiler });
 export const apagarResposta = (id) => rpc('delete_reply', { p_id: id });
