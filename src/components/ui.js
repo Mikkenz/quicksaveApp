@@ -1,7 +1,20 @@
 import { forwardRef, useState } from 'react';
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { ALVO_TOQUE, sombra, useTheme } from '../theme';
+
+/**
+ * Encolhe junto com o teclado do celular, para o campo em uso não ficar atrás dele.
+ * O app ocupa a tela inteira, e assim o Android não encolhe a tela sozinho. Na web, o navegador já cuida disso.
+ */
+export function EspacoDoTeclado({ children, style }) {
+  if (Platform.OS === 'web') return <View style={[{ flex: 1 }, style]}>{children}</View>;
+  return (
+    <KeyboardAvoidingView behavior="padding" style={[{ flex: 1 }, style]}>
+      {children}
+    </KeyboardAvoidingView>
+  );
+}
 
 /** Tela com fundo creme, área segura e rolagem opcional. */
 /**
@@ -26,7 +39,7 @@ export function Tela({ children, rolar = true, rodape = false, style, contentSty
       style={[{ flex: 1, backgroundColor: cores.fundo }, style]}
       edges={rodape ? ['top', 'left', 'right', 'bottom'] : ['top', 'left', 'right']}
     >
-      {conteudo}
+      <EspacoDoTeclado>{conteudo}</EspacoDoTeclado>
     </SafeAreaView>
   );
 }

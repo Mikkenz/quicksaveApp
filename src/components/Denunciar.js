@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Modal, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Aviso, Botao, Rotulo, Texto, Titulo } from './ui';
+import { Aviso, Botao, EspacoDoTeclado, Rotulo, Texto, Titulo } from './ui';
 import { Opcoes } from './jogos';
 import { IconeBandeira } from './icons';
 import { MOTIVOS_DENUNCIA, denunciar } from '../lib/comunidades';
@@ -53,7 +53,7 @@ export function Denunciar({ tipo, alvo, descricao = tr('este conteúdo'), compac
       </Pressable>
 
       <Modal visible={aberto} transparent animationType="slide" onRequestClose={fechar} statusBarTranslucent>
-        <View style={{ flex: 1, justifyContent: 'flex-end', backgroundColor: cores.fundoMenu }}>
+        <EspacoDoTeclado style={{ justifyContent: 'flex-end', backgroundColor: cores.fundoMenu }}>
           <Pressable role="button" aria-label={tr('Fechar')} onPress={fechar} style={{ flex: 1 }} />
           <View
             role="dialog"
@@ -92,7 +92,7 @@ export function Denunciar({ tipo, alvo, descricao = tr('este conteúdo'), compac
               )}
             </ScrollView>
           </View>
-        </View>
+        </EspacoDoTeclado>
       </Modal>
     </>
   );
