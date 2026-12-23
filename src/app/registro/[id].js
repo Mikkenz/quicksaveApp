@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { ActivityIndicator, Modal, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { router, useLocalSearchParams } from 'expo-router';
-import { Aviso, Botao, Campo, LinkTexto, Rotulo, Texto, Titulo } from '../../components/ui';
+import { Aviso, Botao, Campo, EspacoDoTeclado, LinkTexto, Rotulo, Texto, Titulo } from '../../components/ui';
 import { Caixa } from '../../components/CamposPerfil';
 import { CampoCompanhia } from '../../components/CompanhiaJogo';
 import { Capa, Opcoes } from '../../components/jogos';
@@ -234,7 +234,8 @@ export default function Registrar() {
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: cores.fundo }} edges={['top', 'bottom']}>
-      <ScrollView contentContainerStyle={{ padding: 20, gap: 18 }} keyboardShouldPersistTaps="handled">
+      <EspacoDoTeclado>
+        <ScrollView contentContainerStyle={{ padding: 20, gap: 18 }} keyboardShouldPersistTaps="handled">
         <View style={{ flexDirection: 'row', gap: 14, alignItems: 'center' }}>
           <Pressable role="button" aria-label={tr('Trocar a capa no seu perfil')} onPress={() => jogo && setEscolherCapa(true)}>
             <Capa imageId={jogo?.cover_image_id} pessoal={capa} nome={jogo?.name} largura={104} />
@@ -367,7 +368,8 @@ export default function Registrar() {
         {existe ? (
           <Botao titulo={confirmarApagar ? tr('Toque de novo para apagar') : tr('Apagar registro')} onPress={apagar} desabilitado={salvando} />
         ) : null}
-      </ScrollView>
+        </ScrollView>
+      </EspacoDoTeclado>
     </SafeAreaView>
   );
 }
