@@ -11,6 +11,7 @@ export type Item = {
   preco: number | null;
   menor: number | null;
   moeda: string;
+  playAnywhere: boolean; // comprou no Xbox, joga também no PC
 };
 type Ficha = { title: string; url: string; prices: Record<string, string | null> };
 export type Consultar = (busca: 'by-steam-app-id' | 'by-slug', ids: (string | number)[]) => Promise<Record<string, Ficha | null>>;
@@ -55,7 +56,30 @@ function montarItem(pagina: Pagina, ficha: Ficha): Item | null {
   const preco = valor(ficha.prices?.currentRetail);
   const menor = valor(ficha.prices?.historicalRetail);
   if (preco === null && menor === null) return null;
-  return { rotulo: pagina.rotulo, plataformas: pagina.plataformas, url: ficha.url, preco, menor, moeda: ficha.prices?.currency ?? 'BRL' };
+  // A API não informa o Play Anywhere: o sinal é o título da página do Xbox terminar em "& PC"
+  const playAnywhere = pagina.plataformas.some((p) => p === 49 || p === 169) && /&\s*PC\s*$/i.test(ficha.title ?? '');
+  return { rotulo: pagina.rotulo, plataformas: pagina.plataformas, url: ficha.url, preco, menor, moeda: ficha.prices?.currency ?? 'BRL', playAnywhere };
+}
+
+// Como o título chama o Xbox (já sem espaços nem "&"). Jogos vendidos para Xbox e PC juntos terminam em "& PC".
+// O título vale mais que o endereço: "turok-xbox-one" é "Turok Xbox One & Series".
+const XBOX_NO_TITULO: Record<string, { rotulo: string; plataformas: number[] }> = {
+  xboxoneseries: { rotulo: 'Xbox One e Series', plataformas: [49, 169] },
+  xbox: { rotulo: 'Xbox One e Series', plataformas: [49, 169] },
+  xboxseries: { rotulo: 'Xbox Series', plataformas: [169] },
+  xboxone: { rotulo: 'Xbox One', plataformas: [49] },
+};
+
+/** A plataforma da página, se o título for o nome exato do jogo com aquela plataforma. Senão, null. */
+function plataformaDoTitulo(titulo: string, nomes: Set<string>, t: { final: string; rotulo: string; plataformas: number[] }) {
+  for (const nome of nomes) {
+    if (titulo === nome + igualar(t.final)) return { rotulo: t.rotulo, plataformas: t.plataformas };
+    if (t.final.startsWith('xbox') && titulo.startsWith(nome)) {
+      const xbox = XBOX_NO_TITULO[titulo.slice(nome.length).replace(/pc$/, '')];
+      if (xbox) return xbox;
+    }
+  }
+  return null;
 }
 
 /**
@@ -101,11 +125,9 @@ export async function descobrirPaginas(
     const r = await consultar('by-slug', tentativas.map((t) => t.slug));
     for (const t of tentativas) {
       const ficha = r[t.slug];
-      if (!ficha || achadas.some((a) => a.pagina.rotulo === t.rotulo)) continue;
-      const titulo = igualar(ficha.title);
-      if ([...nomes].some((n) => titulo === n + igualar(t.final))) {
-        achadas.push({ pagina: { slug: t.slug, rotulo: t.rotulo, plataformas: t.plataformas }, ficha });
-      }
+      const plataforma = ficha && plataformaDoTitulo(igualar(ficha.title), nomes, t);
+      if (!plataforma || achadas.some((a) => a.pagina.rotulo === plataforma.rotulo)) continue;
+      achadas.push({ pagina: { slug: t.slug, ...plataforma }, ficha });
     }
   }
 

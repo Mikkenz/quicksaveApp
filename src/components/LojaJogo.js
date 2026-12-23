@@ -35,8 +35,15 @@ function LinhaPreco({ item, nomeJogo }) {
       }}
     >
       <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10 }}>
-        <View style={{ flexShrink: 1, borderWidth: 2, borderColor: cores.borda, borderRadius: 8, paddingHorizontal: 8, paddingVertical: 3, backgroundColor: CORES[item.plataformas[0]] || cores.primario }}>
-          <Text style={{ fontFamily: fonts.display, fontSize: 14, color: '#ffffff' }}>{tr(item.rotulo)}</Text>
+        <View style={{ flex: 1, flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 6 }}>
+          <View style={{ maxWidth: '100%', borderWidth: 2, borderColor: cores.borda, borderRadius: 8, paddingHorizontal: 8, paddingVertical: 3, backgroundColor: CORES[item.plataformas[0]] || cores.primario }}>
+            <Text style={{ fontFamily: fonts.display, fontSize: 14, color: '#ffffff' }}>{tr(item.rotulo)}</Text>
+          </View>
+          {item.playAnywhere ? (
+            <View style={{ borderWidth: 2, borderColor: cores.borda, borderRadius: 7, paddingHorizontal: 7, paddingVertical: 3 }}>
+              <Text style={{ fontFamily: fonts.monoMedia, fontSize: 11, color: cores.texto }}>Play Anywhere</Text>
+            </View>
+          ) : null}
         </View>
         <Text style={{ fontFamily: fonts.display, fontSize: item.preco === null ? 15 : 22, color: cores.texto }}>
           {item.preco === null ? tr('Sem oferta agora') : dinheiro(item.preco, item.moeda)}
