@@ -3,6 +3,7 @@ import { ActivityIndicator, Linking, Text, View } from 'react-native';
 import { Aviso, Botao, LinkTexto, Rotulo, Texto } from './ui';
 import { BotaoPequeno } from './social';
 import { precosDaLoja } from '../lib/igdb';
+import { tempoRelativo } from '../lib/social';
 import { useTheme } from '../theme';
 import { LOCAL, tr } from '../lib/idioma';
 
@@ -67,22 +68,22 @@ function LinhaPreco({ item, nomeJogo }) {
 /**
  * Aba "Loja" da página do jogo: o menor preço em loja oficial de cada plataforma, pelo GG.deals.
  * As plataformas da pessoa vêm primeiro. O GG.deals exige que os botões e o crédito levem ao site deles.
- * itens e setItens ficam na página, para trocar de aba sem consultar de novo.
+ * precos ({ itens, em }) fica na página, para trocar de aba sem consultar de novo.
  */
-export function LojaJogo({ jogo, minhasPlataformas = [], itens, setItens }) {
-  const { cores } = useTheme();
+export function LojaJogo({ jogo, minhasPlataformas = [], precos, setPrecos }) {
+  const { cores, fonts } = useTheme();
   const [erro, setErro] = useState(null);
 
   const buscar = useCallback(async () => {
     setErro(null);
     const r = await precosDaLoja(jogo.igdb_id);
     if (r.erro) setErro(r.erro);
-    else setItens(r.itens);
-  }, [jogo.igdb_id, setItens]);
+    else setPrecos(r);
+  }, [jogo.igdb_id, setPrecos]);
 
   useEffect(() => {
-    if (!itens) buscar();
-  }, [itens, buscar]);
+    if (!precos) buscar();
+  }, [precos, buscar]);
 
   if (erro) {
     return (
@@ -92,8 +93,9 @@ export function LojaJogo({ jogo, minhasPlataformas = [], itens, setItens }) {
       </View>
     );
   }
-  if (!itens) return <ActivityIndicator color={cores.link} />;
+  if (!precos) return <ActivityIndicator color={cores.link} />;
 
+  const { itens, em } = precos;
   const minhas = new Set(minhasPlataformas.flatMap((p) => [p, RODA_TAMBEM[p]]).filter(Boolean));
   const daPessoa = itens.filter((i) => i.plataformas.some((p) => minhas.has(p)));
   const outras = itens.filter((i) => !daPessoa.includes(i));
@@ -101,7 +103,18 @@ export function LojaJogo({ jogo, minhasPlataformas = [], itens, setItens }) {
 
   return (
     <View style={{ gap: 16 }}>
-      {itens.length === 0 ? <Texto suave>{tr('Nenhum preço encontrado para este jogo.')}</Texto> : null}
+      {itens.length ? (
+        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10, marginVertical: -12 }}>
+          <LinkTexto
+            titulo={tr('Preços: GG.deals')}
+            style={{ fontFamily: fonts.mono, fontSize: 12 }}
+            onPress={() => Linking.openURL(itens[0].url)}
+          />
+          {em ? <Text style={{ fontFamily: fonts.mono, fontSize: 12, color: cores.textoSuave }}>{tempoRelativo(em)}</Text> : null}
+        </View>
+      ) : (
+        <Texto suave>{tr('Nenhum preço encontrado para este jogo.')}</Texto>
+      )}
       {daPessoa.length ? (
         <View style={{ gap: 8 }}>
           <Rotulo>{tr('Suas plataformas')}</Rotulo>
@@ -112,11 +125,6 @@ export function LojaJogo({ jogo, minhasPlataformas = [], itens, setItens }) {
         <View style={{ gap: 8 }}>
           <Rotulo>{daPessoa.length ? tr('Outras plataformas') : tr('Plataformas')}</Rotulo>
           {outras.map(linha)}
-        </View>
-      ) : null}
-      {itens.length ? (
-        <View style={{ alignItems: 'center' }}>
-          <LinkTexto titulo={tr('Preços: GG.deals')} onPress={() => Linking.openURL('https://gg.deals/')} />
         </View>
       ) : null}
     </View>
