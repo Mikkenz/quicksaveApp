@@ -243,6 +243,23 @@ async function capas(idBruto: unknown, userId: string) {
 // ---------- loja (preços do GG.deals) ----------
 const LOJA_VALIDADE_MS = 30 * 24 * 60 * 60 * 1000; // procura de novo as páginas do jogo a cada 30 dias
 const LOJA_VAZIA_MS = 3 * 24 * 60 * 60 * 1000; // sem nenhuma página: tenta de novo em 3 dias
+const PRECO_VALIDADE_MS = 4 * 60 * 60 * 1000; // o último preço vale 4 horas
+
+/** O último preço do jogo, se tiver menos de 4 horas. Se a tabela falhar, consulta o GG.deals normalmente. */
+async function precoGuardado(id: number) {
+  const { data, error } = await admin.from('store_prices').select('items, fetched_at').eq('game_id', id).maybeSingle();
+  if (error) console.warn('loja: ler preço guardado:', error.message);
+  if (!data || !Array.isArray(data.items) || Date.now() - new Date(data.fetched_at).getTime() >= PRECO_VALIDADE_MS) return null;
+  return { itens: data.items, em: data.fetched_at };
+}
+
+/** Troca o preço guardado pelo de agora (uma linha por jogo, sem histórico). */
+async function guardarPreco(id: number, itens: unknown[]) {
+  const em = new Date().toISOString();
+  const { error } = await admin.from('store_prices').upsert({ game_id: id, items: itens, fetched_at: em });
+  if (error) console.warn('loja: guardar preço:', error.message);
+  return { itens, em };
+}
 
 async function loja(idBruto: unknown, userId: string) {
   const id = Number(idBruto);
@@ -268,7 +285,8 @@ async function loja(idBruto: unknown, userId: string) {
     const paginas = Array.isArray(g.store_slugs) ? g.store_slugs : [];
     const idadeMs = g.store_checked_at ? Date.now() - new Date(g.store_checked_at).getTime() : Infinity;
     if (idadeMs < (paginas.length ? LOJA_VALIDADE_MS : LOJA_VAZIA_MS)) {
-      return { itens: await precosDasPaginas(paginas, consultar) };
+      if (!paginas.length) return { itens: [] };
+      return (await precoGuardado(id)) ?? (await guardarPreco(id, await precosDasPaginas(paginas, consultar)));
     }
 
     // Sem resposta do IGDB, tenta só pelo nome e não grava, para procurar direito na próxima vez
@@ -287,7 +305,8 @@ async function loja(idBruto: unknown, userId: string) {
       if (erroGravar) console.error('loja: gravar:', erroGravar.message);
     }
     console.log(`loja: jogo ${id}, ${r.paginas.length} páginas`);
-    return { itens: r.itens };
+    // Sem o IGDB a lista pode estar incompleta: mostra, mas não guarda
+    return steam ? await guardarPreco(id, r.itens) : { itens: r.itens, em: new Date().toISOString() };
   } catch (e) {
     const msg = (e as Error).message;
     console.error('loja:', msg);

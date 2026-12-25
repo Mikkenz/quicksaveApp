@@ -1,7 +1,7 @@
 // Preços da aba "Loja", pela API do GG.deals (https://gg.deals/api/prices/).
 // - Cada plataforma tem uma página própria lá: o nome do jogo no PC + um final ("-ps4-ps5", "-xbox-series"...).
 // - Regras deles: crédito com link em toda tela com preços, e os botões só podem levar às páginas do GG.deals.
-// - Só guardamos no banco o endereço das páginas (store_slugs). Os preços são consultados na hora.
+// - Guardamos o endereço das páginas (games.store_slugs) e só o último preço, por 4 horas (store_prices). Sem histórico.
 
 export type Pagina = { slug: string; rotulo: string; plataformas: number[] };
 export type Item = {

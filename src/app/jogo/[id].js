@@ -155,7 +155,7 @@ export default function PaginaJogo() {
               <Opcoes rotulo={tr('Partes da página')} colunas={abas.length} opcoes={abas} valor={aba} onChange={setAba} />
 
               {aba === 'loja' ? (
-                <LojaJogo jogo={jogo} minhasPlataformas={perfil?.platforms} itens={precos} setItens={setPrecos} />
+                <LojaJogo jogo={jogo} minhasPlataformas={perfil?.platforms} precos={precos} setPrecos={setPrecos} />
               ) : null}
 
               {aba === 'sobre' && jogo.platforms?.length ? (
