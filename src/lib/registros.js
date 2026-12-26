@@ -79,6 +79,45 @@ export async function meusRegistros(userId, { status, comReview, limite = 50 } =
   return data || [];
 }
 
+const PAGINA_TOTAIS = 1000; // o Supabase devolve no máximo 1000 linhas por pedido
+
+/** Totais do perfil: todos os registros que você pode ver, sem limite de quantidade. null se falhar. */
+export async function totaisDoPerfil(userId) {
+  const reviews = supabase
+    .from('logs')
+    .select('game_id', { count: 'exact', head: true })
+    .eq('user_id', userId)
+    .not('review', 'is', null)
+    .neq('review', '');
+  const contarJogos = async () => {
+    const t = { jogos: 0, zerados: 0, horas: 0 };
+    for (let de = 0; ; de += PAGINA_TOTAIS) {
+      const { data, error } = await supabase
+        .from('logs')
+        .select('status, hours_played')
+        .eq('user_id', userId)
+        .neq('status', 'wishlist')
+        .order('game_id')
+        .range(de, de + PAGINA_TOTAIS - 1);
+      if (error) throw error;
+      for (const r of data) {
+        t.jogos += 1;
+        if (r.status === 'finished') t.zerados += 1;
+        if (r.status === 'finished' || r.status === 'dropped') t.horas += r.hours_played || 0;
+      }
+      if (data.length < PAGINA_TOTAIS) return t;
+    }
+  };
+  try {
+    const [t, r] = await Promise.all([contarJogos(), reviews]);
+    if (r.error) throw r.error;
+    return { ...t, reviews: r.count ?? 0 };
+  } catch (e) {
+    console.warn('totaisDoPerfil:', e?.message);
+    return null;
+  }
+}
+
 export async function estatisticasJogo(gameId) {
   const { data } = await supabase.rpc('game_stats', { p_game: gameId });
   return Array.isArray(data) ? data[0] : data;

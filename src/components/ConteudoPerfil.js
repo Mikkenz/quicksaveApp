@@ -6,11 +6,11 @@ import { Capa, Opcoes } from './jogos';
 import { Estrelas } from './Estrelas';
 import { ListaAtividades } from './social';
 import { ConteudoSpoiler } from './Spoiler';
-import { dataCurta, favoritosDe, meusRegistros, rotuloStatus } from '../lib/registros';
+import { dataCurta, favoritosDe, meusRegistros, rotuloStatus, totaisDoPerfil } from '../lib/registros';
 import { feedPessoa } from '../lib/social';
 import { useFeed } from '../lib/useFeed';
-import { ALVO_TOQUE, useTheme } from '../theme';
-import { tr } from '../lib/idioma';
+import { ALVO_TOQUE, palette, useTheme } from '../theme';
+import { LOCAL, tr } from '../lib/idioma';
 
 const ABAS = [
   { valor: 'atividade', rotulo: tr('Atividade') },
@@ -48,13 +48,51 @@ function AtividadePessoa({ userId, meu }) {
   );
 }
 
-function Numero({ valor, rotulo }) {
-  const { cores, fonts } = useTheme();
+const COLUNAS = [
+  { chave: 'jogos', rotulo: tr('Jogos') },
+  { chave: 'zerados', rotulo: tr('Zerados') },
+  { chave: 'horas', rotulo: tr('Horas') },
+  { chave: 'reviews', rotulo: tr('Reviews') },
+];
+
+/** Quadro com os totais do perfil: cabeçalho lilás e os números embaixo. */
+function Totais({ totais }) {
+  const { cores, fonts, borda } = useTheme();
+  const raio = borda.raioCartao - borda.largura;
   return (
-    <View style={{ flex: 1, alignItems: 'center', paddingVertical: 10 }}>
-      <Text style={{ fontFamily: fonts.display, fontSize: 22, color: cores.texto }}>{valor}</Text>
-      <Text style={{ fontFamily: fonts.mono, fontSize: 10, letterSpacing: 0.6, textTransform: 'uppercase', color: cores.textoSuave, textAlign: 'center' }}>{rotulo}</Text>
-    </View>
+    <Cartao style={{ padding: 0 }}>
+      <View
+        style={{
+          flexDirection: 'row',
+          backgroundColor: palette.lilas,
+          borderBottomWidth: borda.largura,
+          borderColor: cores.borda,
+          borderTopLeftRadius: raio,
+          borderTopRightRadius: raio,
+        }}
+      >
+        {COLUNAS.map((c) => (
+          <View key={c.chave} style={{ flex: 1, paddingVertical: 7, paddingHorizontal: 2 }}>
+            <Text numberOfLines={1} adjustsFontSizeToFit style={{ fontFamily: fonts.display, fontSize: 13, color: palette.tinta, textAlign: 'center' }}>{c.rotulo}</Text>
+          </View>
+        ))}
+      </View>
+      <View style={{ flexDirection: 'row' }}>
+        {COLUNAS.map((c, i) => {
+          const valor = totais ? totais[c.chave].toLocaleString(LOCAL) : '–';
+          return (
+            <View
+              key={c.chave}
+              accessible
+              accessibilityLabel={`${c.rotulo}: ${valor}`}
+              style={{ flex: 1, paddingVertical: 10, paddingHorizontal: 2, borderLeftWidth: i ? 2 : 0, borderColor: cores.divisor }}
+            >
+              <Text numberOfLines={1} adjustsFontSizeToFit style={{ fontFamily: fonts.display, fontSize: 22, color: cores.texto, textAlign: 'center' }}>{valor}</Text>
+            </View>
+          );
+        })}
+      </View>
+    </Cartao>
   );
 }
 
@@ -94,12 +132,14 @@ export function ConteudoPerfil({ userId, meu, children }) {
   const { cores, borda } = useTheme();
   const [registros, setRegistros] = useState([]);
   const [favoritos, setFavoritos] = useState([]);
+  const [totais, setTotais] = useState(null);
   const [aba, setAba] = useState('diario');
   const [carregou, setCarregou] = useState(false);
 
   useFocusEffect(
     useCallback(() => {
       if (!userId) return;
+      totaisDoPerfil(userId).then((t) => t && setTotais(t));
       Promise.all([meusRegistros(userId, { limite: 500 }), favoritosDe(userId)]).then(([regs, favs]) => {
         setRegistros(regs);
         setFavoritos(favs);
@@ -108,19 +148,6 @@ export function ConteudoPerfil({ userId, meu, children }) {
     }, [userId])
   );
 
-  const ano = new Date().getFullYear();
-  const numeros = useMemo(() => {
-    const doAno = registros.filter((r) =>
-      [r.started_at, r.finished_at, r.created_at].some((d) => d && String(d).startsWith(String(ano)))
-    );
-    return {
-      ano: doAno.filter((r) => r.status !== 'wishlist').length,
-      zerados: registros.filter((r) => r.status === 'finished').length,
-      horas: doAno.reduce((soma, r) => soma + (['finished', 'dropped'].includes(r.status) ? r.hours_played || 0 : 0), 0),
-      reviews: registros.filter((r) => r.review).length,
-    };
-  }, [registros, ano]);
-
   const lista = useMemo(() => {
     if (aba === 'reviews') return registros.filter((r) => r.review);
     if (aba === 'quero') return registros.filter((r) => r.status === 'wishlist');
@@ -128,19 +155,10 @@ export function ConteudoPerfil({ userId, meu, children }) {
   }, [registros, aba]);
 
   const vagas = [1, 2, 3, 4].map((p) => favoritos.find((f) => f.position === p));
-  const divisor = <View style={{ width: 2, backgroundColor: cores.divisor }} />;
 
   return (
     <>
-      <Cartao style={{ flexDirection: 'row', padding: 0 }}>
-        <Numero valor={numeros.ano} rotulo={tr('Jogos {0}', ano)} />
-        {divisor}
-        <Numero valor={numeros.zerados} rotulo={tr('Zerados')} />
-        {divisor}
-        <Numero valor={numeros.horas} rotulo={tr('Horas {0}', ano)} />
-        {divisor}
-        <Numero valor={numeros.reviews} rotulo={tr('Reviews')} />
-      </Cartao>
+      <Totais totais={totais} />
 
       {children}
 
