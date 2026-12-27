@@ -7,6 +7,7 @@ import { Estrelas } from './Estrelas';
 import { ListaAtividades } from './social';
 import { ConteudoSpoiler } from './Spoiler';
 import { dataCurta, favoritosDe, meusRegistros, rotuloStatus, totaisDoPerfil } from '../lib/registros';
+import { nomesPlataformas } from '../lib/plataformas';
 import { feedPessoa } from '../lib/social';
 import { useFeed } from '../lib/useFeed';
 import { ALVO_TOQUE, palette, useTheme } from '../theme';
@@ -100,6 +101,9 @@ function LinhaRegistro({ r, aba, meu }) {
   const { cores, fonts } = useTheme();
   const mostraHoras = r.status === 'playing' ? r.hours_played > 0 : ['finished', 'dropped'].includes(r.status) && r.hours_played != null;
   const horas = mostraHoras ? ` · ${r.hours_played} h` : '';
+  // Duas ou mais plataformas: o total em cima e uma linha para cada
+  const varias = r.status !== 'wishlist' && r.platform_hours?.length ? r.platform_hours : null;
+  const plataformas = varias ? '' : nomesPlataformas(r);
   return (
     <Pressable
       role="link"
@@ -119,7 +123,8 @@ function LinhaRegistro({ r, aba, meu }) {
           </ConteudoSpoiler>
         ) : (
           <Text style={{ fontFamily: fonts.mono, fontSize: 12, color: cores.textoSuave }}>
-            {rotuloStatus(r.status)}{horas}{r.platform ? ` · ${r.platform}` : ''}{meu && r.visibility === 'public' ? ` · ${tr('Todos#visibilidade')}` : ''}
+            {rotuloStatus(r.status)}{horas}{plataformas ? ` · ${plataformas}` : ''}{meu && r.visibility === 'public' ? ` · ${tr('Todos#visibilidade')}` : ''}
+            {varias?.map((p) => `\n${p.name || tr('Sem plataforma')}${p.hours ? `: ${p.hours} h` : ''}`)}
           </Text>
         )}
       </View>

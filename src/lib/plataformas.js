@@ -4,16 +4,18 @@ import { sincronizarPlataformas } from './igdb';
 import { tr } from './idioma';
 
 // As quatro da geração atual, sempre à mostra, com a cor de cada marca.
-// O nome é o mesmo do IGDB; o id vem da tabela platforms.
+// O nome e o id são os do IGDB.
 export const PRINCIPAIS = [
-  { nome: 'PC (Microsoft Windows)', rotulo: 'PC', cor: '#000000' },
-  { nome: 'Xbox Series X|S', rotulo: 'Xbox Series', cor: '#107c10' },
-  { nome: 'PlayStation 5', rotulo: 'PlayStation 5', cor: '#003791' },
+  { id: 6, nome: 'PC (Microsoft Windows)', rotulo: 'PC', cor: '#000000' },
+  { id: 169, nome: 'Xbox Series X|S', rotulo: 'Xbox Series', cor: '#107c10' },
+  { id: 167, nome: 'PlayStation 5', rotulo: 'PlayStation 5', cor: '#003791' },
   // Vermelho da Nintendo um pouco mais escuro para o texto branco ter contraste AA
-  { nome: 'Nintendo Switch 2', rotulo: 'Switch 2', cor: '#cc0011' },
+  { id: 508, nome: 'Nintendo Switch 2', rotulo: 'Switch 2', cor: '#cc0011' },
 ];
 
 export const corDaMarca = (nome) => PRINCIPAIS.find((p) => p.nome === nome)?.cor || null;
+
+export const corDaPlataforma = (id) => PRINCIPAIS.find((p) => p.id === id)?.cor || null;
 
 /** Nome curto para os botões: "PS4" em vez de "PlayStation 4". */
 export function rotuloPlataforma(p) {
@@ -60,3 +62,33 @@ export const normalizar = (s) =>
     .normalize('NFD')
     .replace(/[̀-ͯ]/g, '')
     .toLowerCase();
+
+// ---------------------------------------------------------------
+// Plataformas de um registro: [{ id, name, hours }]. A primeira é a principal.
+// No banco, a lista (platform_hours) só existe com duas ou mais; com uma, valem as colunas de sempre.
+// ---------------------------------------------------------------
+export const MAX_PLATAFORMAS = 10;
+
+export function plataformasDoRegistro(r) {
+  if (r?.platform_hours?.length) return r.platform_hours;
+  if (!r || (!r.platform && r.hours_played == null)) return [];
+  return [{ id: r.platform_id ?? null, name: r.platform || null, hours: r.hours_played ?? null }];
+}
+
+/** "Switch 2 + Xbox Series" */
+export const nomesPlataformas = (r) => plataformasDoRegistro(r).map((p) => p.name).filter(Boolean).join(' + ');
+
+/** Soma das horas, ou null se nenhuma plataforma tem horas. */
+export const somaHoras = (lista) => (lista.some((p) => p.hours != null) ? lista.reduce((t, p) => t + (p.hours || 0), 0) : null);
+
+/** Colunas do registro para salvar. tinhaLista: o registro já tinha duas ou mais plataformas. */
+export function camposPlataformas(lista, tinhaLista) {
+  const campos = {
+    platform: lista[0]?.name ?? null,
+    platform_id: lista[0]?.id ?? null,
+    hours_played: somaHoras(lista),
+  };
+  if (lista.length > 1) campos.platform_hours = lista.map(({ id, name, hours }) => ({ id, name, hours }));
+  else if (tinhaLista) campos.platform_hours = null;
+  return campos;
+}

@@ -7,11 +7,12 @@ import { Cabecalho } from '../components/Cabecalho';
 import { Capa, Opcoes } from '../components/jogos';
 import { Caixa } from '../components/CamposPerfil';
 import { SeletorEstrelas } from '../components/Estrelas';
+import { EtiquetaPlataforma } from '../components/PlataformasHoras';
 import { CampoBusca, useBuscaJogos } from '../components/busca';
 import { IconeFechar } from '../components/icons';
 import { useAuth } from '../lib/auth';
 import { meuRegistro } from '../lib/registros';
-import { jogosDaSemana, rotuloSemana, salvarSemana, semanaDoResumo } from '../lib/semana';
+import { jogosDaSemana, partesDoRegistro, rotuloSemana, salvarSemana, semanaDoResumo } from '../lib/semana';
 import { ALVO_TOQUE, useTheme } from '../theme';
 import { tr } from '../lib/idioma';
 
@@ -23,24 +24,31 @@ const STATUS_SEMANA = [
 const MAX_HORAS = 9999;
 
 const numero = (texto) => (/^\d{1,4}$/.test(texto) ? Number(texto) : null);
+/** Soma dos blocos, ou null se algum está vazio. */
+const somar = (partes) => partes.reduce((t, p) => (t === null || numero(p.texto) === null ? null : t + numero(p.texto)), 0);
 
 /** Um jogo da semana: horas no total, status e, se zerou ou largou, nota e review. */
 function ItemSemana({ item, onMudar, onTirar }) {
   const { cores, fonts, borda } = useTheme();
-  const total = numero(item.totalTexto);
+  const total = somar(item.partes);
   const daSemana = total !== null ? total - item.inicio : null;
   const fechou = item.status === 'finished' || item.status === 'dropped';
 
-  const somar = (n) => {
-    const base = total ?? item.inicio;
-    onMudar({ totalTexto: String(Math.min(MAX_HORAS, Math.max(item.inicio, base + n))) });
+  const mudarParte = (i, texto) => onMudar({ partes: item.partes.map((p, x) => (x === i ? { ...p, texto } : p)) });
+
+  // O total do jogo não desce abaixo do que já tinha antes da semana, nem passa do limite
+  const mais = (i, n) => {
+    const p = item.partes[i];
+    const base = numero(p.texto) ?? p.salvo ?? 0;
+    const outras = item.partes.reduce((t, x, k) => (k === i ? t : t + (numero(x.texto) ?? x.salvo ?? 0)), 0);
+    mudarParte(i, String(Math.max(0, Math.min(MAX_HORAS - outras, Math.max(item.inicio - outras, base + n)))));
   };
 
-  const botaoHora = (rotulo, descricao, n) => (
+  const botaoHora = (rotulo, descricao, i, n) => (
     <Pressable
       role="button"
       aria-label={descricao}
-      onPress={() => somar(n)}
+      onPress={() => mais(i, n)}
       style={{ width: ALVO_TOQUE, height: ALVO_TOQUE, borderWidth: borda.largura, borderColor: cores.borda, borderRadius: 10, backgroundColor: cores.superficie, alignItems: 'center', justifyContent: 'center' }}
     >
       <Text style={{ fontFamily: fonts.display, fontSize: 20, color: cores.texto }}>{rotulo}</Text>
@@ -61,30 +69,36 @@ function ItemSemana({ item, onMudar, onTirar }) {
 
       <View style={{ gap: 6 }}>
         <Rotulo>{tr('Horas no total')}</Rotulo>
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-          {botaoHora('−', tr('Uma hora a menos'), -1)}
-          <TextInput
-            aria-label={tr('Horas no total de {0}', item.nome)}
-            value={item.totalTexto}
-            onChangeText={(t) => onMudar({ totalTexto: t.replace(/\D/g, '').slice(0, 4) })}
-            keyboardType="number-pad"
-            inputMode="numeric"
-            maxLength={4}
-            style={{
-              flex: 1,
-              minHeight: ALVO_TOQUE,
-              textAlign: 'center',
-              borderWidth: borda.largura,
-              borderColor: cores.borda,
-              borderRadius: 10,
-              backgroundColor: cores.superficie,
-              fontFamily: fonts.monoMedia,
-              fontSize: 18,
-              color: cores.texto,
-            }}
-          />
-          {botaoHora('+', tr('Uma hora a mais'), 1)}
-        </View>
+        {item.partes.map((p, i) => (
+          <View key={p.id ?? p.name ?? 'total'} style={{ gap: 4 }}>
+            {item.partes.length > 1 ? <EtiquetaPlataforma plataforma={p} /> : null}
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+              {botaoHora('−', p.name ? tr('Uma hora a menos em {0}', p.name) : tr('Uma hora a menos'), i, -1)}
+              <TextInput
+                aria-label={p.name ? tr('Horas de {0} em {1}', item.nome, p.name) : tr('Horas no total de {0}', item.nome)}
+                value={p.texto}
+                onChangeText={(t) => mudarParte(i, t.replace(/\D/g, '').slice(0, 4))}
+                keyboardType="number-pad"
+                inputMode="numeric"
+                maxLength={4}
+                style={{
+                  flex: 1,
+                  minWidth: 0,
+                  minHeight: ALVO_TOQUE,
+                  textAlign: 'center',
+                  borderWidth: borda.largura,
+                  borderColor: cores.borda,
+                  borderRadius: 10,
+                  backgroundColor: cores.superficie,
+                  fontFamily: fonts.monoMedia,
+                  fontSize: 18,
+                  color: cores.texto,
+                }}
+              />
+              {botaoHora('+', p.name ? tr('Uma hora a mais em {0}', p.name) : tr('Uma hora a mais'), i, 1)}
+            </View>
+          </View>
+        ))}
         {daSemana !== null && daSemana > 0 ? (
           <Text style={{ fontFamily: fonts.mono, fontSize: 13, color: cores.textoSuave }}>{tr('+{0} h nesta semana', daSemana)}</Text>
         ) : null}
@@ -193,7 +207,6 @@ export default function SuaSemana() {
         lista.map((j) => ({
           ...j,
           status: j.statusInicial,
-          totalTexto: String(j.totalSalvo),
           ratingInicial: j.rating,
           reviewInicial: j.review,
           spoilerInicial: j.spoiler,
@@ -221,7 +234,7 @@ export default function SuaSemana() {
         status: reg && reg.status !== 'wishlist' ? reg.status : 'playing',
         inicio: horas,
         totalSalvo: horas,
-        totalTexto: String(horas),
+        partes: partesDoRegistro(reg),
         rating: reg?.rating ?? null,
         review: reg?.review || '',
         spoiler: Boolean(reg?.has_spoilers),
@@ -236,16 +249,18 @@ export default function SuaSemana() {
     setErro(null);
     const prontos = [];
     for (const it of itens) {
-      const total = it.totalTexto === '' ? it.totalSalvo : numero(it.totalTexto);
-      if (total === null || total > MAX_HORAS) return setErro(tr('{0}: use só números inteiros, até {1}.', it.nome, MAX_HORAS));
+      // Bloco vazio fica com o que já estava salvo; 0 num bloco que nunca teve horas continua sem horas
+      const partes = it.partes.map((p) => ({ ...p, hours: p.texto === '' || Number(p.texto) === (p.salvo ?? 0) ? p.salvo : numero(p.texto) }));
+      const total = partes.reduce((t, p) => t + (p.hours ?? 0), 0);
+      if (total > MAX_HORAS) return setErro(tr('{0}: use só números inteiros, até {1}.', it.nome, MAX_HORAS));
       if (total < it.inicio) return setErro(tr('{0}: antes da semana você já tinha {1} h.', it.nome, it.inicio));
       const fechou = it.status === 'finished' || it.status === 'dropped';
       const mexido =
         it.novo ||
         it.status !== it.statusInicial ||
-        total !== it.totalSalvo ||
+        partes.some((p) => p.hours !== p.salvo) ||
         (fechou && (it.rating !== it.ratingInicial || it.review !== it.reviewInicial || it.spoiler !== it.spoilerInicial));
-      prontos.push({ ...it, total, mexido });
+      prontos.push({ ...it, partes, total, mexido });
     }
     setSalvando(true);
     const r = await salvarSemana(userId, semana, prontos);
