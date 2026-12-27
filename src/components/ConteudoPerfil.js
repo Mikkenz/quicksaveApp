@@ -98,7 +98,8 @@ function Totais({ totais }) {
 
 function LinhaRegistro({ r, aba, meu }) {
   const { cores, fonts } = useTheme();
-  const horas = ['finished', 'dropped'].includes(r.status) && r.hours_played != null ? ` · ${r.hours_played} h` : '';
+  const mostraHoras = r.status === 'playing' ? r.hours_played > 0 : ['finished', 'dropped'].includes(r.status) && r.hours_played != null;
+  const horas = mostraHoras ? ` · ${r.hours_played} h` : '';
   return (
     <Pressable
       role="link"

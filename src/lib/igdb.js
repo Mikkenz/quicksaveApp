@@ -34,6 +34,12 @@ export async function capasDoJogo(id) {
   return r.erro ? { erro: r.erro, capas: [] } : { capas: r.capas || [] };
 }
 
+/** Até 4 jogos parecidos, para o fim da aba "Sobre". Se falhar, a lista vem vazia. */
+export async function parecidosDoJogo(id) {
+  const r = await chamar({ acao: 'parecidos', id: Number(id) });
+  return r.itens || [];
+}
+
 /** Menor preço em loja oficial de cada plataforma (GG.deals), para a aba "Loja". */
 export async function precosDaLoja(id) {
   const r = await chamar({ acao: 'loja', id: Number(id) });

@@ -103,7 +103,7 @@ export async function totaisDoPerfil(userId) {
       for (const r of data) {
         t.jogos += 1;
         if (r.status === 'finished') t.zerados += 1;
-        if (r.status === 'finished' || r.status === 'dropped') t.horas += r.hours_played || 0;
+        t.horas += r.hours_played || 0;
       }
       if (data.length < PAGINA_TOTAIS) return t;
     }

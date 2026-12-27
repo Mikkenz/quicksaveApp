@@ -1,4 +1,4 @@
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator, ScrollView, Text, View } from 'react-native';
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { Aviso, Botao, Cartao, Rotulo, Texto, Titulo } from '../../components/ui';
@@ -7,8 +7,9 @@ import { Capa, Chip, CreditoIGDB, Opcoes } from '../../components/jogos';
 import { Estrelas } from '../../components/Estrelas';
 import { CompanhiaDoJogo } from '../../components/CompanhiaJogo';
 import { LojaJogo, temLoja } from '../../components/LojaJogo';
+import { ParecidosJogo } from '../../components/ParecidosJogo';
 import { useAuth } from '../../lib/auth';
-import { anoDe } from '../../lib/igdb';
+import { anoDe, parecidosDoJogo } from '../../lib/igdb';
 import { useJogo } from '../../lib/useJogo';
 import { STATUS, alternarFavorito, estatisticasJogo, favoritosDe, meuRegistro, salvarRegistro } from '../../lib/registros';
 import { reviewsDoJogo } from '../../lib/social';
@@ -42,6 +43,7 @@ export default function PaginaJogo() {
   const [salvando, setSalvando] = useState(false);
   const [aba, setAba] = useState('sobre');
   const [precos, setPrecos] = useState(null);
+  const [parecidos, setParecidos] = useState([]);
   const [visitas, setVisitas] = useState(0);
 
   const recarregar = useCallback(async () => {
@@ -64,6 +66,18 @@ export default function PaginaJogo() {
       setVisitas((n) => n + 1);
     }, [recarregar])
   );
+
+  // Só com a ficha completa: é ela que traz do IGDB a lista de parecidos
+  const fichaId = jogo?.similar_ids?.length ? jogo.igdb_id : null;
+  useEffect(() => {
+    if (!fichaId) return undefined;
+    let vale = true;
+    setParecidos([]);
+    parecidosDoJogo(fichaId).then((itens) => vale && setParecidos(itens));
+    return () => {
+      vale = false;
+    };
+  }, [fichaId]);
 
   async function mudarStatus(status) {
     if (!jogo || salvando) return;
@@ -173,6 +187,8 @@ export default function PaginaJogo() {
                   <Texto style={{ fontSize: 16 }}>{jogo.summary}</Texto>
                 </View>
               ) : null}
+
+              {aba === 'sobre' ? <ParecidosJogo itens={parecidos} /> : null}
 
               {aba === 'reviews' ? (
               <View style={{ gap: 10 }}>

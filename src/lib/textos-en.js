@@ -838,6 +838,7 @@ export const EN = {
   'O que não encaixou?': "What didn't fit?",
   'Como você prefere ver o jogo': 'How you prefer to see the game',
   'Parecido com': 'Similar to',
+  'Parecidos com esse': 'Similar to this',
   'Buscar um jogo': 'Search for a game',
   'Escolher': 'Choose',
   'Ver mais 5': 'See 5 more',
