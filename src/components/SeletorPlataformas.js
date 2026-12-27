@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
-import { FlatList, Modal, Pressable, Text, View } from 'react-native';
+import { Modal, Pressable, SectionList, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { Botao, Campo, Texto, Titulo } from './ui';
+import { Botao, Campo, Rotulo, Texto, Titulo } from './ui';
 import { PRINCIPAIS, corDaMarca, listarPlataformas, normalizar, rotuloPlataforma } from '../lib/plataformas';
 import { ALVO_TOQUE, sombra, useTheme } from '../theme';
 import { tr } from '../lib/idioma';
@@ -59,19 +59,9 @@ function ordemPrincipal(p) {
   return i === -1 ? PRINCIPAIS.length : i;
 }
 
-/**
- * Escolha de plataformas e um "+" que abre a lista completa com busca.
- * Sem "disponiveis": as quatro atuais à mostra (cadastro, perfil).
- * Com "disponiveis" (ids das plataformas do jogo): só as do jogo, no máximo "limite",
- * com as principais e as mais novas primeiro; na lista do "+", as do jogo vêm no topo.
- * valor: ids do IGDB marcados. multiplo: permite mais de uma; senão, uma só.
- */
-export function SeletorPlataformas({ valor = [], onChange, multiplo = true, rotulo = tr('Plataformas'), disponiveis, limite = 6 }) {
-  const { cores, fonts, borda } = useTheme();
+/** Todas as plataformas (vazio enquanto carrega: null). */
+function useTodasPlataformas() {
   const [todas, setTodas] = useState(null);
-  const [aberto, setAberto] = useState(false);
-  const [busca, setBusca] = useState('');
-
   useEffect(() => {
     let ativo = true;
     listarPlataformas().then((l) => ativo && setTodas(l));
@@ -79,54 +69,118 @@ export function SeletorPlataformas({ valor = [], onChange, multiplo = true, rotu
       ativo = false;
     };
   }, []);
+  return todas;
+}
 
-  const doJogo = Array.isArray(disponiveis) && disponiveis.length > 0;
-  const idsPrincipais = useMemo(
-    () => new Set((todas || []).filter((p) => ordemPrincipal(p) < PRINCIPAIS.length).map((p) => p.igdb_id)),
-    [todas]
-  );
+/**
+ * Lista completa com busca, em tela cheia. onEscolher recebe a plataforma tocada.
+ * doJogo: ids das plataformas do jogo, que vêm separadas no topo. esconder: ids que não aparecem.
+ * umaSo: escolheu, a lista fecha.
+ */
+export function ListaPlataformas({ visivel, titulo, doJogo, esconder, marcadas = [], umaSo, onEscolher, onFechar }) {
+  const { cores, fonts, borda } = useTheme();
+  const todas = useTodasPlataformas();
+  const [busca, setBusca] = useState('');
 
-  // Botões à mostra, mais as marcadas que vieram da lista do "+"
-  const visiveis = useMemo(() => {
-    const lista = todas || [];
-    const base = doJogo
-      ? lista
-          .filter((p) => disponiveis.includes(p.igdb_id))
-          .sort((a, b) => ordemPrincipal(a) - ordemPrincipal(b) || (b.generation || 0) - (a.generation || 0) || a.name.localeCompare(b.name))
-          .slice(0, limite)
-      : PRINCIPAIS.map((x) => lista.find((p) => p.name === x.nome)).filter(Boolean);
-    const ids = new Set(base.map((p) => p.igdb_id));
-    return [...base, ...lista.filter((p) => valor.includes(p.igdb_id) && !ids.has(p.igdb_id))];
-  }, [todas, doJogo, disponiveis, limite, valor]);
-
-  const filtradas = useMemo(() => {
+  const secoes = useMemo(() => {
     const termo = normalizar(busca.trim());
-    let base = todas || [];
-    if (doJogo) {
-      const doJogoIds = new Set(disponiveis);
-      base = [...base.filter((p) => doJogoIds.has(p.igdb_id)), ...base.filter((p) => !doJogoIds.has(p.igdb_id))];
-    } else {
-      base = base.filter((p) => !idsPrincipais.has(p.igdb_id));
-    }
-    if (!termo) return base;
-    return base.filter((p) => normalizar(`${p.name} ${p.abbreviation || ''}`).includes(termo));
-  }, [todas, busca, doJogo, disponiveis, idsPrincipais]);
+    const base = (todas || []).filter(
+      (p) => !esconder?.includes(p.igdb_id) && normalizar(`${p.name} ${p.abbreviation || ''}`).includes(termo)
+    );
+    const partes = doJogo?.length
+      ? [
+          {
+            titulo: tr('Plataformas do jogo'),
+            data: base
+              .filter((p) => doJogo.includes(p.igdb_id))
+              .sort((a, b) => ordemPrincipal(a) - ordemPrincipal(b) || (b.generation || 0) - (a.generation || 0) || a.name.localeCompare(b.name)),
+          },
+          { titulo: tr('Outras plataformas'), data: base.filter((p) => !doJogo.includes(p.igdb_id)) },
+        ]
+      : [{ data: base }];
+    return partes.filter((s) => s.data.length);
+  }, [todas, busca, doJogo, esconder]);
 
-  function alternar(id) {
-    if (!multiplo) {
-      const marcando = !valor.includes(id);
-      onChange(marcando ? [id] : []);
-      // Escolha única: escolheu na lista, a lista fecha
-      if (marcando && aberto) fecharLista();
-      return;
-    }
-    onChange(valor.includes(id) ? valor.filter((v) => v !== id) : [...valor, id]);
-  }
-
-  function fecharLista() {
-    setAberto(false);
+  function fechar() {
     setBusca('');
+    onFechar();
   }
+
+  return (
+    <Modal visible={visivel} animationType="slide" onRequestClose={fechar}>
+      <SafeAreaView style={{ flex: 1, backgroundColor: cores.fundo }} edges={['top', 'bottom', 'left', 'right']}>
+        <View style={{ padding: 20, gap: 12, flex: 1 }}>
+          <Titulo nivel={2}>{titulo}</Titulo>
+          <Campo rotulo={tr('Buscar plataforma')} value={busca} onChangeText={setBusca} placeholder={tr('Ex.: PS4, 3DS, Mega Drive')} autoCorrect={false} />
+          {todas && todas.length === 0 ? <Texto suave>{tr('Não foi possível carregar a lista agora. Tente de novo mais tarde.')}</Texto> : null}
+          <SectionList
+            sections={secoes}
+            stickySectionHeadersEnabled={false}
+            renderSectionHeader={({ section }) =>
+              section.titulo ? (
+                <View style={{ paddingTop: section === secoes[0] ? 0 : 14 }}>
+                  <Rotulo>{section.titulo}</Rotulo>
+                </View>
+              ) : null
+            }
+            keyExtractor={(p) => String(p.igdb_id)}
+            keyboardShouldPersistTaps="handled"
+            contentContainerStyle={{ gap: 8, paddingBottom: 12 }}
+            ListEmptyComponent={todas?.length ? <Texto suave>{tr('Nenhuma plataforma com esse nome.')}</Texto> : null}
+            renderItem={({ item }) => {
+              const marcado = marcadas.includes(item.igdb_id);
+              return (
+                <Pressable
+                  role="checkbox"
+                  aria-checked={marcado}
+                  onPress={() => {
+                    onEscolher(item);
+                    if (umaSo) fechar();
+                  }}
+                  style={{
+                    minHeight: ALVO_TOQUE,
+                    borderWidth: borda.largura,
+                    borderColor: cores.borda,
+                    borderRadius: 10,
+                    paddingHorizontal: 12,
+                    paddingVertical: 8,
+                    backgroundColor: marcado ? cores.primario : cores.superficie,
+                    flexDirection: 'row',
+                    alignItems: 'center',
+                    justifyContent: 'space-between',
+                    gap: 8,
+                  }}
+                >
+                  <Text style={{ flex: 1, fontFamily: fonts.displayMedia, fontSize: 16, color: marcado ? cores.textoNoPrimario : cores.texto }}>
+                    {item.name}
+                  </Text>
+                  {marcado ? <Text style={{ fontFamily: fonts.display, fontSize: 16, color: cores.textoNoPrimario }}>✓</Text> : null}
+                </Pressable>
+              );
+            }}
+          />
+          <Botao titulo={umaSo ? tr('Cancelar') : tr('Pronto')} variante={umaSo ? undefined : 'destaque'} onPress={fechar} />
+        </View>
+      </SafeAreaView>
+    </Modal>
+  );
+}
+
+/**
+ * Escolha das plataformas da pessoa: as quatro atuais à mostra e um "+" que abre a lista completa com busca.
+ * valor: ids do IGDB marcados.
+ */
+export function SeletorPlataformas({ valor = [], onChange, rotulo = tr('Plataformas') }) {
+  const { cores, fonts, borda } = useTheme();
+  const todas = useTodasPlataformas();
+  const [aberto, setAberto] = useState(false);
+
+  const principais = useMemo(() => PRINCIPAIS.map((x) => (todas || []).find((p) => p.name === x.nome)).filter(Boolean), [todas]);
+  const idsPrincipais = useMemo(() => principais.map((p) => p.igdb_id), [principais]);
+  // Botões à mostra, mais as marcadas que vieram da lista do "+"
+  const visiveis = [...principais, ...(todas || []).filter((p) => valor.includes(p.igdb_id) && !idsPrincipais.includes(p.igdb_id))];
+
+  const alternar = (id) => onChange(valor.includes(id) ? valor.filter((v) => v !== id) : [...valor, id]);
 
   return (
     <View role="group" aria-label={rotulo} style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
@@ -157,52 +211,14 @@ export function SeletorPlataformas({ valor = [], onChange, multiplo = true, rotu
       >
         <Text style={{ fontFamily: fonts.display, fontSize: 22, color: cores.textoNoPrimario, lineHeight: 24 }}>+</Text>
       </Pressable>
-
-      <Modal visible={aberto} animationType="slide" onRequestClose={fecharLista}>
-        <SafeAreaView style={{ flex: 1, backgroundColor: cores.fundo }} edges={['top', 'bottom', 'left', 'right']}>
-          <View style={{ padding: 20, gap: 12, flex: 1 }}>
-            <Titulo nivel={2}>{tr('Mais plataformas')}</Titulo>
-            <Campo rotulo={tr('Buscar plataforma')} value={busca} onChangeText={setBusca} placeholder={tr('Ex.: PS4, 3DS, Mega Drive')} autoCorrect={false} />
-            {todas && todas.length === 0 ? <Texto suave>{tr('Não foi possível carregar a lista agora. Tente de novo mais tarde.')}</Texto> : null}
-            <FlatList
-              data={filtradas}
-              keyExtractor={(p) => String(p.igdb_id)}
-              keyboardShouldPersistTaps="handled"
-              contentContainerStyle={{ gap: 8, paddingBottom: 12 }}
-              ListEmptyComponent={todas?.length ? <Texto suave>{tr('Nenhuma plataforma com esse nome.')}</Texto> : null}
-              renderItem={({ item }) => {
-                const marcado = valor.includes(item.igdb_id);
-                return (
-                  <Pressable
-                    role="checkbox"
-                    aria-checked={marcado}
-                    onPress={() => alternar(item.igdb_id)}
-                    style={{
-                      minHeight: ALVO_TOQUE,
-                      borderWidth: borda.largura,
-                      borderColor: cores.borda,
-                      borderRadius: 10,
-                      paddingHorizontal: 12,
-                      paddingVertical: 8,
-                      backgroundColor: marcado ? cores.primario : cores.superficie,
-                      flexDirection: 'row',
-                      alignItems: 'center',
-                      justifyContent: 'space-between',
-                      gap: 8,
-                    }}
-                  >
-                    <Text style={{ flex: 1, fontFamily: fonts.displayMedia, fontSize: 16, color: marcado ? cores.textoNoPrimario : cores.texto }}>
-                      {item.name}
-                    </Text>
-                    {marcado ? <Text style={{ fontFamily: fonts.display, fontSize: 16, color: cores.textoNoPrimario }}>✓</Text> : null}
-                  </Pressable>
-                );
-              }}
-            />
-            <Botao titulo={tr('Pronto')} variante="destaque" onPress={fecharLista} />
-          </View>
-        </SafeAreaView>
-      </Modal>
+      <ListaPlataformas
+        visivel={aberto}
+        titulo={tr('Mais plataformas')}
+        esconder={idsPrincipais}
+        marcadas={valor}
+        onEscolher={(p) => alternar(p.igdb_id)}
+        onFechar={() => setAberto(false)}
+      />
     </View>
   );
 }

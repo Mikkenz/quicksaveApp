@@ -54,7 +54,7 @@ export default function RegistrarAba() {
             >
               <Capa imageId={r.games?.cover_image_id} pessoal={r.custom_cover} nome={r.games?.name} largura={44} tamanho="t_cover_small" />
               <Text style={{ flex: 1, fontFamily: fonts.display, fontSize: 16, color: cores.texto }} numberOfLines={2}>{r.games?.name}</Text>
-              {r.platform ? <Chip texto={r.platform} /> : null}
+              {r.platform ? <Chip texto={r.platform_hours?.length ? `${r.platform} +${r.platform_hours.length - 1}` : r.platform} /> : null}
             </Pressable>
           ))}
         </View>

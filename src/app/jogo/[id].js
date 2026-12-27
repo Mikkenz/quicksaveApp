@@ -12,6 +12,7 @@ import { useAuth } from '../../lib/auth';
 import { anoDe, parecidosDoJogo } from '../../lib/igdb';
 import { useJogo } from '../../lib/useJogo';
 import { STATUS, alternarFavorito, estatisticasJogo, favoritosDe, meuRegistro, salvarRegistro } from '../../lib/registros';
+import { nomesPlataformas } from '../../lib/plataformas';
 import { reviewsDoJogo } from '../../lib/social';
 import { CartaoReview } from '../../components/social';
 import { useTheme } from '../../theme';
@@ -150,7 +151,7 @@ export default function PaginaJogo() {
 
               {registro?.rating ? (
                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-                  <Texto>{tr('Sua nota')}{registro.platform ? ` · ${registro.platform}` : ''}</Texto>
+                  <Texto>{tr('Sua nota')}{nomesPlataformas(registro) ? ` · ${nomesPlataformas(registro)}` : ''}</Texto>
                   <Estrelas valor={registro.rating} tamanho={22} />
                 </View>
               ) : null}

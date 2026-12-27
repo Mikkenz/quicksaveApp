@@ -1,6 +1,7 @@
 // "Sua semana": de sábado a segunda, a pessoa atualiza as horas totais dos jogos.
 import { supabase } from './supabase';
 import { salvarRegistro } from './registros';
+import { camposPlataformas, plataformasDoRegistro } from './plataformas';
 import { MESES, ingles, tr } from './idioma';
 
 const DIA_MS = 86400000;
@@ -59,6 +60,12 @@ export async function dispensarSemana(userId, semana) {
   if (error) console.warn('dispensarSemana:', error.message);
 }
 
+/** Blocos de horas do jogo: um por plataforma, ou um só com o total. */
+export function partesDoRegistro(r) {
+  const lista = r?.platform_hours?.length ? plataformasDoRegistro(r) : [{ id: null, name: null, hours: r?.hours_played ?? null }];
+  return lista.map(({ id, name, hours }) => ({ id, name, salvo: hours, texto: String(hours ?? 0) }));
+}
+
 /**
  * Jogos da tela: os que estão como "Jogando" e os que já tiveram horas nesta semana
  * (ex.: zerado na quarta). Cada um com o total do começo da semana.
@@ -67,7 +74,7 @@ export async function jogosDaSemana(userId, semana) {
   const [{ data: jogando }, { data: horas }] = await Promise.all([
     supabase
       .from('logs')
-      .select('game_id, status, hours_played, rating, review, has_spoilers, games(igdb_id, name, cover_image_id)')
+      .select('*, games(igdb_id, name, cover_image_id)')
       .eq('user_id', userId)
       .eq('status', 'playing')
       .order('updated_at', { ascending: false })
@@ -80,7 +87,7 @@ export async function jogosDaSemana(userId, semana) {
   if (faltando.length) {
     const { data } = await supabase
       .from('logs')
-      .select('game_id, status, hours_played, rating, review, has_spoilers, games(igdb_id, name, cover_image_id)')
+      .select('*, games(igdb_id, name, cover_image_id)')
       .eq('user_id', userId)
       .in('game_id', faltando);
     outros = data || [];
@@ -95,6 +102,7 @@ export async function jogosDaSemana(userId, semana) {
       statusInicial: l.status,
       inicio: h ? h.hours_start : l.hours_played ?? 0,
       totalSalvo: l.hours_played ?? 0,
+      partes: partesDoRegistro(l),
       rating: l.rating ?? null,
       review: l.review || '',
       spoiler: Boolean(l.has_spoilers),
@@ -104,12 +112,14 @@ export async function jogosDaSemana(userId, semana) {
 
 /**
  * Salva a semana: cada registro mexido, as horas da semana e o resumo no feed.
- * itens: [{ gameId, novo, statusInicial, status, inicio, total, rating, review, spoiler, mexido }]
+ * itens: [{ gameId, novo, statusInicial, status, inicio, total, partes, rating, review, spoiler, mexido }]
  */
 export async function salvarSemana(userId, semana, itens) {
   for (const it of itens) {
     if (!it.mexido) continue;
-    const campos = { status: it.status, hours_played: it.total };
+    const campos = { status: it.status };
+    if (it.partes.length > 1) Object.assign(campos, camposPlataformas(it.partes, true));
+    else campos.hours_played = it.total;
     if (it.status === 'finished' || it.status === 'dropped') {
       campos.rating = it.rating;
       campos.review = it.review.trim() || null;

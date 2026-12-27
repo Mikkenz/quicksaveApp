@@ -2,16 +2,16 @@ import { useEffect, useState } from 'react';
 import { ActivityIndicator, Modal, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { router, useLocalSearchParams } from 'expo-router';
-import { Aviso, Botao, Campo, EspacoDoTeclado, LinkTexto, Rotulo, Texto, Titulo } from '../../components/ui';
+import { Aviso, Botao, EspacoDoTeclado, LinkTexto, Rotulo, Texto, Titulo } from '../../components/ui';
 import { Caixa } from '../../components/CamposPerfil';
 import { CampoCompanhia } from '../../components/CompanhiaJogo';
 import { Capa, Opcoes } from '../../components/jogos';
 import { SeletorDataTermino, deData, paraData } from '../../components/DataAproximada';
 import { SeletorEstrelas } from '../../components/Estrelas';
-import { SeletorPlataformas } from '../../components/SeletorPlataformas';
+import { PlataformasHoras } from '../../components/PlataformasHoras';
 import { useAuth } from '../../lib/auth';
 import { capasDoJogo } from '../../lib/igdb';
-import { listarPlataformas, rotuloPlataforma } from '../../lib/plataformas';
+import { camposPlataformas, plataformasDoRegistro, somaHoras } from '../../lib/plataformas';
 import { useJogo } from '../../lib/useJogo';
 import { companhiaNoJogo, marcarAmigos } from '../../lib/social';
 import { STATUS, VISIBILIDADE, apagarRegistro, dataComPrecisao, dataCurta, meuRegistro, salvarRegistro } from '../../lib/registros';
@@ -100,15 +100,14 @@ export default function Registrar() {
   const [carregado, setCarregado] = useState(false);
   const [existe, setExiste] = useState(false);
   const [status, setStatus] = useState('playing');
-  // Plataforma: id do IGDB; o texto antigo fica para registros de antes (ex.: "Steam Deck")
-  const [plataformaId, setPlataformaId] = useState(null);
-  const [plataformaTexto, setPlataformaTexto] = useState(null);
-  const [plataformaMexida, setPlataformaMexida] = useState(false);
+  // As plataformas e as horas de cada uma: [{ id, name, texto }]
+  const [plataformas, setPlataformas] = useState([]);
+  const [plataformasMexidas, setPlataformasMexidas] = useState(false);
+  const [tinhaLista, setTinhaLista] = useState(false);
   const [capa, setCapa] = useState(null);
   const [capaMexida, setCapaMexida] = useState(false);
   const [escolherCapa, setEscolherCapa] = useState(false);
   const [nota, setNota] = useState(null);
-  const [horas, setHoras] = useState('');
   const [review, setReview] = useState('');
   const [spoiler, setSpoiler] = useState(false);
   const [visibilidade, setVisibilidade] = useState('friends');
@@ -132,11 +131,10 @@ export default function Registrar() {
         setExiste(true);
         // Veio de uma marcação confirmada: quem só tinha "Quero jogar" passa para "Jogando"
         setStatus(jogando && r.status === 'wishlist' ? 'playing' : r.status);
-        setPlataformaId(r.platform_id ?? null);
-        setPlataformaTexto(r.platform);
+        setPlataformas(plataformasDoRegistro(r).map(({ id, name, hours }) => ({ id, name, texto: hours != null ? String(hours) : '' })));
+        setTinhaLista(Boolean(r.platform_hours));
         setCapa(r.custom_cover ?? null);
         setNota(r.rating);
-        setHoras(r.hours_played != null ? String(r.hours_played) : '');
         setReview(r.review || '');
         setSpoiler(r.has_spoilers);
         setVisibilidade(r.visibility);
@@ -171,26 +169,20 @@ export default function Registrar() {
       has_spoilers: spoiler,
       visibility: menorDeIdade ? 'friends' : visibilidade,
     };
-    // Horas valem para todos menos "Quero jogar"; nele, o valor guardado fica como está
-    if (pedeHoras) {
-      const h = horas.trim();
-      if (h && !/^\d{1,4}$/.test(h)) {
-        setErro(tr('Horas jogadas: use só números inteiros, até 9999.'));
+    // Só mexe nas plataformas e horas se a pessoa mexeu
+    if (plataformasMexidas) {
+      const lista = plataformas.map(({ id, name, texto }) => ({ id, name, hours: texto ? Number(texto) : null }));
+      if (somaHoras(lista) > 9999) {
+        setErro(tr('Horas jogadas: o total vai até 9999.'));
         return;
       }
-      campos.hours_played = h ? Number(h) : null;
+      Object.assign(campos, camposPlataformas(lista, tinhaLista));
     }
     if (status === 'finished' && dataMexida) {
       const { data, precisao } = paraData(termino);
       // Sem data escolhida, o banco usa a de hoje
       campos.finished_at = data;
       campos.finished_precision = precisao;
-    }
-    // Só mexe na plataforma se a pessoa mexeu: registros antigos guardam o texto que tinham
-    if (plataformaMexida) {
-      const p = plataformaId ? (await listarPlataformas()).find((x) => x.igdb_id === plataformaId) : null;
-      campos.platform_id = plataformaId;
-      campos.platform = p ? rotuloPlataforma(p).slice(0, 30) : plataformaId ? plataformaTexto : null;
     }
     if (capaMexida) campos.custom_cover = capa;
     setSalvando(true);
@@ -218,8 +210,6 @@ export default function Registrar() {
     if (r.erro) setErro(r.erro);
     else fechar();
   }
-
-  const pedeHoras = status !== 'wishlist';
 
   const escolhida = paraData(termino);
   // Só mostra datas que já existem ou que a pessoa escolheu
@@ -292,34 +282,15 @@ export default function Registrar() {
           <CampoCompanhia status={status} valor={marcados} recusados={recusados} onChange={setMarcados} />
         ) : null}
 
-        {pedeHoras ? (
-          <Campo
-            rotulo={tr('Horas jogadas (opcional)')}
-            value={horas}
-            onChangeText={(t) => setHoras(t.replace(/\D/g, '').slice(0, 4))}
-            keyboardType="number-pad"
-            inputMode="numeric"
-            placeholder={tr('Ex.: 42')}
-            maxLength={4}
-          />
-        ) : null}
-
-        <View style={{ gap: 8 }}>
-          <Rotulo>{tr('Plataforma')}</Rotulo>
-          <SeletorPlataformas
-            multiplo={false}
-            rotulo={tr('Plataforma')}
-            disponiveis={jogo?.platform_ids}
-            valor={plataformaId ? [plataformaId] : []}
-            onChange={(ids) => {
-              setPlataformaId(ids[0] ?? null);
-              setPlataformaMexida(true);
-            }}
-          />
-          {plataformaTexto && !plataformaId && !plataformaMexida ? (
-            <Text style={{ fontFamily: fonts.mono, fontSize: 12, color: cores.textoSuave }}>{tr('Registrado como {0}.', plataformaTexto)}</Text>
-          ) : null}
-        </View>
+        <PlataformasHoras
+          valor={plataformas}
+          comHoras={status !== 'wishlist'}
+          doJogo={jogo?.platform_ids}
+          onChange={(l) => {
+            setPlataformas(l);
+            setPlataformasMexidas(true);
+          }}
+        />
 
         <View style={{ gap: 4 }}>
           <Rotulo>{tr('Nota')}</Rotulo>
