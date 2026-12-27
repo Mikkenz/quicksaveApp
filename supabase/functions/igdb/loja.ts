@@ -22,6 +22,11 @@ const FINAIS = [
   { final: 'xbox-one-series', rotulo: 'Xbox One e Series', plataformas: [49, 169] },
   { final: 'xbox-series', rotulo: 'Xbox Series', plataformas: [169] },
   { final: 'xbox-one', rotulo: 'Xbox One', plataformas: [49] },
+  // Vendidos para Xbox e PC juntos: o GG.deals às vezes põe o "-pc" no endereço, às vezes só no título
+  { final: 'xbox-pc', rotulo: 'Xbox One e Series', plataformas: [49, 169] },
+  { final: 'xbox-one-series-pc', rotulo: 'Xbox One e Series', plataformas: [49, 169] },
+  { final: 'xbox-series-pc', rotulo: 'Xbox Series', plataformas: [169] },
+  { final: 'xbox-one-pc', rotulo: 'Xbox One', plataformas: [49] },
   { final: 'ps4-ps5', rotulo: 'PS4 e PS5', plataformas: [48, 167] },
   { final: 'ps5', rotulo: 'PS5', plataformas: [167] },
   { final: 'ps4', rotulo: 'PS4', plataformas: [48] },

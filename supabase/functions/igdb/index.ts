@@ -5,11 +5,13 @@
 // - Guarda as plataformas do IGDB e escolhe a sugestão do dia ("O que jogar hoje").
 // - Escolhe os jogos de "O que jogar" pelas respostas da pessoa (jogar.ts).
 // - Consulta os preços da aba "Loja" no GG.deals (loja.ts).
+// - Escolhe os jogos de "Parecidos com esse", na página do jogo (parecidos.ts).
 // Segredos necessários (Supabase > Edge Functions > Secrets): TWITCH_CLIENT_ID, TWITCH_CLIENT_SECRET e GGDEALS_API_KEY.
 
 import { createClient } from 'npm:@supabase/supabase-js@2';
 import { criarConsulta, descobrirPaginas, idsDaSteam, precosDasPaginas } from './loja.ts';
 import { type Candidato, escolher, filtroIgdb, horasDoTempo, lerPedido } from './jogar.ts';
+import { escolherParecidos } from './parecidos.ts';
 
 const CORS = {
   'Access-Control-Allow-Origin': '*',
@@ -238,6 +240,45 @@ async function capas(idBruto: unknown, userId: string) {
     .map((a: any) => a.image_id)
     .slice(0, 4);
   return { capas: ids };
+}
+
+// ---------- parecidos (página do jogo) ----------
+const COLUNAS_PARECIDOS = 'igdb_id, name, cover_image_id, genres, total_rating, adult';
+
+async function parecidos(idBruto: unknown, userId: string) {
+  const id = Number(idBruto);
+  if (!Number.isInteger(id) || id <= 0) return { erro: 'id_invalido' };
+  const [{ data: g, error: e1 }, { data: privado, error: e2 }] = await Promise.all([
+    admin.from('games').select('genres, similar_ids').eq('igdb_id', id).maybeSingle(),
+    admin.from('profile_private').select('birth_date').eq('id', userId).maybeSingle(),
+  ]);
+  // Sem a data de nascimento não dá para esconder os jogos adultos: melhor não mostrar nada
+  const erro = e1 ?? e2;
+  if (erro) {
+    console.error('parecidos:', erro.message);
+    return { itens: [] };
+  }
+  const ids: number[] = (g?.similar_ids ?? []).filter((n: number) => n !== id);
+  if (!ids.length) return { itens: [] };
+
+  const { data: salvos } = await admin.from('games').select(COLUNAS_PARECIDOS).in('igdb_id', ids);
+  const mapa = new Map<number, any>((salvos ?? []).map((x: any) => [x.igdb_id, x]));
+  const faltam = ids.filter((n) => !mapa.has(n));
+  if (faltam.length) {
+    const { data: dentro } = await admin.rpc('igdb_rate_hit', { p_user: userId, p_max: BUSCAS_POR_MINUTO });
+    if (dentro !== false) {
+      const brutos = await consultarJogos('', `where id = (${faltam.join(',')}); limit ${faltam.length};`);
+      const itens = brutos.filter(ehJogoValido).map((x) => formatar(x, false));
+      if (itens.length) await admin.from('games').upsert(itens, { onConflict: 'igdb_id' });
+      itens.forEach((x) => mapa.set(x.igdb_id, x));
+      // DLCs e afins não são gravados: saem da lista para não consultar o IGDB a cada visita
+      if (itens.length < faltam.length) {
+        await admin.from('games').update({ similar_ids: ids.filter((n) => mapa.has(n)) }).eq('igdb_id', id);
+      }
+    }
+  }
+  const lista = ids.map((n) => mapa.get(n)).filter(Boolean);
+  return { itens: escolherParecidos(g?.genres ?? [], lista, menorDeIdade(privado?.birth_date)) };
 }
 
 // ---------- loja (preços do GG.deals) ----------
@@ -756,6 +797,7 @@ Deno.serve(async (req) => {
     if (corpo.acao === 'jogo') return resposta(await jogo(corpo.id, usuario.user.id));
     if (corpo.acao === 'plataformas') return resposta(await plataformas());
     if (corpo.acao === 'capas') return resposta(await capas(corpo.id, usuario.user.id));
+    if (corpo.acao === 'parecidos') return resposta(await parecidos(corpo.id, usuario.user.id));
     if (corpo.acao === 'loja') return resposta(await loja(corpo.id, usuario.user.id));
     if (corpo.acao === 'sugestao') {
       const inicio = Date.now();
