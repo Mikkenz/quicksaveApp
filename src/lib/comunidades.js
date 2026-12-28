@@ -1,14 +1,16 @@
 // Comunidades, tópicos, respostas, moderação e denúncias (supabase/migrations/006_comunidades.sql).
-// Conversas ligadas e @ para marcar pessoas: 025_conversas_comunidades.sql.
+// Conversas ligadas e @ para marcar pessoas: 025_conversas_comunidades.sql. Gêneros: 029_generos_comunidades.sql.
 import { supabase } from './supabase';
+import { GENEROS_COMUNIDADE } from './generos';
 import { tr } from './idioma';
 
 const MENSAGENS = {
   so_adultos: tr('No beta, só maiores de 18 anos podem criar comunidades, postar e responder.'),
   precisa_responsavel: tr('Para participar de comunidades, falta a autorização do seu responsável.'),
   limite_comunidades: tr('Você já criou 3 comunidades, que é o máximo.'),
-  endereco_invalido: tr('O endereço precisa ter de 3 a 36 letras, números ou hífens.'),
-  endereco_em_uso: tr('Esse endereço já está em uso. Escolha outro.'),
+  endereco_invalido: tr('O nome precisa ter pelo menos 3 letras ou números.'),
+  endereco_em_uso: tr('Nome indisponível'),
+  jogo_com_comunidade: tr('Esse jogo já tem uma comunidade neste gênero.'),
   comunidade_nao_encontrada: tr('Comunidade não encontrada.'),
   banido: tr('Você foi banido desta comunidade.'),
   dono_nao_sai: tr('Quem criou a comunidade não pode sair. Você pode apagá-la em Gerenciar.'),
@@ -66,18 +68,6 @@ export const MOTIVOS_DENUNCIA = [
 ];
 export const rotuloMotivo = (v) => MOTIVOS_DENUNCIA.find((m) => m.valor === v)?.rotulo || v;
 
-/** "Jogos de Terror!" -> "jogos-de-terror" */
-export function criarEndereco(nome) {
-  return String(nome || '')
-    .normalize('NFD')
-    .replace(/[̀-ͯ]/g, '')
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, '-')
-    .replace(/^-+|-+$/g, '')
-    .slice(0, 36)
-    .replace(/-+$/g, '');
-}
-
 // ---------- Regras ----------
 // Valem em todas as comunidades e ninguém edita. Ficam no app, não no banco.
 export const REGRAS_FIXAS = [tr('Marque spoilers.'), tr('Respeite todo mundo.'), tr('Sem ódio nem difamação.')];
@@ -101,10 +91,16 @@ export function textoDasRegras(lista) {
 }
 
 // ---------- Comunidades ----------
-export const criarComunidade = (nome, endereco, descricao, regras) =>
-  rpc('create_community', { p_name: nome, p_slug: endereco, p_description: descricao, p_rules: regras });
-export const editarComunidade = (id, nome, descricao, regras) =>
-  rpc('update_community', { p_id: id, p_name: nome, p_description: descricao, p_rules: regras });
+// O endereço é criado pelo banco, a partir do nome. jogo: id do IGDB ou null.
+export const criarComunidade = (nome, descricao, regras, genero, jogo) =>
+  rpc('create_community', { p_name: nome, p_description: descricao, p_rules: regras, p_genre: genero, p_game: jogo ?? null });
+export const editarComunidade = (id, nome, descricao, regras, genero, jogo) =>
+  rpc('update_community', { p_id: id, p_name: nome, p_description: descricao, p_rules: regras, p_genre: genero, p_game: jogo ?? null });
+/** { free, game, similar }: nome livre, comunidade do jogo neste gênero e parecidas. null se falhar. */
+export const conferirComunidade = async (nome, genero, jogo) =>
+  (await rpc('check_community', { p_name: nome, p_genre: genero, p_game: jogo ?? null })).dados || null;
+export const comunidadesDoGenero = async (genero) =>
+  (await lista('genre_communities', { p_genre: genero })).map((c) => ({ ...c, genre: genero }));
 export const apagarComunidade = (id) => rpc('delete_community', { p_id: id });
 export const participar = (id) => rpc('join_community', { p_id: id });
 export const sairDaComunidade = (id) => rpc('leave_community', { p_id: id });
@@ -117,6 +113,12 @@ export const comunidade = (endereco) => um('community_view', { p_slug: endereco 
 export const buscarComunidades = (q) => lista('search_communities', { p_q: q });
 export const comunidadesEmAlta = () => lista('trending_communities', { p_limit: 10 });
 export const minhasComunidades = () => lista('my_communities');
+
+/** Os gêneros mais populares; os lugares que sobram seguem a ordem da lista. */
+export async function generosPopulares(quantos = 8) {
+  const pontos = new Map((await lista('popular_genres')).map((g) => [g.genre, g.score]));
+  return [...GENEROS_COMUNIDADE].sort((a, b) => (pontos.get(b.valor) || 0) - (pontos.get(a.valor) || 0)).slice(0, quantos);
+}
 export const membrosDaComunidade = (id) => lista('community_members_list', { p_id: id });
 export const banidosDaComunidade = (id) => lista('community_bans_list', { p_id: id });
 

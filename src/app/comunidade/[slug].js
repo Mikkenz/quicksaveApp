@@ -6,6 +6,7 @@ import { Cabecalho } from '../../components/Cabecalho';
 import { Opcoes } from '../../components/jogos';
 import { BotaoPequeno } from '../../components/social';
 import { CartaoTopico } from '../../components/comunidades';
+import { BotaoGenero } from '../../components/Generos';
 import { Denunciar } from '../../components/Denunciar';
 import { CampoBusca } from '../../components/busca';
 import { ListaRegras } from '../../components/Regras';
@@ -27,7 +28,7 @@ import { tr } from '../../lib/idioma';
 const FILTROS = [{ valor: 'todos', rotulo: tr('Todos') }, ...TIPOS_TOPICO];
 
 export default function PaginaComunidade() {
-  const { slug } = useLocalSearchParams();
+  const { slug, participar: querParticipar } = useLocalSearchParams();
   const { menorDeIdade } = useAuth();
   const { cores } = useTheme();
   const [c, setC] = useState(undefined);
@@ -35,8 +36,9 @@ export default function PaginaComunidade() {
   const [filtro, setFiltro] = useState('todos');
   const [temMais, setTemMais] = useState(false);
   const [carregando, setCarregando] = useState(false);
-  const [verRegras, setVerRegras] = useState(false);
-  const [confirmarEntrada, setConfirmarEntrada] = useState(false);
+  // Veio do "Participar" de quem ia criar outra igual: já abre pedindo o aceite das regras
+  const [verRegras, setVerRegras] = useState(Boolean(querParticipar));
+  const [confirmarEntrada, setConfirmarEntrada] = useState(Boolean(querParticipar));
   const [confirmarSaida, setConfirmarSaida] = useState(false);
   const [erro, setErro] = useState(null);
   const [mostrarBusca, setMostrarBusca] = useState(false);
@@ -136,6 +138,11 @@ export default function PaginaComunidade() {
       <Texto suave style={{ fontSize: 14 }}>
         {membros}{c.owner_username ? tr(' · criada por @{0}', c.owner_username) : ''}
       </Texto>
+
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, alignItems: 'center' }}>
+        <BotaoGenero valor={c.genre} onPress={() => router.push(`/comunidade/genero/${c.genre}`)} />
+        {c.game ? <BotaoPequeno titulo={c.game.name} accessibilityLabel={tr('Abrir {0}', c.game.name)} onPress={() => router.push(`/jogo/${c.game.id}`)} /> : null}
+      </View>
 
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, alignItems: 'center' }}>
         {c.banned ? (
