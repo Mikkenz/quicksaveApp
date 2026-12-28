@@ -4,15 +4,24 @@ import { router } from 'expo-router';
 import { Cartao } from './ui';
 import { Avatar, Selo } from './social';
 import { JogosAnexados } from './SeletorJogos';
+import { IconeGenero } from './Generos';
 import { IconeComentario, IconeComunidades, IconeCoracao } from './icons';
 import { rotuloTipo } from '../lib/comunidades';
+import { generoDe } from '../lib/generos';
 import { tempoRelativo } from '../lib/social';
 import { ALVO_TOQUE, useTheme } from '../theme';
 import { tr } from '../lib/idioma';
 
+/** "3 posts na semana · você participa" */
+export const detalheComunidade = (c) =>
+  [c.activity ? tr('{0} {1} na semana', c.activity, c.activity === 1 ? tr('post') : tr('posts')) : null, c.is_member ? tr('você participa') : null]
+    .filter(Boolean)
+    .join(' · ');
+
 /** Linha de comunidade (lista, busca e em alta). */
 export function LinhaComunidade({ c, detalhe }) {
   const { cores, fonts, borda } = useTheme();
+  const genero = generoDe(c.genre);
   const membros = `${c.members} ${c.members === 1 ? tr('membro') : tr('membros')}`;
   return (
     <Pressable
@@ -22,7 +31,7 @@ export function LinhaComunidade({ c, detalhe }) {
       style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 10, minHeight: ALVO_TOQUE, borderBottomWidth: 2, borderColor: cores.divisor }}
     >
       <View style={{ width: 44, height: 44, borderRadius: 12, borderWidth: borda.largura, borderColor: cores.borda, backgroundColor: cores.destaque, alignItems: 'center', justifyContent: 'center' }}>
-        <IconeComunidades cor={cores.textoNoDestaque} tamanho={22} />
+        {genero ? <IconeGenero genero={genero} cor={cores.textoNoDestaque} tamanho={24} /> : <IconeComunidades cor={cores.textoNoDestaque} tamanho={22} />}
       </View>
       <View style={{ flex: 1, gap: 2 }}>
         <Text style={{ fontFamily: fonts.display, fontSize: 16, color: cores.texto }} numberOfLines={1}>{c.name}</Text>

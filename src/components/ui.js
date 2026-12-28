@@ -158,7 +158,7 @@ export function LinkTexto({ titulo, onPress, style }) {
 }
 
 /** Campo com rótulo visível, dica e erro. */
-export const Campo = forwardRef(function Campo({ rotulo, dica, erro, dicaCor, style, ...input }, ref) {
+export const Campo = forwardRef(function Campo({ rotulo, dica, erro, dicaCor, altura, style, ...input }, ref) {
   const { cores, fonts, borda } = useTheme();
   const [foco, setFoco] = useState(false);
   return (
@@ -180,6 +180,8 @@ export const Campo = forwardRef(function Campo({ rotulo, dica, erro, dicaCor, st
           fontFamily: fonts.corpo,
           fontSize: 17,
           color: cores.texto,
+          // Caixa maior, para textos de várias linhas
+          ...(altura ? { minHeight: altura, paddingVertical: 12, textAlignVertical: 'top' } : null),
           ...(foco ? sombra(cores, 3) : null),
         }}
         {...input}

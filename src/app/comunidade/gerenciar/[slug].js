@@ -4,6 +4,8 @@ import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { Aviso, Botao, Campo, Rotulo, Tela, Texto } from '../../../components/ui';
 import { Cabecalho } from '../../../components/Cabecalho';
 import { BotaoPequeno, LinhaPessoa } from '../../../components/social';
+import { CampoDescricao, CampoJogo } from '../../../components/CamposComunidade';
+import { CampoGenero } from '../../../components/Generos';
 import { EditorRegras } from '../../../components/Regras';
 import { useAuth } from '../../../lib/auth';
 import {
@@ -33,6 +35,8 @@ export default function GerenciarComunidade() {
   const [banidos, setBanidos] = useState([]);
   const [nome, setNome] = useState('');
   const [descricao, setDescricao] = useState('');
+  const [genero, setGenero] = useState('geral');
+  const [jogo, setJogo] = useState(null);
   const [regras, setRegras] = useState([]);
   const [confirmar, setConfirmar] = useState(null);
   const [erro, setErro] = useState(null);
@@ -45,6 +49,8 @@ export default function GerenciarComunidade() {
     if (!com) return;
     setNome(com.name);
     setDescricao(com.description || '');
+    setGenero(com.genre || 'geral');
+    setJogo(com.game || null);
     setRegras(regrasDoTexto(com.rules));
     const [m, b] = await Promise.all([membrosDaComunidade(com.id), banidosDaComunidade(com.id)]);
     setMembros(m);
@@ -75,7 +81,7 @@ export default function GerenciarComunidade() {
   async function salvar() {
     if (nome.trim().length < 3) return setErro(tr('O nome precisa ter pelo menos 3 letras.'));
     setSalvando(true);
-    await acao(editarComunidade(c.id, nome.trim(), descricao.trim(), textoDasRegras(regras)), tr('Informações salvas.'));
+    await acao(editarComunidade(c.id, nome.trim(), descricao.trim(), textoDasRegras(regras), genero, jogo?.id), tr('Informações salvas.'));
     setSalvando(false);
   }
 
@@ -108,8 +114,10 @@ export default function GerenciarComunidade() {
       {dono ? (
         <View style={{ gap: 12 }}>
           <Rotulo>{tr('Informações')}</Rotulo>
+          <CampoGenero valor={genero} onChange={setGenero} />
+          <CampoJogo valor={jogo} onChange={setJogo} />
           <Campo rotulo={tr('Nome')} value={nome} onChangeText={setNome} maxLength={50} />
-          <Campo rotulo={tr('Descrição')} value={descricao} onChangeText={setDescricao} maxLength={300} multiline dica={`${descricao.length}/300`} />
+          <CampoDescricao rotulo={tr('Descrição')} value={descricao} onChangeText={setDescricao} />
           <View style={{ gap: 8 }}>
             <Rotulo>{tr('Regras')}</Rotulo>
             <EditorRegras valor={regras} onChange={setRegras} />

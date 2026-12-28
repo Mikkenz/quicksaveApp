@@ -25,7 +25,7 @@ export function JogosAnexados({ jogos, largura = 64 }) {
 }
 
 /** Escolhe até "maximo" jogos pela busca do IGDB. valor: [{ id, name, cover }]. Sem "rotulo", é o de anexar jogos. */
-export function SeletorJogos({ valor, onChange, maximo = 5, rotulo, placeholder = tr('Buscar um jogo para anexar'), acao = tr('Anexar') }) {
+export function SeletorJogos({ valor, onChange, maximo = 5, rotulo, placeholder = tr('Buscar um jogo para anexar'), acao = tr('Anexar'), autoFocus }) {
   const { cores, fonts, borda } = useTheme();
   const [texto, setTexto] = useState('');
   const { itens, carregando } = useBuscaJogos(texto);
@@ -58,7 +58,7 @@ export function SeletorJogos({ valor, onChange, maximo = 5, rotulo, placeholder 
         <Texto suave style={{ fontSize: 14 }}>{tr('Limite de {0} jogos atingido.', maximo)}</Texto>
       ) : (
         <>
-          <CampoBusca valor={texto} onChange={setTexto} placeholder={placeholder} />
+          <CampoBusca valor={texto} onChange={setTexto} placeholder={placeholder} autoFocus={autoFocus} />
           {carregando ? <ActivityIndicator color={cores.link} /> : null}
           {texto.trim().length >= 2
             ? itens.slice(0, 6).map((j) => (

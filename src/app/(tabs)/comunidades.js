@@ -5,14 +5,18 @@ import { Aviso, Rotulo, Tela, Texto } from '../../components/ui';
 import { CabecalhoAba } from '../../components/Cabecalho';
 import { CampoBusca } from '../../components/busca';
 import { BotaoPequeno } from '../../components/social';
-import { CartaoTopico, LinhaComunidade } from '../../components/comunidades';
+import { CartaoTopico, LinhaComunidade, detalheComunidade } from '../../components/comunidades';
+import { FaixaGeneros } from '../../components/Generos';
 import { useAuth } from '../../lib/auth';
 import { AvisoResponsavel } from '../../components/AvisoConta';
-import { buscarComunidades, buscarTopicos, comunidadesEmAlta, minhasComunidades } from '../../lib/comunidades';
+import { buscarComunidades, buscarTopicos, comunidadesEmAlta, generosPopulares, minhasComunidades } from '../../lib/comunidades';
+import { filtrarGeneros } from '../../lib/generos';
 import { useTheme } from '../../theme';
 import { tr } from '../../lib/idioma';
 
-// Busca comunidades e tópicos ao mesmo tempo
+const abrirGenero = (g) => router.push(`/comunidade/genero/${g}`);
+
+// Busca comunidades e tópicos ao mesmo tempo, e gêneros pelo nome
 function Busca({ texto }) {
   const { cores } = useTheme();
   const [comunidades, setComunidades] = useState([]);
@@ -39,8 +43,11 @@ function Busca({ texto }) {
     return () => clearTimeout(t);
   }, [texto]);
 
+  const generos = filtrarGeneros(texto);
+
   return (
     <View style={{ gap: 16 }}>
+      {generos.length ? <FaixaGeneros generos={generos} onEscolher={abrirGenero} /> : null}
       {buscando ? <ActivityIndicator color={cores.link} /> : null}
       <View style={{ gap: 2 }}>
         <Rotulo>{tr('Comunidades')}</Rotulo>
@@ -61,11 +68,13 @@ export default function Comunidades() {
   const [busca, setBusca] = useState('');
   const [minhas, setMinhas] = useState([]);
   const [alta, setAlta] = useState([]);
+  const [generos, setGeneros] = useState([]);
   const [carregou, setCarregou] = useState(false);
 
   useFocusEffect(
     useCallback(() => {
       if (precisaAutorizacao) return;
+      generosPopulares().then(setGeneros);
       Promise.all([minhasComunidades(), comunidadesEmAlta()]).then(([m, a]) => {
         setMinhas(m);
         setAlta(a);
@@ -87,7 +96,7 @@ export default function Comunidades() {
     <Tela>
       <CabecalhoAba
         titulo={tr('Comunidades')}
-        direita={menorDeIdade ? null : <BotaoPequeno titulo={tr('Criar')} variante="primario" accessibilityLabel={tr('Criar comunidade')} onPress={() => router.push('/comunidade/nova')} />}
+        direita={menorDeIdade ? null : <BotaoPequeno titulo={tr('Criar')} variante="primario" accessibilityLabel={tr('Criar comunidade')} onPress={() => router.push('/comunidade/generos?criar=1')} />}
       >
         <CampoBusca valor={busca} onChange={setBusca} placeholder={tr('Buscar comunidades e tópicos')} />
       </CabecalhoAba>
@@ -100,6 +109,8 @@ export default function Comunidades() {
         <Busca texto={busca} />
       ) : (
         <>
+          {generos.length ? <FaixaGeneros generos={generos} onEscolher={abrirGenero} aoVerTodos={() => router.push('/comunidade/generos')} /> : null}
+
           <View style={{ gap: 2 }}>
             <Rotulo>{tr('Suas comunidades')}</Rotulo>
             {carregou && minhas.length === 0 ? (
@@ -117,7 +128,7 @@ export default function Comunidades() {
               <LinhaComunidade
                 key={c.id}
                 c={c}
-                detalhe={[c.activity ? tr('{0} {1} na semana', c.activity, c.activity === 1 ? tr('post') : tr('posts')) : null, c.is_member ? tr('você participa') : null].filter(Boolean).join(' · ')}
+                detalhe={detalheComunidade(c)}
               />
             ))}
           </View>
