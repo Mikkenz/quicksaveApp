@@ -5,6 +5,7 @@ import { Aviso, Cartao, Rotulo, Texto } from './ui';
 import { Capa, Opcoes } from './jogos';
 import { Estrelas } from './Estrelas';
 import { ListaAtividades } from './social';
+import { ListasPessoa } from './listas';
 import { ConteudoSpoiler } from './Spoiler';
 import { dataCurta, favoritosDe, meusRegistros, rotuloStatus, totaisDoPerfil } from '../lib/registros';
 import { nomesPlataformas } from '../lib/plataformas';
@@ -13,11 +14,13 @@ import { useFeed } from '../lib/useFeed';
 import { ALVO_TOQUE, palette, useTheme } from '../theme';
 import { LOCAL, tr } from '../lib/idioma';
 
+// Três botões na primeira linha e dois na segunda
 const ABAS = [
   { valor: 'atividade', rotulo: tr('Atividade') },
   { valor: 'diario', rotulo: tr('Diário') },
   { valor: 'reviews', rotulo: tr('Reviews') },
-  { valor: 'quero', rotulo: tr('Quero jogar') },
+  { valor: 'quero', rotulo: tr('Quero jogar'), largura: 14 },
+  { valor: 'listas', rotulo: tr('Listas'), largura: 14 },
 ];
 
 /** Atividades da pessoa, com reações e comentários. */
@@ -183,9 +186,11 @@ export function ConteudoPerfil({ userId, meu, children }) {
         </View>
       </View>
 
-      <Opcoes rotulo={tr('Lista do perfil')} opcoes={ABAS} valor={aba} onChange={setAba} colunas={2} />
+      <Opcoes rotulo={tr('Lista do perfil')} opcoes={ABAS} valor={aba} onChange={setAba} colunas={3} />
       {aba === 'atividade' ? (
         <AtividadePessoa userId={userId} meu={meu} />
+      ) : aba === 'listas' ? (
+        <ListasPessoa userId={userId} meu={meu} />
       ) : (
       <View>
         {carregou && lista.length === 0 ? (

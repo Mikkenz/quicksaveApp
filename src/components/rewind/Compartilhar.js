@@ -1,7 +1,7 @@
-import { forwardRef, useRef, useState } from 'react';
+import { forwardRef } from 'react';
 import { textoEstrelas } from '../../lib/registros';
-import { Image, Platform, Text, View } from 'react-native';
-import { captureRef } from 'react-native-view-shot';
+import { Image, Text, View } from 'react-native';
+import { useCompartilharImagem } from '../../lib/compartilharImagem';
 import { urlCapa } from '../../lib/igdb';
 import { nomeDoPeriodo, numero, perfilDeJogador } from '../../lib/rewind';
 import { palette, useTheme } from '../../theme';
@@ -100,72 +100,12 @@ export const CartaoRewind = forwardRef(function CartaoRewind({ rewind, semCapa }
   );
 });
 
-async function compartilharNaWeb(dataUri, nomeArquivo) {
-  const blob = await (await fetch(dataUri)).blob();
-  const arquivo = typeof File !== 'undefined' ? new File([blob], nomeArquivo, { type: 'image/png' }) : null;
-  if (arquivo && navigator.canShare?.({ files: [arquivo] })) {
-    await navigator.share({ files: [arquivo], title: tr('Meu Rewind no Quicksave') });
-    return 'compartilhado';
-  }
-  // Sem compartilhar no navegador: baixa a imagem
-  const link = document.createElement('a');
-  link.href = URL.createObjectURL(blob);
-  link.download = nomeArquivo;
-  document.body.appendChild(link);
-  link.click();
-  link.remove();
-  return 'baixado';
-}
-
 /** Gera a imagem do cartão e abre o compartilhar (celular) ou compartilha/baixa (web). */
 export function useCompartilharRewind(rewind) {
-  const ref = useRef(null);
-  const [semCapa, setSemCapa] = useState(false);
-  const [estado, setEstado] = useState({ enviando: false, mensagem: null, erro: null });
-
-  async function capturar(sem) {
-    return captureRef(ref, {
-      format: 'png',
-      quality: 1,
-      width: 1080,
-      height: 1920,
-      result: Platform.OS === 'web' ? 'data-uri' : 'tmpfile',
-      ...(Platform.OS === 'web' ? { useCORS: true } : null),
-    });
-  }
-
-  async function compartilhar() {
-    setEstado({ enviando: true, mensagem: null, erro: null });
-    const nome = `quicksave-rewind-${rewind.id}.png`;
-    try {
-      let uri;
-      try {
-        uri = await capturar(semCapa);
-      } catch (e) {
-        if (Platform.OS !== 'web' || semCapa) throw e;
-        // Na web, a capa de outro site pode bloquear a imagem: tenta de novo sem ela
-        setSemCapa(true);
-        await new Promise((r) => setTimeout(r, 150));
-        uri = await capturar(true);
-      }
-      if (Platform.OS === 'web') {
-        const r = await compartilharNaWeb(uri, nome);
-        setEstado({ enviando: false, mensagem: r === 'baixado' ? tr('Imagem baixada.') : null, erro: null });
-      } else {
-        const Sharing = require('expo-sharing');
-        if (!(await Sharing.isAvailableAsync())) throw new Error('compartilhar indisponível');
-        await Sharing.shareAsync(uri, { mimeType: 'image/png', dialogTitle: tr('Compartilhar meu Rewind') });
-        setEstado({ enviando: false, mensagem: null, erro: null });
-      }
-    } catch (e) {
-      if (e?.name === 'AbortError') {
-        setEstado({ enviando: false, mensagem: null, erro: null });
-        return;
-      }
-      console.warn('Compartilhar Rewind:', e?.message || e);
-      setEstado({ enviando: false, mensagem: null, erro: tr('Não foi possível gerar a imagem agora. Tente de novo.') });
-    }
-  }
-
-  return { ref, semCapa, compartilhar, ...estado };
+  return useCompartilharImagem({
+    arquivo: `quicksave-rewind-${rewind.id}.png`,
+    altura: 1920,
+    titulo: tr('Meu Rewind no Quicksave'),
+    tituloCelular: tr('Compartilhar meu Rewind'),
+  });
 }

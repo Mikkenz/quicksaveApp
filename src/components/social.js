@@ -3,6 +3,8 @@ import { Image, Pressable, Text, View } from 'react-native';
 import { router } from 'expo-router';
 import { Cartao } from './ui';
 import { Capa, Chip } from './jogos';
+import { CartaoListaNova } from './listas';
+import { chaveItem } from '../lib/useFeed';
 import { Estrelas } from './Estrelas';
 import { IconeComentario, IconeCoracao, IconeMarcador, IconeTrofeu } from './icons';
 import {
@@ -411,12 +413,14 @@ export function ListaAtividades({ itens, setItens, carregarMais, temMais, carreg
       aoErro?.(erro);
       return;
     }
-    setItens((lista) => lista.map((i) => (i.event_id === novo.event_id ? novo : i)));
+    setItens((lista) => lista.map((i) => (chaveItem(i) === chaveItem(novo) ? novo : i)));
   }
   return (
     <View style={{ gap: 14 }}>
       {carregou && !carregando && itens.length === 0 ? vazio : null}
-      {itens.map((i) => <CartaoAtividade key={i.event_id} item={i} aoMudar={trocar} />)}
+      {itens.map((i) =>
+        i.type === 'list' ? <CartaoListaNova key={i.list_id} item={i} aoMudar={trocar} /> : <CartaoAtividade key={i.event_id} item={i} aoMudar={trocar} />
+      )}
       {temMais ? <BotaoPequeno titulo={tr('Carregar mais')} onPress={carregarMais} desabilitado={carregando} /> : null}
       {carregando ? <Text style={{ textAlign: 'center', color: cores.textoSuave }}>{tr('Carregando...')}</Text> : null}
     </View>

@@ -111,6 +111,10 @@ function Navegacao() {
           <Stack.Screen name="topico/novo" />
           <Stack.Screen name="topico/[id]" />
           <Stack.Screen name="denuncias" />
+          <Stack.Screen name="lista/[id]" />
+          <Stack.Screen name="lista/nova" />
+          <Stack.Screen name="lista/editar/[id]" />
+          <Stack.Screen name="lista/imagem/[id]" />
           <Stack.Screen name="rewinds" />
           <Stack.Screen name="rewind/[periodo]" options={{ presentation: 'fullScreenModal', animation: 'fade' }} />
           <Stack.Screen name="admin/rewind" />
