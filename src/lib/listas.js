@@ -4,6 +4,9 @@ import { tr } from './idioma';
 
 export const MAX_JOGOS_LISTA = 100;
 
+/** Página da lista no site. Só abre para listas de "Todos" (supabase/migrations/033_lista_publica.sql). */
+export const linkDaLista = (id) => `https://quicksavegames.com.br/lista/${id}`;
+
 const TODOS = { valor: 'public', rotulo: tr('Todos#visibilidade') };
 /** Quem pode ver a lista. Menores de 18 não têm "Todos". */
 export const visibilidadesDaLista = (menor) => [
