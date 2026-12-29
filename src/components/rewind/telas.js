@@ -1,8 +1,10 @@
-import { Text, View } from 'react-native';
+import { useState } from 'react';
+import { Platform, Text, View } from 'react-native';
 import { textoEstrelas } from '../../lib/registros';
+import { Estrelas } from '../Estrelas';
 import { Capa } from '../jogos';
 import { Aviso, Botao } from '../ui';
-import { CartaoRewind } from './Compartilhar';
+import { ALTURA, CartaoRewind, LARGURA } from './Compartilhar';
 import { CORES_STORIES } from './Stories';
 import { MESES, MESES_CURTOS, nomeDoPeriodo, numero, perfilDeJogador } from '../../lib/rewind';
 import { fonts } from '../../theme';
@@ -24,6 +26,22 @@ function BlocoNumero({ valor, rotulo, cor }) {
     <View style={{ width: '50%', paddingVertical: 14 }}>
       <Text style={{ fontFamily: fonts.display, fontSize: 56, lineHeight: 58, color: cor }}>{numero(valor)}</Text>
       <Text style={{ fontFamily: fonts.monoMedia, fontSize: 13, letterSpacing: 1.6, textTransform: 'uppercase', color: cor }}>{rotulo}</Text>
+    </View>
+  );
+}
+
+const naWeb = Platform.OS === 'web';
+
+/** Mostra o cartão no maior tamanho que couber na tela, sem mudar a imagem que sai dele. */
+function CartaoNaTela({ children }) {
+  const [area, setArea] = useState({ width: LARGURA, height: ALTURA });
+  const escala = Math.min(area.width / LARGURA, area.height / ALTURA);
+  return (
+    <View
+      onLayout={(e) => setArea(e.nativeEvent.layout)}
+      style={{ alignSelf: 'stretch', height: (ALTURA * area.width) / LARGURA, flexShrink: 1, alignItems: 'center', justifyContent: 'center' }}
+    >
+      <View style={{ width: LARGURA, height: ALTURA, transform: [{ scale: escala }] }}>{children}</View>
     </View>
   );
 }
@@ -79,22 +97,25 @@ export function montarTelas(rewind, extras) {
     add(
       'top',
       'vermelho',
-      tr('Sua maior nota: {0}, {1}. {2}', primeiro.name, textoEstrelas(primeiro.rating), resto.map((j, i) => `${i + 2}. ${j.name}`).join(', ')),
+      tr('Sua maior nota: {0}, {1}. {2}', primeiro.name, textoEstrelas(primeiro.rating), resto.map((j, i) => `${i + 2}. ${j.name}, ${textoEstrelas(j.rating)}`).join(', ')),
       <View style={{ gap: 16 }}>
         <Rotulo cor={cV}>{tr('Sua maior nota')}</Rotulo>
         <View style={{ flexDirection: 'row', gap: 16, alignItems: 'center' }}>
           <Capa imageId={primeiro.cover} nome={primeiro.name} largura={110} />
           <View style={{ flex: 1, gap: 6 }}>
             <Grande cor={cV} tamanho={28}>{primeiro.name}</Grande>
-            <Text style={{ fontFamily: fonts.monoMedia, fontSize: 18, color: cV }}>{textoEstrelas(primeiro.rating, true)}</Text>
+            <Estrelas valor={primeiro.rating} tamanho={26} cor={cV} />
           </View>
         </View>
         {resto.length ? (
-          <View style={{ gap: 6 }}>
+          <View style={{ gap: 12 }}>
             {resto.map((j, i) => (
-              <Text key={j.id} style={{ fontFamily: fonts.displayMedia, fontSize: 18, color: cV }} numberOfLines={1}>
-                {i + 2}. {j.name} · {j.rating}
-              </Text>
+              <View key={j.id} style={{ gap: 3 }}>
+                <Text style={{ fontFamily: fonts.displayMedia, fontSize: 18, lineHeight: 22, color: cV }} numberOfLines={2}>
+                  {i + 2}. {j.name}
+                </Text>
+                <Estrelas valor={j.rating} tamanho={18} cor={cV} />
+              </View>
             ))}
           </View>
         ) : null}
@@ -249,10 +270,16 @@ export function montarTelas(rewind, extras) {
     'final',
     'creme',
     tr('Resumo do Rewind com o botão de compartilhar.'),
-    <View style={{ alignItems: 'center', gap: 14 }}>
-      <View style={{ transform: [{ scale: 0.82 }], marginVertical: -45 }}>
-        <CartaoRewind ref={extras.ref} rewind={rewind} semCapa={extras.semCapa} />
-      </View>
+    <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', gap: 16, paddingTop: 12 }}>
+      <CartaoNaTela>
+        <CartaoRewind ref={naWeb ? undefined : extras.ref} rewind={rewind} semCapa={extras.semCapa} />
+      </CartaoNaTela>
+      {/* Na web, a captura erra o texto de um cartão reduzido: a imagem sai desta cópia em tamanho normal, fora da tela */}
+      {naWeb ? (
+        <View aria-hidden style={{ position: 'absolute', left: -9999, top: 0 }}>
+          <CartaoRewind ref={extras.ref} rewind={rewind} semCapa={extras.semCapa} />
+        </View>
+      ) : null}
       {extras.podeCompartilhar ? (
         <Botao titulo={tr('Compartilhar imagem')} variante="destaque" onPress={extras.compartilhar} carregando={extras.enviando} style={{ alignSelf: 'stretch' }} />
       ) : (

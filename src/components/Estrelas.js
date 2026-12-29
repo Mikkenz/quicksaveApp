@@ -9,29 +9,30 @@ const PONTOS = '12,1.6 14.9,8.3 22.4,8.9 16.7,13.8 18.5,21.2 12,17.3 5.5,21.2 7.
 const METADE = '12,1.6 12,17.3 5.5,21.2 7.3,13.8 1.6,8.9 9.1,8.3';
 
 /** Uma estrela: cheia (1), meia (0.5) ou vazia (0). */
-function Estrela({ tamanho, cheia }) {
+function Estrela({ tamanho, cheia, cor }) {
   const { cores } = useTheme();
   const traco = tamanho < 18 ? 2.2 : 1.8;
   return (
     <Svg width={tamanho} height={tamanho} viewBox="0 0 24 24">
-      <Polygon points={PONTOS} fill={cores.superficie} />
-      {cheia > 0 ? <Polygon points={cheia === 1 ? PONTOS : METADE} fill={cores.destaque} /> : null}
-      <Polygon points={PONTOS} fill="none" stroke={cores.borda} strokeWidth={traco} strokeLinejoin="round" />
+      <Polygon points={PONTOS} fill={cor ? 'none' : cores.superficie} />
+      {cheia > 0 ? <Polygon points={cheia === 1 ? PONTOS : METADE} fill={cor || cores.destaque} /> : null}
+      <Polygon points={PONTOS} fill="none" stroke={cor || cores.borda} strokeWidth={traco} strokeLinejoin="round" />
     </Svg>
   );
 }
 
 const preenchimento = (valor, k) => (valor >= 2 * k ? 1 : valor === 2 * k - 1 ? 0.5 : 0);
 
-/** Nota de 1 a 10 mostrada em 5 estrelas (meia estrela = 1). Sem nota, não mostra nada. */
-export function Estrelas({ valor, tamanho = 14, style }) {
+/** Nota de 1 a 10 mostrada em 5 estrelas (meia estrela = 1). Sem nota, não mostra nada.
+ * cor: uma cor só, para fundos que não são os do tema (ex.: Rewind). */
+export function Estrelas({ valor, tamanho = 14, cor, style }) {
   if (valor === null || valor === undefined) return null;
   // Médias (ex.: 7,8) arredondam para a meia estrela mais próxima
   const v = Math.round(Number(valor));
   return (
     <View accessible role="img" aria-label={textoEstrelas(valor)} style={[{ flexDirection: 'row', gap: Math.max(1, tamanho / 8) }, style]}>
       {[1, 2, 3, 4, 5].map((k) => (
-        <Estrela key={k} tamanho={tamanho} cheia={preenchimento(v, k)} />
+        <Estrela key={k} tamanho={tamanho} cheia={preenchimento(v, k)} cor={cor} />
       ))}
     </View>
   );
