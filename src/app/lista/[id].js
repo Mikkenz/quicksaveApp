@@ -1,4 +1,4 @@
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator, Pressable, Text, View } from 'react-native';
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { Aviso, Tela, Texto } from '../../components/ui';
@@ -7,9 +7,33 @@ import { Capa } from '../../components/jogos';
 import { Denunciar } from '../../components/Denunciar';
 import { CurtirLista } from '../../components/listas';
 import { BotaoPequeno } from '../../components/social';
-import { listaAberta, quantosJogos } from '../../lib/listas';
+import { copiarTexto } from '../../lib/copiar';
+import { linkDaLista, listaAberta, quantosJogos } from '../../lib/listas';
 import { useTheme } from '../../theme';
 import { tr } from '../../lib/idioma';
+
+/** Copia o endereço da lista no site e confirma no próprio botão. */
+function CopiarLink({ id, aoErro }) {
+  const [copiado, setCopiado] = useState(false);
+
+  useEffect(() => {
+    if (!copiado) return undefined;
+    const t = setTimeout(() => setCopiado(false), 2000);
+    return () => clearTimeout(t);
+  }, [copiado]);
+
+  async function copiar() {
+    const ok = await copiarTexto(linkDaLista(id));
+    setCopiado(ok);
+    aoErro(ok ? null : tr('Não foi possível copiar o link. Tente de novo.'));
+  }
+
+  return (
+    <View accessibilityLiveRegion="polite">
+      <BotaoPequeno titulo={copiado ? tr('Link copiado') : tr('Copiar link')} onPress={copiar} />
+    </View>
+  );
+}
 
 export default function Lista() {
   const { id } = useLocalSearchParams();
@@ -68,6 +92,8 @@ export default function Lista() {
         {total && (lista.mine || lista.visibility === 'public') ? (
           <BotaoPequeno titulo={tr('Compartilhar')} variante="primario" onPress={() => router.push(`/lista/imagem/${lista.id}`)} />
         ) : null}
+        {/* A página no site só abre listas de Todos */}
+        {total && lista.visibility === 'public' && !lista.hidden ? <CopiarLink id={lista.id} aoErro={setErro} /> : null}
         {lista.mine ? <BotaoPequeno titulo={tr('Editar')} onPress={() => router.push(`/lista/editar/${lista.id}`)} /> : null}
         {lista.mine ? null : <Denunciar tipo="list" alvo={lista.id} descricao={tr('a lista de @{0}', lista.username)} compacto />}
       </View>
