@@ -8,6 +8,7 @@ import { Estrelas } from '../../components/Estrelas';
 import { CompanhiaDoJogo } from '../../components/CompanhiaJogo';
 import { LojaJogo, temLoja } from '../../components/LojaJogo';
 import { ParecidosJogo } from '../../components/ParecidosJogo';
+import { AdicionarALista } from '../../components/AdicionarALista';
 import { useAuth } from '../../lib/auth';
 import { anoDe, parecidosDoJogo } from '../../lib/igdb';
 import { useJogo } from '../../lib/useJogo';
@@ -166,6 +167,7 @@ export default function PaginaJogo() {
                 onPress={() => router.push(`/registro/${gameId}`)}
               />
               <Botao titulo={favorito ? tr('Tirar dos favoritos') : tr('Adicionar aos favoritos')} onPress={favoritar} />
+              <AdicionarALista jogo={jogo} />
 
               <Opcoes rotulo={tr('Partes da página')} colunas={abas.length} opcoes={abas} valor={aba} onChange={setAba} />
 

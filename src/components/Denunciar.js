@@ -10,7 +10,7 @@ import { tr } from '../lib/idioma';
 
 /**
  * Botão "Denunciar" que abre uma folha com o motivo.
- * tipo: post, reply, community, comment, review, profile. alvo: id (ou "dono:jogo" para review).
+ * tipo: post, reply, community, comment, review, profile, list. alvo: id (ou "dono:jogo" para review).
  */
 export function Denunciar({ tipo, alvo, descricao = tr('este conteúdo'), compacto }) {
   const { cores, fonts, borda } = useTheme();

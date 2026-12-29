@@ -1,6 +1,7 @@
 // Amizades, grupos, feed, reações, comentários, curtidas e notificações.
 // Tudo passa por funções do banco (supabase/migrations/004_social.sql), que checam quem pode o quê.
 import { supabase } from './supabase';
+import { listasDosAmigos } from './listas';
 import { diaEMes, tr } from './idioma';
 
 const MENSAGENS = {
@@ -75,8 +76,21 @@ export const membrosDoGrupo = (grupo) => lista('group_members_list', { p_group: 
 // ---------- Feed ----------
 export const POR_PAGINA = 20;
 
-export function feedAmigos(antesDe) {
-  return lista('activity_feed', { p_scope: 'friends', p_before: antesDe || null, p_limit: POR_PAGINA });
+/** Atividades dos amigos, com as listas de jogos novas encaixadas pela data. ate: data da última atividade mostrada. */
+export async function feedAmigos(antesDe, ate) {
+  const [atividades, novas] = await Promise.all([
+    lista('activity_feed', { p_scope: 'friends', p_before: antesDe || null, p_limit: POR_PAGINA }),
+    listasDosAmigos(ate),
+  ]);
+  const quando = (i) => new Date(i.created_at).getTime();
+  // Página cheia: as listas mais antigas que ela ficam para a próxima
+  const limite = atividades.length === POR_PAGINA ? quando(atividades[atividades.length - 1]) : 0;
+  const itens = [...atividades];
+  for (const l of novas.filter((x) => quando(x) >= limite)) {
+    const i = itens.findIndex((x) => quando(x) < quando(l));
+    itens.splice(i < 0 ? itens.length : i, 0, l);
+  }
+  return itens;
 }
 export function feedGrupo(grupo, antesDe) {
   return lista('activity_feed', { p_scope: 'group', p_group: grupo, p_before: antesDe || null, p_limit: POR_PAGINA });

@@ -17,6 +17,7 @@ const TIPO = {
   comment: tr('Comentário'),
   review: tr('Review'),
   profile: tr('Perfil'),
+  list: tr('Lista de jogos'),
 };
 
 const REMOVER = {
@@ -26,6 +27,7 @@ const REMOVER = {
   comment: tr('Apagar comentário'),
   review: tr('Tirar o texto da review'),
   profile: tr('Marcar como analisado'),
+  list: tr('Esconder lista'),
 };
 
 function destino(d) {
@@ -33,6 +35,7 @@ function destino(d) {
   if (d.event_id) return `/atividade/${d.event_id}`;
   if (d.game_id) return `/jogo/${d.game_id}`;
   if (d.profile_username) return `/u/${d.profile_username}`;
+  if (d.target_type === 'list') return `/lista/${d.target_id}`;
   if (d.target_type === 'community' && d.community_slug) return `/comunidade/${d.community_slug}`;
   return null;
 }
