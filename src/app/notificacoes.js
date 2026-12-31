@@ -59,7 +59,7 @@ export default function Notificacoes() {
                 onPress={() => destino && router.push(destino)}
                 style={{ flexDirection: 'row', gap: 12, alignItems: 'center', paddingVertical: 10, minHeight: ALVO_TOQUE }}
               >
-                <Avatar url={n.actor_avatar_url} nome={n.actor_username || n.company_name} tamanho={40} />
+                <Avatar url={n.actor_avatar_url} nome={n.actor_username || n.company_name || n.game_name} tamanho={40} />
                 <View style={{ flex: 1, gap: 2 }}>
                   <Text style={{ fontFamily: n.read ? fonts.corpo : fonts.corpoForte, fontSize: 16, lineHeight: 22, color: cores.texto }}>{texto}</Text>
                   <Text style={{ fontFamily: fonts.mono, fontSize: 12, color: cores.textoSuave }}>{tempoRelativo(n.created_at)}</Text>

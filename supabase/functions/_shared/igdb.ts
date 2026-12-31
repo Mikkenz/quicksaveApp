@@ -3,7 +3,7 @@
 
 // Tipos que não são um jogo inteiro (DLC, expansão, pacote, mod, episódio, temporada, pack, update)
 export const TIPOS_DLC = new Set([1, 2, 3, 5, 6, 7, 13, 14]);
-const TEMA_EROTICO = 42;
+export const TEMA_EROTICO = 42;
 
 const esperar = (ms: number) => new Promise((r) => setTimeout(r, ms));
 

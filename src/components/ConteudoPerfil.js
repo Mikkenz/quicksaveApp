@@ -1,13 +1,15 @@
 import { useCallback, useMemo, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import { router, useFocusEffect } from 'expo-router';
-import { Aviso, Cartao, Rotulo, Texto } from './ui';
+import { Aviso, Botao, Cartao, Rotulo, Texto } from './ui';
 import { Capa, Opcoes } from './jogos';
 import { Estrelas } from './Estrelas';
 import { ListaAtividades } from './social';
+import { IconeCalendario } from './icons';
 import { ListasPessoa } from './listas';
 import { ConteudoSpoiler } from './Spoiler';
 import { dataCurta, favoritosDe, meusRegistros, rotuloStatus, totaisDoPerfil } from '../lib/registros';
+import { datasDaMinhaLista, diaPorExtenso } from '../lib/lancamentos';
 import { nomesPlataformas } from '../lib/plataformas';
 import { feedPessoa } from '../lib/social';
 import { useFeed } from '../lib/useFeed';
@@ -100,7 +102,7 @@ function Totais({ totais }) {
   );
 }
 
-function LinhaRegistro({ r, aba, meu }) {
+function LinhaRegistro({ r, aba, meu, saiEm }) {
   const { cores, fonts } = useTheme();
   const mostraHoras = r.status === 'playing' ? r.hours_played > 0 : ['finished', 'dropped'].includes(r.status) && r.hours_played != null;
   const horas = mostraHoras ? ` · ${r.hours_played} h` : '';
@@ -126,7 +128,7 @@ function LinhaRegistro({ r, aba, meu }) {
           </ConteudoSpoiler>
         ) : (
           <Text style={{ fontFamily: fonts.mono, fontSize: 12, color: cores.textoSuave }}>
-            {rotuloStatus(r.status)}{horas}{plataformas ? ` · ${plataformas}` : ''}{meu && r.visibility === 'public' ? ` · ${tr('Todos#visibilidade')}` : ''}
+            {saiEm ? tr('Sai em {0}', diaPorExtenso(saiEm)) : rotuloStatus(r.status)}{horas}{plataformas ? ` · ${plataformas}` : ''}{meu && r.visibility === 'public' ? ` · ${tr('Todos#visibilidade')}` : ''}
             {varias?.map((p) => `\n${p.name || tr('Sem plataforma')}${p.hours ? `: ${p.hours} h` : ''}`)}
           </Text>
         )}
@@ -144,6 +146,7 @@ export function ConteudoPerfil({ userId, meu, children }) {
   const [totais, setTotais] = useState(null);
   const [aba, setAba] = useState('diario');
   const [carregou, setCarregou] = useState(false);
+  const [datas, setDatas] = useState({}); // próximos lançamentos da minha lista Quero jogar
 
   useFocusEffect(
     useCallback(() => {
@@ -154,7 +157,8 @@ export function ConteudoPerfil({ userId, meu, children }) {
         setFavoritos(favs);
         setCarregou(true);
       });
-    }, [userId])
+      if (meu) datasDaMinhaLista().then(setDatas);
+    }, [userId, meu])
   );
 
   const lista = useMemo(() => {
@@ -193,6 +197,14 @@ export function ConteudoPerfil({ userId, meu, children }) {
         <ListasPessoa userId={userId} meu={meu} />
       ) : (
       <View>
+        {aba === 'quero' && meu ? (
+          <Botao
+            titulo={tr('Ver no calendário')}
+            icone={<IconeCalendario cor={cores.texto} tamanho={20} />}
+            onPress={() => router.push('/calendario?mostrar=quero')}
+            style={{ marginBottom: 8 }}
+          />
+        ) : null}
         {carregou && lista.length === 0 ? (
           <Texto suave style={{ paddingVertical: 8 }}>
             {aba === 'reviews'
@@ -204,7 +216,7 @@ export function ConteudoPerfil({ userId, meu, children }) {
                   : tr('Nenhum jogo registrado que você possa ver.')}
           </Texto>
         ) : null}
-        {lista.map((r) => <LinhaRegistro key={r.game_id} r={r} aba={aba} meu={meu} />)}
+        {lista.map((r) => <LinhaRegistro key={r.game_id} r={r} aba={aba} meu={meu} saiEm={aba === 'quero' ? datas[r.game_id] : null} />)}
       </View>
       )}
     </>

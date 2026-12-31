@@ -1,12 +1,14 @@
 // Edge Function "push": envia as notificações da fila (push_outbox) para os celulares, pela Expo.
 // Quem chama é o banco (pg_cron, a cada minuto, só quando há algo para enviar), com a senha PUSH_SECRET.
-// Uma vez por dia o banco também pede { acao: 'lancamentos' }: avisos de quem segue desenvolvedoras (lancamentos.ts).
+// Uma vez por dia o banco também pede { acao: 'calendario' }, que refaz o calendário (calendario.ts), e
+// { acao: 'lancamentos' }, os avisos dos jogos que saíram (lancamentos.ts).
 // Publicar sem exigir login (quem chama é o banco):
 //   npx.cmd supabase functions deploy push --no-verify-jwt
 // Segredos (Supabase > Edge Functions > Secrets):
 //   PUSH_SECRET  a mesma senha guardada no Vault como "push_secret"
 
 import { createClient } from 'npm:@supabase/supabase-js@2';
+import { atualizarCalendario } from './calendario.ts';
 import { avisarLancamentos } from './lancamentos.ts';
 
 function chaveSecreta(): string {
@@ -46,6 +48,7 @@ const CATEGORIA: Record<string, string> = {
   rewind: 'rewind',
   weekly: 'weekly',
   company_release: 'releases',
+  wishlist_release: 'releases',
 };
 const PADRAO: Record<string, boolean> = { friends: true, comments: true, reactions: false, groups: true, weekly: true, rewind: true, releases: true };
 
@@ -198,6 +201,15 @@ function montar(n: any, x: any, idioma: Idioma): Mensagem {
         url: '/denuncias',
         categoria,
       };
+    case 'wishlist_release': {
+      const nome = x.jogo ?? t('Um jogo', 'A game');
+      return {
+        titulo: t('Lançamento', 'New release'),
+        texto: t(`${nome}, da sua lista Quero jogar, já saiu.`, `${nome}, from your Want to play list, is out now.`),
+        url: destino(n.game_id ? `/jogo/${n.game_id}` : null),
+        categoria,
+      };
+    }
     case 'company_release': {
       const nome = x.jogo ?? t('um jogo', 'a game');
       return {
@@ -273,6 +285,16 @@ Deno.serve(async (req) => {
   if (!segredo || req.headers.get('x-push-secret') !== segredo) return resposta({ erro: 'sem_acesso' }, 401);
 
   const corpo = await req.json().catch(() => ({}));
+  if (corpo?.acao === 'calendario') {
+    try {
+      const jogos = await atualizarCalendario(admin);
+      console.log(`push: calendário, ${jogos} lançamentos`);
+      return resposta({ jogos });
+    } catch (e) {
+      console.error('push: calendário:', (e as Error).message);
+      return resposta({ erro: 'calendario' }, 502);
+    }
+  }
   if (corpo?.acao === 'lancamentos') {
     try {
       const criados = await avisarLancamentos(admin);
