@@ -9,7 +9,7 @@
 // Segredos necessários (Supabase > Edge Functions > Secrets): TWITCH_CLIENT_ID, TWITCH_CLIENT_SECRET e GGDEALS_API_KEY.
 
 import { createClient } from 'npm:@supabase/supabase-js@2';
-import { criarConsulta, descobrirPaginas, idsDaSteam, precosDasPaginas } from './loja.ts';
+import { criarConsulta, descobrirPaginas, idsDaSteam, precosDasPaginas, versoesDoJogo } from './loja.ts';
 import { type Candidato, escolher, filtroIgdb, horasDoTempo, lerPedido } from './jogar.ts';
 import { escolherParecidos } from './parecidos.ts';
 
@@ -302,6 +302,19 @@ async function guardarPreco(id: number, itens: unknown[]) {
   return { itens, em };
 }
 
+/** As outras fichas do mesmo jogo no IGDB (ports e remasterizações com o mesmo nome). */
+async function versoesDaLoja(id: number, nome: string) {
+  const campos = 'fields name, game_type, platforms, ports, remasters, parent_game, version_parent;';
+  // Aspas e barras quebrariam a consulta: nesses nomes, vale só a própria ficha
+  const onde = /["\\]/.test(nome) ? `id = ${id}` : `id = ${id} | name ~ "${nome}"`;
+  const fichas = await igdb('games', `${campos} where ${onde}; limit 50;`);
+  const versoes = versoesDoJogo(id, fichas);
+  if (fichas.length > 1) {
+    console.log(`loja: versões de ${id}: ${versoes.map((v) => v.id)} de ${fichas.map((f) => `${f.id}/${f.game_type}`)}`);
+  }
+  return versoes;
+}
+
 async function loja(idBruto: unknown, userId: string) {
   const id = Number(idBruto);
   if (!Number.isInteger(id) || id <= 0) return { erro: 'id_invalido' };
@@ -332,12 +345,16 @@ async function loja(idBruto: unknown, userId: string) {
 
     // Sem resposta do IGDB, tenta só pelo nome e não grava, para procurar direito na próxima vez
     let steam: number[] | null = null;
+    let plataformas: number[] = g.platform_ids ?? [];
     try {
-      steam = idsDaSteam(await igdb('external_games', `fields uid, url, external_game_source; where game = ${id}; limit 100;`));
+      const versoes = await versoesDaLoja(id, g.name);
+      plataformas = [...new Set([...plataformas, ...versoes.flatMap((v) => v.platforms ?? [])])];
+      const ids = [...new Set([id, ...versoes.map((v) => v.id)])];
+      steam = idsDaSteam(await igdb('external_games', `fields uid, url, external_game_source; where game = (${ids.join(',')}); limit 200;`));
     } catch (e) {
-      console.warn('loja: external_games:', (e as Error).message);
+      console.warn('loja: IGDB:', (e as Error).message);
     }
-    const r = await descobrirPaginas({ nome: g.name, slug: g.slug, plataformas: g.platform_ids ?? [], steam: steam ?? [] }, consultar);
+    const r = await descobrirPaginas({ nome: g.name, slug: g.slug, plataformas, steam: steam ?? [] }, consultar);
     if (steam) {
       const { error: erroGravar } = await admin
         .from('games')

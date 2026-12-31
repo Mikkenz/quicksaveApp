@@ -22,6 +22,8 @@ const FINAIS = [
   { final: 'xbox-one-series', rotulo: 'Xbox One e Series', plataformas: [49, 169] },
   { final: 'xbox-series', rotulo: 'Xbox Series', plataformas: [169] },
   { final: 'xbox-one', rotulo: 'Xbox One', plataformas: [49] },
+  { final: 'xbox', rotulo: 'Xbox One e Series', plataformas: [49, 169] },
+  { final: 'xbox-360', rotulo: 'Xbox 360', plataformas: [12] },
   // Vendidos para Xbox e PC juntos: o GG.deals às vezes põe o "-pc" no endereço, às vezes só no título
   { final: 'xbox-pc', rotulo: 'Xbox One e Series', plataformas: [49, 169] },
   { final: 'xbox-one-series-pc', rotulo: 'Xbox One e Series', plataformas: [49, 169] },
@@ -33,7 +35,7 @@ const FINAIS = [
   { final: 'nintendo-switch-2', rotulo: 'Switch 2', plataformas: [508] },
   { final: 'nintendo-switch', rotulo: 'Switch', plataformas: [130] },
 ];
-const FAMILIAS = [[49, 169], [48, 167], [130, 508]];
+const FAMILIAS = [[12], [49, 169], [48, 167], [130, 508]];
 
 const semAcento = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 /** Para comparar títulos: "ELDEN RING PS4 & PS5" e "Elden Ring" + "ps4-ps5" viram o mesmo texto. */
@@ -51,6 +53,47 @@ export function idsDaSteam(externos: any[]): number[] {
     return Number(daUrl ?? daSteam ?? 0);
   });
   return [...new Set(ids.filter((n) => Number.isInteger(n) && n > 0))];
+}
+
+export type Versao = {
+  id: number;
+  name?: string;
+  game_type?: number;
+  platforms?: number[];
+  ports?: number[];
+  remasters?: number[];
+  parent_game?: number;
+  version_parent?: number;
+};
+const ORIGINAL = 0;
+const REMAKE = 8;
+const RELANCAMENTOS = [9, 11]; // remasterização e port
+
+/**
+ * O IGDB às vezes separa o mesmo jogo em várias fichas (Bayonetta: 2009, Switch e PS4/Xbox One). Recebe as fichas
+ * com o mesmo nome e devolve as que são o mesmo jogo da ficha `id`, com ela junto.
+ * Um remake nunca entra. Jogos diferentes com o mesmo nome (God of War) só se juntam se o IGDB ligar um ao outro.
+ */
+export function versoesDoJogo(id: number, fichas: Versao[]): Versao[] {
+  const atual = fichas.find((f) => f.id === id);
+  if (!atual) return [];
+  if (atual.game_type === REMAKE) return [atual];
+  const nome = igualar(atual.name ?? '');
+  const iguais = fichas.filter((f) => igualar(f.name ?? '') === nome);
+  const candidatas = iguais.filter((f) => f.game_type === ORIGINAL || RELANCAMENTOS.includes(f.game_type ?? -1));
+  if (!candidatas.includes(atual)) return [atual];
+
+  const aponta = (a: Versao, b: Versao) =>
+    [...(a.ports ?? []), ...(a.remasters ?? []), a.parent_game, a.version_parent].includes(b.id);
+  // Com um só original e nenhum remake, todo port ou remasterização de mesmo nome é dele
+  const semDuvida = iguais.every((f) => f.game_type !== REMAKE) && candidatas.filter((f) => f.game_type === ORIGINAL).length === 1;
+  if (semDuvida) return candidatas;
+
+  const juntas = [atual];
+  for (const j of juntas) {
+    for (const c of candidatas) if (!juntas.includes(c) && (aponta(j, c) || aponta(c, j))) juntas.push(c);
+  }
+  return juntas;
 }
 
 const valor = (s: string | null | undefined) => (s === null || s === undefined || s === '' || Number.isNaN(Number(s)) ? null : Number(s));
@@ -73,6 +116,7 @@ const XBOX_NO_TITULO: Record<string, { rotulo: string; plataformas: number[] }> 
   xbox: { rotulo: 'Xbox One e Series', plataformas: [49, 169] },
   xboxseries: { rotulo: 'Xbox Series', plataformas: [169] },
   xboxone: { rotulo: 'Xbox One', plataformas: [49] },
+  xbox360: { rotulo: 'Xbox 360', plataformas: [12] },
 };
 
 /** A plataforma da página, se o título for o nome exato do jogo com aquela plataforma. Senão, null. */
