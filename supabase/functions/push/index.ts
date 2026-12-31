@@ -1,11 +1,13 @@
 // Edge Function "push": envia as notificações da fila (push_outbox) para os celulares, pela Expo.
 // Quem chama é o banco (pg_cron, a cada minuto, só quando há algo para enviar), com a senha PUSH_SECRET.
+// Uma vez por dia o banco também pede { acao: 'lancamentos' }: avisos de quem segue desenvolvedoras (lancamentos.ts).
 // Publicar sem exigir login (quem chama é o banco):
 //   npx.cmd supabase functions deploy push --no-verify-jwt
 // Segredos (Supabase > Edge Functions > Secrets):
 //   PUSH_SECRET  a mesma senha guardada no Vault como "push_secret"
 
 import { createClient } from 'npm:@supabase/supabase-js@2';
+import { avisarLancamentos } from './lancamentos.ts';
 
 function chaveSecreta(): string {
   try {
@@ -43,8 +45,9 @@ const CATEGORIA: Record<string, string> = {
   report: 'groups',
   rewind: 'rewind',
   weekly: 'weekly',
+  company_release: 'releases',
 };
-const PADRAO: Record<string, boolean> = { friends: true, comments: true, reactions: false, groups: true, weekly: true, rewind: true };
+const PADRAO: Record<string, boolean> = { friends: true, comments: true, reactions: false, groups: true, weekly: true, rewind: true, releases: true };
 
 type Idioma = 'pt' | 'en';
 
@@ -195,6 +198,15 @@ function montar(n: any, x: any, idioma: Idioma): Mensagem {
         url: '/denuncias',
         categoria,
       };
+    case 'company_release': {
+      const nome = x.jogo ?? t('um jogo', 'a game');
+      return {
+        titulo: t('Lançamento', 'New release'),
+        texto: x.empresa ? t(`${nome}, de ${x.empresa}, já saiu.`, `${nome}, from ${x.empresa}, is out now.`) : t(`${nome} já saiu.`, `${nome} is out now.`),
+        url: destino(n.game_id ? `/jogo/${n.game_id}` : null),
+        categoria,
+      };
+    }
     case 'rewind':
       return { titulo: t('Seu Rewind chegou', 'Your Rewind is here'), texto: t('Sua retrospectiva está pronta.', 'Your recap is ready.'), url: '/rewinds', categoria };
     default:
@@ -260,6 +272,18 @@ Deno.serve(async (req) => {
   const segredo = Deno.env.get('PUSH_SECRET');
   if (!segredo || req.headers.get('x-push-secret') !== segredo) return resposta({ erro: 'sem_acesso' }, 401);
 
+  const corpo = await req.json().catch(() => ({}));
+  if (corpo?.acao === 'lancamentos') {
+    try {
+      const criados = await avisarLancamentos(admin);
+      console.log(`push: lançamentos, ${criados} avisos`);
+      return resposta({ criados });
+    } catch (e) {
+      console.error('push: lançamentos:', (e as Error).message);
+      return resposta({ erro: 'lancamentos' }, 502);
+    }
+  }
+
   const agora = new Date().toISOString();
   const { data: fila, error } = await admin
     .from('push_outbox')
@@ -289,16 +313,17 @@ Deno.serve(async (req) => {
   // Avisos do sino e o que eles citam
   const avisos = await porId<any>(
     'notifications',
-    'id, user_id, type, read_at, actor_id, event_id, group_id, game_id, post_id, community_id, reply_id',
+    'id, user_id, type, read_at, actor_id, event_id, group_id, game_id, post_id, community_id, reply_id, company_id',
     fila.map((f) => f.notification_id),
   );
   const lista = [...avisos.values()];
-  const [atores, eventos, grupos, topicos, comunidades] = await Promise.all([
+  const [atores, eventos, grupos, topicos, comunidades, empresas] = await Promise.all([
     porId<any>('profiles', 'id, username', lista.map((n) => n.actor_id)),
     porId<any>('events', 'id, type, game_id', lista.map((n) => n.event_id)),
     porId<any>('groups', 'id, name', lista.map((n) => n.group_id)),
     porId<any>('community_posts', 'id, title', lista.map((n) => n.post_id)),
     porId<any>('communities', 'id, name', lista.map((n) => n.community_id)),
+    porId<any>('companies', 'igdb_id, name', lista.map((n) => n.company_id), 'igdb_id'),
   ]);
   const jogos = await porId<any>('games', 'igdb_id, name', [
     ...lista.map((n) => n.game_id),
@@ -325,6 +350,7 @@ Deno.serve(async (req) => {
         grupo: grupos.get(n.group_id)?.name,
         topico: topicos.get(n.post_id)?.title,
         comunidade: comunidades.get(n.community_id)?.name,
+        empresa: empresas.get(n.company_id)?.name,
       };
       aviso = (idioma) => montar(n, citados, idioma);
     }

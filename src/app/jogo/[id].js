@@ -1,9 +1,11 @@
 import { useCallback, useEffect, useState } from 'react';
-import { ActivityIndicator, ScrollView, Text, View } from 'react-native';
+import { ActivityIndicator, Pressable, ScrollView, Text, View } from 'react-native';
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { Aviso, Botao, Cartao, Rotulo, Texto, Titulo } from '../../components/ui';
 import { TopoJogo } from '../../components/TopoJogo';
 import { Capa, Chip, CreditoIGDB, Opcoes } from '../../components/jogos';
+import { Estatistica } from '../../components/Estatistica';
+import { QuemFez, abrirEmpresa } from '../../components/empresas';
 import { Estrelas } from '../../components/Estrelas';
 import { CompanhiaDoJogo } from '../../components/CompanhiaJogo';
 import { LojaJogo, temLoja } from '../../components/LojaJogo';
@@ -18,17 +20,6 @@ import { reviewsDoJogo } from '../../lib/social';
 import { CartaoReview } from '../../components/social';
 import { useTheme } from '../../theme';
 import { decimal, tr } from '../../lib/idioma';
-
-function Estatistica({ valor, rotulo, cor, estrelas }) {
-  const { cores, fonts } = useTheme();
-  return (
-    <View style={{ flex: 1, alignItems: 'center', gap: 2 }}>
-      <Text style={{ fontFamily: fonts.display, fontSize: 22, color: cor || cores.texto }}>{valor}</Text>
-      {estrelas ? <Estrelas valor={estrelas} tamanho={11} /> : null}
-      <Text style={{ fontFamily: fonts.mono, fontSize: 11, letterSpacing: 1, textTransform: 'uppercase', color: cores.textoSuave }}>{rotulo}</Text>
-    </View>
-  );
-}
 
 export default function PaginaJogo() {
   const { id } = useLocalSearchParams();
@@ -101,7 +92,10 @@ export default function PaginaJogo() {
     else setFavorito(r.favorito);
   }
 
-  const meta = jogo ? [anoDe(jogo.first_release), jogo.developer, jogo.genres?.[0]].filter(Boolean).join(' · ') : '';
+  const dev = jogo?.companies?.find((e) => e.dev) ?? null;
+  const antes = [anoDe(jogo?.first_release), dev ? null : jogo?.developer].filter(Boolean).join(' · ');
+  const depois = jogo?.genres?.[0] || '';
+  const estiloMeta = { fontFamily: fonts.mono, fontSize: 12, lineHeight: 18, color: cores.textoSuave };
 
   const abas = [
     { valor: 'sobre', rotulo: tr('Sobre') },
@@ -119,7 +113,18 @@ export default function PaginaJogo() {
             <Capa imageId={jogo?.cover_image_id} nome={jogo?.name} largura={104} />
             <View style={{ flex: 1, paddingTop: 72, gap: 4 }}>
               <Titulo style={{ fontSize: 26, lineHeight: 29 }}>{jogo?.name || (carregando ? ' ' : tr('Jogo'))}</Titulo>
-              {meta ? <Text style={{ fontFamily: fonts.mono, fontSize: 12, color: cores.textoSuave }}>{meta}</Text> : null}
+              <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center' }}>
+                {antes ? <Text style={estiloMeta}>{antes}</Text> : null}
+                {dev ? (
+                  <>
+                    {antes ? <Text style={estiloMeta}> · </Text> : null}
+                    <Pressable role="link" onPress={() => abrirEmpresa(dev.id)} hitSlop={13}>
+                      <Text style={[estiloMeta, { fontFamily: fonts.monoMedia, color: cores.link, textDecorationLine: 'underline' }]}>{dev.name}</Text>
+                    </Pressable>
+                  </>
+                ) : null}
+                {depois ? <Text style={estiloMeta}>{antes || dev ? ' · ' : ''}{depois}</Text> : null}
+              </View>
             </View>
           </View>
 
@@ -183,6 +188,8 @@ export default function PaginaJogo() {
                   </View>
                 </View>
               ) : null}
+
+              {aba === 'sobre' ? <QuemFez empresas={jogo.companies} /> : null}
 
               {aba === 'sobre' && jogo.summary ? (
                 <View style={{ gap: 8 }}>

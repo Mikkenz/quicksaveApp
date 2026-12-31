@@ -81,5 +81,8 @@ export function diaEMes(dia, mes, ano) {
   return `${dia} ${m}${ano ? ` ${ano}` : ''}`;
 }
 
+/** "mar 2027" nos dois idiomas. */
+export const mesEAno = (mes, ano) => `${MESES[mes - 1]} ${ano}`;
+
 /** 4.5 vira "4,5" em português. */
 export const decimal = (n) => (ingles ? String(n) : String(n).replace('.', ','));
