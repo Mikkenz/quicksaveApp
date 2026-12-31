@@ -18,6 +18,7 @@ const TIPO = {
   review: tr('Review'),
   profile: tr('Perfil'),
   list: tr('Lista de jogos'),
+  share: tr('Mensagem de indicação'),
 };
 
 const REMOVER = {
@@ -28,6 +29,7 @@ const REMOVER = {
   review: tr('Tirar o texto da review'),
   profile: tr('Marcar como analisado'),
   list: tr('Esconder lista'),
+  share: tr('Apagar mensagem'),
 };
 
 function destino(d) {

@@ -35,6 +35,7 @@ const CATEGORIA: Record<string, string> = {
   friend_accepted: 'friends',
   play_tag: 'friends',
   play_tag_accepted: 'friends',
+  game_share: 'friends', // pelo grupo, vale a preferência dos grupos
   comment: 'comments',
   reaction: 'reactions',
   review_like: 'reactions',
@@ -78,12 +79,14 @@ async function porId<T>(tabela: string, colunas: string, ids: (string | number)[
   return new Map<string | number, T>((data ?? []).map((x: any) => [x[chave], x as T]));
 }
 
+const categoriaDe = (n: any) => (n.type === 'game_share' && n.group_id ? 'groups' : (CATEGORIA[n.type] ?? 'groups'));
+
 /** Mesmos textos do sino do app (src/lib/social.js), com um título curto para a notificação. */
 function montar(n: any, x: any, idioma: Idioma): Mensagem {
   const t = (pt: string, en: string) => (idioma === 'en' ? en : pt);
   const quem = x.ator ? `@${x.ator}` : t('Alguém', 'Someone');
   const jogo = x.jogo ? t(` em ${x.jogo}`, ` in ${x.jogo}`) : '';
-  const categoria = CATEGORIA[n.type] ?? 'groups';
+  const categoria = categoriaDe(n);
   const destino = (url: string | null) => url ?? '/notificacoes';
   switch (n.type) {
     case 'weekly':
@@ -111,6 +114,16 @@ function montar(n: any, x: any, idioma: Idioma): Mensagem {
       return {
         titulo: t('Marcação confirmada', 'Tag confirmed'),
         texto: t(`${quem} confirmou a sua marcação em ${nome}.`, `${quem} confirmed your tag in ${nome}.`),
+        url: destino(n.game_id ? `/jogo/${n.game_id}` : null),
+        categoria,
+      };
+    }
+    case 'game_share': {
+      const nome = x.jogo ?? t('um jogo', 'a game');
+      const recado = x.recado ? `: "${x.recado}"` : '.';
+      return {
+        titulo: x.grupo ?? t('Indicaram um jogo', 'Game recommendation'),
+        texto: t(`${quem} indicou ${nome}${recado}`, `${quem} recommended ${nome}${recado}`),
         url: destino(n.game_id ? `/jogo/${n.game_id}` : null),
         categoria,
       };
@@ -335,17 +348,18 @@ Deno.serve(async (req) => {
   // Avisos do sino e o que eles citam
   const avisos = await porId<any>(
     'notifications',
-    'id, user_id, type, read_at, actor_id, event_id, group_id, game_id, post_id, community_id, reply_id, company_id',
+    'id, user_id, type, read_at, actor_id, event_id, group_id, game_id, post_id, community_id, reply_id, company_id, share_id',
     fila.map((f) => f.notification_id),
   );
   const lista = [...avisos.values()];
-  const [atores, eventos, grupos, topicos, comunidades, empresas] = await Promise.all([
+  const [atores, eventos, grupos, topicos, comunidades, empresas, indicacoes] = await Promise.all([
     porId<any>('profiles', 'id, username', lista.map((n) => n.actor_id)),
     porId<any>('events', 'id, type, game_id', lista.map((n) => n.event_id)),
     porId<any>('groups', 'id, name', lista.map((n) => n.group_id)),
     porId<any>('community_posts', 'id, title', lista.map((n) => n.post_id)),
     porId<any>('communities', 'id, name', lista.map((n) => n.community_id)),
     porId<any>('companies', 'igdb_id, name', lista.map((n) => n.company_id), 'igdb_id'),
+    porId<any>('game_shares', 'id, message, hidden_at', lista.map((n) => n.share_id)),
   ]);
   const jogos = await porId<any>('games', 'igdb_id, name', [
     ...lista.map((n) => n.game_id),
@@ -357,14 +371,15 @@ Deno.serve(async (req) => {
   const porPessoa = new Map<string, Aviso[]>();
   for (const item of fila) {
     let aviso: Aviso;
-    let tipo = 'weekly';
+    let categoria = 'weekly';
     if (item.kind === 'weekly') {
       aviso = (idioma) => montar({ type: 'weekly' }, {}, idioma);
     } else {
       const n = avisos.get(item.notification_id);
       if (!n || n.read_at) continue; // apagado ou já visto no app
       const ev = n.event_id ? eventos.get(n.event_id) : null;
-      tipo = n.type;
+      categoria = categoriaDe(n);
+      const indicacao = indicacoes.get(n.share_id);
       const citados = {
         ator: atores.get(n.actor_id)?.username,
         jogo: jogos.get(n.game_id ?? ev?.game_id)?.name,
@@ -373,10 +388,11 @@ Deno.serve(async (req) => {
         topico: topicos.get(n.post_id)?.title,
         comunidade: comunidades.get(n.community_id)?.name,
         empresa: empresas.get(n.company_id)?.name,
+        recado: indicacao?.hidden_at ? null : indicacao?.message,
       };
       aviso = (idioma) => montar(n, citados, idioma);
     }
-    if (!ligado(item.user_id, CATEGORIA[tipo] ?? 'groups')) continue;
+    if (!ligado(item.user_id, categoria)) continue;
     porPessoa.set(item.user_id, [...(porPessoa.get(item.user_id) ?? []), aviso]);
   }
 

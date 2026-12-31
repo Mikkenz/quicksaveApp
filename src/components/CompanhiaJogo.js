@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, Modal, Pressable, ScrollView, Text, View } from 'react-native';
+import { Modal, Pressable, ScrollView, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
 import { Aviso, Botao, Cartao, Rotulo, Texto, Titulo } from './ui';
@@ -12,10 +12,10 @@ import { tr } from '../lib/idioma';
 /** Título do campo conforme o status do registro. */
 export const rotuloCompanhia = (status) => (status === 'finished' || status === 'dropped' ? tr('Joguei com') : tr('Jogando com'));
 
-const semAcento = (t) => (t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+export const semAcento = (t) => (t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 
-/** Etiqueta com o @ da pessoa. Com "onTirar", tem o × no fim. */
-function Pessoa({ pessoa, onTirar }) {
+/** Etiqueta com o @ da pessoa. Com "onTirar", tem o × no fim. aoAbrir: antes de ir para o perfil. */
+function Pessoa({ pessoa, onTirar, aoAbrir }) {
   const { cores, fonts } = useTheme();
   const esperando = pessoa.state !== 'accepted';
   return (
@@ -34,7 +34,10 @@ function Pessoa({ pessoa, onTirar }) {
       <Pressable
         role="link"
         aria-label={tr('Perfil de @{0}', pessoa.username)}
-        onPress={() => router.push(`/u/${pessoa.username}`)}
+        onPress={() => {
+          aoAbrir?.();
+          router.push(`/u/${pessoa.username}`);
+        }}
         style={{ flexShrink: 1, minHeight: ALVO_TOQUE - 4, flexDirection: 'row', alignItems: 'center', gap: 8, paddingLeft: 6, paddingRight: onTirar ? 0 : 14 }}
       >
         <Avatar url={pessoa.avatar_url} nome={pessoa.username} tamanho={28} />
@@ -188,45 +191,36 @@ export function BotoesMarcacao({ jogoId, pessoaId, username, aoResponder }) {
 }
 
 /**
- * Página do jogo: marcações para responder, com quem a pessoa joga e os amigos jogando agora.
+ * Marcações de um jogo: convites para responder, com quem a pessoa joga e os amigos jogando agora.
  * "versao" muda quando a tela volta a aparecer, para ler tudo de novo.
  */
-export function CompanhiaDoJogo({ gameId, status, versao }) {
-  const { cores } = useTheme();
-  const [marcados, setMarcados] = useState(null);
-  const [jogando, setJogando] = useState([]);
-  const [erro, setErro] = useState(null);
+export function useCompanhia({ gameId, status, versao }) {
+  const [dados, setDados] = useState({ marcados: [], jogando: [] });
   const [tentativa, setTentativa] = useState(0);
-  const temRegistro = !!status && status !== 'wishlist';
 
   useEffect(() => {
     let ativo = true;
-    Promise.all([companhiaNoJogo(gameId), amigosJogando(gameId)]).then(([m, j]) => {
-      if (!ativo) return;
-      setMarcados(m);
-      setJogando(j);
-    });
+    Promise.all([companhiaNoJogo(gameId), amigosJogando(gameId)]).then(([marcados, jogando]) => ativo && setDados({ marcados, jogando }));
     return () => {
       ativo = false;
     };
   }, [gameId, status, versao, tentativa]);
 
-  if (!marcados) return <ActivityIndicator color={cores.link} />;
+  const { marcados, jogando } = dados;
+  return {
+    pedidos: marcados.filter((m) => m.state === 'received'),
+    comigo: marcados.filter((m) => m.state === 'accepted' || m.state === 'sent'),
+    outros: jogando.filter((a) => !marcados.some((m) => m.id === a.id && m.state !== 'declined')),
+    recarregar: () => setTentativa((n) => n + 1),
+  };
+}
 
-  const pedidos = marcados.filter((m) => m.state === 'received');
-  const comigo = marcados.filter((m) => m.state === 'accepted' || m.state === 'sent');
-  const outros = jogando.filter((a) => !marcados.some((m) => m.id === a.id && m.state !== 'declined'));
-
-  async function sair(p) {
-    setErro(null);
-    const r = await marcarAmigos(gameId, [], [p.id]);
-    if (r.erro) setErro(r.erro);
-    setTentativa((n) => n + 1);
-  }
-
+/** Página do jogo: "@fulano marcou você neste jogo", com os botões de resposta. */
+export function ConvitesDoJogo({ gameId, companhia }) {
+  const [erro, setErro] = useState(null);
   return (
     <>
-      {pedidos.map((p) => (
+      {companhia.pedidos.map((p) => (
         <Cartao key={p.id} style={{ gap: 10, padding: 14 }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
             <Avatar url={p.avatar_url} nome={p.username} />
@@ -238,18 +232,38 @@ export function CompanhiaDoJogo({ gameId, status, versao }) {
             username={p.username}
             aoResponder={(_, msg) => {
               setErro(msg || null);
-              setTentativa((n) => n + 1);
+              companhia.recarregar();
             }}
           />
         </Cartao>
       ))}
+      <Aviso>{erro}</Aviso>
+    </>
+  );
+}
+
+/** Gaveta de opções do jogo: "Jogando com" e "Amigos jogando agora". aoSair: antes de abrir um perfil. */
+export function CompanhiaDoJogo({ gameId, status, companhia, aoSair }) {
+  const [erro, setErro] = useState(null);
+  const temRegistro = !!status && status !== 'wishlist';
+  const { comigo, outros, recarregar } = companhia;
+
+  async function sair(p) {
+    setErro(null);
+    const r = await marcarAmigos(gameId, [], [p.id]);
+    if (r.erro) setErro(r.erro);
+    recarregar();
+  }
+
+  return (
+    <>
       <Aviso>{erro}</Aviso>
       {comigo.length ? (
         <View style={{ gap: 8 }}>
           <Rotulo>{rotuloCompanhia(status)}</Rotulo>
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
             {/* Sem registro não há onde editar: o × fica aqui */}
-            {comigo.map((p) => <Pessoa key={p.id} pessoa={p} onTirar={temRegistro ? undefined : () => sair(p)} />)}
+            {comigo.map((p) => <Pessoa key={p.id} pessoa={p} aoAbrir={aoSair} onTirar={temRegistro ? undefined : () => sair(p)} />)}
           </View>
         </View>
       ) : null}
@@ -257,7 +271,7 @@ export function CompanhiaDoJogo({ gameId, status, versao }) {
         <View style={{ gap: 8 }}>
           <Rotulo>{tr('Amigos jogando agora')}</Rotulo>
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-            {outros.map((p) => <Pessoa key={p.id} pessoa={{ ...p, state: 'accepted' }} />)}
+            {outros.map((p) => <Pessoa key={p.id} aoAbrir={aoSair} pessoa={{ ...p, state: 'accepted' }} />)}
           </View>
         </View>
       ) : null}

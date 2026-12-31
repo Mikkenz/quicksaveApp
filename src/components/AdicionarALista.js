@@ -1,8 +1,8 @@
-import { useState } from 'react';
-import { ActivityIndicator, Modal, Pressable, ScrollView, Text, View } from 'react-native';
+import { useEffect, useState } from 'react';
+import { ActivityIndicator, Pressable, ScrollView, Text, View } from 'react-native';
 import { router } from 'expo-router';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Aviso, Botao, Texto, Titulo } from './ui';
+import { Gaveta } from './Gaveta';
 import { minhasListasDoJogo, porNaLista, quantosJogos } from '../lib/listas';
 import { useTheme } from '../theme';
 import { tr } from '../lib/idioma';
@@ -28,23 +28,27 @@ function LinhaLista({ l, onPress }) {
   );
 }
 
-/** Botão da página do jogo que abre as suas listas. Tocar em uma põe ou tira o jogo na hora. */
-export function AdicionarALista({ jogo }) {
-  const { cores, borda } = useTheme();
-  const insets = useSafeAreaInsets();
-  const [aberto, setAberto] = useState(false);
+/** Suas listas, abertas pelas opções da página do jogo. Tocar em uma põe ou tira o jogo na hora. */
+export function AdicionarALista({ jogo, visivel, onFechar }) {
+  const { cores } = useTheme();
   const [listas, setListas] = useState(null);
   const [mudando, setMudando] = useState(null);
   const [erro, setErro] = useState(null);
 
-  async function abrir() {
-    setAberto(true);
+  useEffect(() => {
+    if (!visivel) return undefined;
+    let vale = true;
     setErro(null);
     setListas(null);
-    const r = await minhasListasDoJogo(jogo.igdb_id);
-    if (r.erro) setErro(r.erro);
-    setListas(r.dados || []);
-  }
+    minhasListasDoJogo(jogo.igdb_id).then((r) => {
+      if (!vale) return;
+      if (r.erro) setErro(r.erro);
+      setListas(r.dados || []);
+    });
+    return () => {
+      vale = false;
+    };
+  }, [visivel, jogo.igdb_id]);
 
   async function alternar(l) {
     if (mudando) return;
@@ -57,38 +61,23 @@ export function AdicionarALista({ jogo }) {
   }
 
   function nova() {
-    setAberto(false);
+    onFechar();
     router.push({ pathname: '/lista/nova', params: { jogo: jogo.igdb_id, nome: jogo.name, capa: jogo.cover_image_id || '' } });
   }
 
-  const fechar = () => setAberto(false);
-
   return (
-    <>
-      <Botao titulo={tr('Adicionar a uma lista')} onPress={abrir} />
-      <Modal visible={aberto} transparent animationType="slide" onRequestClose={fechar} statusBarTranslucent>
-        <View style={{ flex: 1, justifyContent: 'flex-end', backgroundColor: cores.fundoMenu }}>
-          <Pressable role="button" aria-label={tr('Fechar')} onPress={fechar} style={{ flex: 1 }} />
-          <View
-            role="dialog"
-            aria-modal
-            aria-label={tr('Adicionar a uma lista')}
-            style={{ maxHeight: '80%', backgroundColor: cores.fundo, borderTopWidth: borda.largura, borderColor: cores.borda, borderTopLeftRadius: 18, borderTopRightRadius: 18, padding: 20, paddingBottom: insets.bottom + 20, gap: 14 }}
-          >
-            <Titulo nivel={2}>{tr('Adicionar a uma lista')}</Titulo>
-            <Aviso>{erro}</Aviso>
-            {listas === null ? <ActivityIndicator color={cores.link} /> : null}
-            {listas?.length === 0 && !erro ? <Texto suave>{tr('Nenhuma lista ainda.')}</Texto> : null}
-            {listas?.length ? (
-              <ScrollView style={{ flexGrow: 0, flexShrink: 1 }}>
-                {listas.map((l) => <LinhaLista key={l.id} l={l} onPress={() => alternar(l)} />)}
-              </ScrollView>
-            ) : null}
-            <Botao titulo={tr('+ Nova lista')} onPress={nova} />
-            <Botao titulo={tr('Pronto')} variante="primario" onPress={fechar} />
-          </View>
-        </View>
-      </Modal>
-    </>
+    <Gaveta visivel={visivel} rotulo={tr('Adicionar a uma lista')} onFechar={onFechar} rolar={false}>
+      <Titulo nivel={2}>{tr('Adicionar a uma lista')}</Titulo>
+      <Aviso>{erro}</Aviso>
+      {listas === null ? <ActivityIndicator color={cores.link} /> : null}
+      {listas?.length === 0 && !erro ? <Texto suave>{tr('Nenhuma lista ainda.')}</Texto> : null}
+      {listas?.length ? (
+        <ScrollView style={{ flexGrow: 0, flexShrink: 1 }}>
+          {listas.map((l) => <LinhaLista key={l.id} l={l} onPress={() => alternar(l)} />)}
+        </ScrollView>
+      ) : null}
+      <Botao titulo={tr('+ Nova lista')} onPress={nova} />
+      <Botao titulo={tr('Pronto')} variante="primario" onPress={onFechar} />
+    </Gaveta>
   );
 }
