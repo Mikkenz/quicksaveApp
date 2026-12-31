@@ -10,7 +10,7 @@ export const PUSH_DISPONIVEL = Platform.OS === 'android' && Device.isDevice;
 const CANAL = 'avisos';
 
 // Padrão de quem nunca mexeu nas preferências (igual ao banco)
-export const PREFS_PADRAO = { friends: true, comments: true, reactions: false, groups: true, weekly: true, rewind: true };
+export const PREFS_PADRAO = { friends: true, comments: true, reactions: false, groups: true, weekly: true, rewind: true, releases: true };
 export const TIPOS_AVISO = [
   { chave: 'friends', rotulo: tr('Amizades e marcações') },
   { chave: 'comments', rotulo: tr('Comentários') },
@@ -18,6 +18,7 @@ export const TIPOS_AVISO = [
   { chave: 'groups', rotulo: tr('Grupos e comunidades') },
   { chave: 'weekly', rotulo: tr('Lembrete da semana') },
   { chave: 'rewind', rotulo: tr('Rewind pronto') },
+  { chave: 'releases', rotulo: tr('Lançamentos de quem você segue') },
 ];
 
 let tokenDesteCelular = null;

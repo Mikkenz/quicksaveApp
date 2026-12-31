@@ -41,7 +41,7 @@ export function Capa({ imageId, pessoal, nome, largura = 56, altura, tamanho = '
 }
 
 /** Grupo de botões em que só um fica marcado (status, plataforma, nota, visibilidade). */
-export function Opcoes({ opcoes, valor, onChange, rotulo, colunas, compacto, permitirLimpar }) {
+export function Opcoes({ opcoes, valor, onChange, rotulo, colunas, compacto, apertado, permitirLimpar }) {
   const { cores, fonts, borda } = useTheme();
   return (
     <View role="radiogroup" aria-label={rotulo} style={{ flexDirection: 'row', flexWrap: 'wrap', gap: compacto ? 4 : 8 }}>
@@ -58,7 +58,7 @@ export function Opcoes({ opcoes, valor, onChange, rotulo, colunas, compacto, per
               {
                 minHeight: ALVO_TOQUE,
                 minWidth: compacto ? 0 : ALVO_TOQUE,
-                paddingHorizontal: compacto ? 0 : colunas >= 4 ? 2 : 12,
+                paddingHorizontal: compacto ? 0 : apertado || colunas >= 4 ? 2 : 12,
                 borderWidth: borda.largura,
                 borderColor: cores.borda,
                 borderRadius: 10,

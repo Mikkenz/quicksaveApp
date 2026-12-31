@@ -30,12 +30,13 @@ export function useJogo(id) {
     (async () => {
       const { data: salvo } = await supabase.from('games').select('*').eq('igdb_id', gameId).maybeSingle();
       if (!ativo) return;
-      // Ficha completa e já com plataformas (ids), arte do topo e trailer: não precisa da função
+      // Ficha completa e já com plataformas (ids), arte do topo, trailer e empresas: não precisa da função
       const completo =
         salvo?.detailed &&
         !(salvo.platforms?.length && !salvo.platform_ids?.length) &&
         salvo.header_image_id != null &&
-        salvo.trailer_youtube_id != null;
+        salvo.trailer_youtube_id != null &&
+        salvo.companies !== null;
       if (salvo) setEstado({ jogo: salvo, carregando: !salvo.detailed, erro: null });
       if (completo) return;
       const r = await carregarJogo(gameId);

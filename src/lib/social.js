@@ -203,6 +203,10 @@ export function textoNotificacao(n) {
       return tr('A moderação{0} removeu um conteúdo seu{1}.', n.community_name ? tr(' de {0}', n.community_name) : '', n.post_title ? tr(' no tópico "{0}"', n.post_title) : '');
     case 'rewind':
       return tr('Seu Rewind chegou! Toque para ver sua retrospectiva.');
+    case 'company_release':
+      return n.company_name
+        ? tr('{0}, de {1}, já saiu.', n.game_name || tr('Um jogo'), n.company_name)
+        : tr('{0} já saiu.', n.game_name || tr('Um jogo'));
     case 'report':
       return n.community_name ? tr('Nova denúncia para analisar em {0}.', n.community_name) : tr('Nova denúncia para analisar.');
     default:
@@ -216,7 +220,7 @@ export function destinoNotificacao(n) {
   if (n.type === 'rewind') return '/rewinds';
   if (n.post_id) return `/topico/${n.post_id}${n.reply_id ? `?resposta=${n.reply_id}` : ''}`;
   if (n.event_id) return `/atividade/${n.event_id}`;
-  if (['review_like', 'play_tag', 'play_tag_accepted'].includes(n.type) && n.game_id) return `/jogo/${n.game_id}`;
+  if (['review_like', 'play_tag', 'play_tag_accepted', 'company_release'].includes(n.type) && n.game_id) return `/jogo/${n.game_id}`;
   if (n.type === 'group_invite' && n.group_id) return `/grupo/${n.group_id}`;
   if (n.actor_username) return `/u/${n.actor_username}`;
   return null;

@@ -6,12 +6,15 @@
 // - Escolhe os jogos de "O que jogar" pelas respostas da pessoa (jogar.ts).
 // - Consulta os preços da aba "Loja" no GG.deals (loja.ts).
 // - Escolhe os jogos de "Parecidos com esse", na página do jogo (parecidos.ts).
+// - Monta a página e a busca de desenvolvedoras e publicadoras (empresas.ts).
 // Segredos necessários (Supabase > Edge Functions > Secrets): TWITCH_CLIENT_ID, TWITCH_CLIENT_SECRET e GGDEALS_API_KEY.
 
 import { createClient } from 'npm:@supabase/supabase-js@2';
 import { criarConsulta, descobrirPaginas, idsDaSteam, precosDasPaginas, versoesDoJogo } from './loja.ts';
 import { type Candidato, escolher, filtroIgdb, horasDoTempo, lerPedido } from './jogar.ts';
 import { escolherParecidos } from './parecidos.ts';
+import { criarIgdb, ehAdulto, ehJogoValido, formatar } from '../_shared/igdb.ts';
+import { CAMPOS_EMPRESA, type JogoDaEmpresa, jogoDaEmpresa, montarEmpresa, ordenarEmpresas, paginaDeJogos } from './empresas.ts';
 
 const CORS = {
   'Access-Control-Allow-Origin': '*',
@@ -23,9 +26,6 @@ const CORS = {
 const BUSCAS_POR_MINUTO = 30;
 const CACHE_BUSCA_MS = 24 * 60 * 60 * 1000;
 const CACHE_JOGO_MS = 7 * 24 * 60 * 60 * 1000;
-// Tipos que não são um jogo inteiro (DLC, expansão, pacote, mod, episódio, temporada, pack, update)
-const TIPOS_DLC = new Set([1, 2, 3, 5, 6, 7, 13, 14]);
-const TEMA_EROTICO = 42;
 
 function chaveSecreta(): string {
   try {
@@ -41,6 +41,8 @@ const admin = createClient(Deno.env.get('SUPABASE_URL')!, chaveSecreta(), {
   auth: { persistSession: false, autoRefreshToken: false },
 });
 
+const { igdb, consultarJogos } = criarIgdb(admin);
+
 function resposta(dados: unknown, status = 200) {
   return new Response(JSON.stringify(dados), {
     status,
@@ -48,90 +50,7 @@ function resposta(dados: unknown, status = 200) {
   });
 }
 
-const esperar = (ms: number) => new Promise((r) => setTimeout(r, ms));
 const limpar = (s: string) => s.replace(/\\/g, ' ').replace(/"/g, ' ').replace(/[;\r\n]/g, ' ').trim();
-
-// ---------- Twitch / IGDB ----------
-async function tokenTwitch(forcar = false): Promise<string> {
-  if (!forcar) {
-    const { data } = await admin.from('igdb_token').select('token, expires_at').eq('id', 1).maybeSingle();
-    if (data && new Date(data.expires_at).getTime() > Date.now() + 60_000) return data.token;
-  }
-  const id = Deno.env.get('TWITCH_CLIENT_ID');
-  const segredo = Deno.env.get('TWITCH_CLIENT_SECRET');
-  if (!id || !segredo) throw new Error('Faltam os segredos TWITCH_CLIENT_ID e TWITCH_CLIENT_SECRET');
-  const r = await fetch(
-    `https://id.twitch.tv/oauth2/token?client_id=${id}&client_secret=${segredo}&grant_type=client_credentials`,
-    { method: 'POST' },
-  );
-  const json = await r.json();
-  if (!json.access_token) throw new Error('A Twitch recusou as chaves');
-  const expira = new Date(Date.now() + Math.max(60, (json.expires_in ?? 3600) - 300) * 1000).toISOString();
-  await admin.from('igdb_token').upsert({ id: 1, token: json.access_token, expires_at: expira });
-  return json.access_token;
-}
-
-async function igdb(endpoint: string, corpo: string, tentativa = 0): Promise<any[]> {
-  const token = await tokenTwitch(tentativa > 0);
-  const r = await fetch(`https://api.igdb.com/v4/${endpoint}`, {
-    method: 'POST',
-    headers: {
-      'Client-ID': Deno.env.get('TWITCH_CLIENT_ID')!,
-      Authorization: `Bearer ${token}`,
-      Accept: 'application/json',
-    },
-    body: corpo,
-  });
-  // 429 = passou de 4 pedidos por segundo; 401 = token vencido
-  if ((r.status === 429 || r.status === 401) && tentativa < 2) {
-    await esperar(400 * (tentativa + 1));
-    return igdb(endpoint, corpo, tentativa + 1);
-  }
-  const dados = await r.json().catch(() => null);
-  // Erro do IGDB também vem como lista ([{ title, status }]): confere o status antes
-  if (!r.ok || !Array.isArray(dados)) {
-    console.error('igdb:', endpoint, r.status, JSON.stringify(dados)?.slice(0, 300));
-    throw new Error(`IGDB respondeu ${r.status}`);
-  }
-  return dados;
-}
-
-// ---------- formato dos jogos ----------
-const CAMPOS_BASE = `name, slug, first_release_date, game_type, cover.image_id, genres.name, themes.id, total_rating,
-  platforms.id, platforms.abbreviation, platforms.name, involved_companies.developer, involved_companies.company.name`;
-// Classificação indicativa (para esconder jogos 18+ de menores)
-const CAMPOS_IDADE = 'age_ratings.rating_category.rating';
-const CLASSIFICACAO_ADULTA = /18|EIGHTEEN|^AO$|^M$|^Z$|MATURE|ADULTS/i;
-
-function ehAdulto(x: any): boolean {
-  return (x.age_ratings ?? []).some((a: any) => CLASSIFICACAO_ADULTA.test(String(a?.rating_category?.rating ?? '')));
-}
-
-function formatar(x: any, detalhado: boolean) {
-  const empresas = (x.involved_companies ?? []).filter((c: any) => c?.company?.name);
-  const dev = empresas.find((c: any) => c.developer)?.company?.name ?? empresas[0]?.company?.name ?? null;
-  return {
-    igdb_id: x.id,
-    name: String(x.name).slice(0, 200),
-    slug: x.slug ?? null,
-    cover_image_id: x.cover?.image_id ?? null,
-    first_release: x.first_release_date ? new Date(x.first_release_date * 1000).toISOString().slice(0, 10) : null,
-    platforms: [...new Set((x.platforms ?? []).map((p: any) => p.abbreviation || p.name).filter(Boolean))].slice(0, 12),
-    platform_ids: [...new Set((x.platforms ?? []).map((p: any) => p.id).filter(Number.isInteger))].slice(0, 40),
-    genres: (x.genres ?? []).map((g: any) => g.name).filter(Boolean).slice(0, 6),
-    developer: dev ? String(dev).slice(0, 120) : null,
-    adult: ehAdulto(x),
-    total_rating: typeof x.total_rating === 'number' ? x.total_rating : null,
-    ...(detalhado
-      ? {
-          summary: x.summary ? String(x.summary).slice(0, 3000) : null,
-          similar_ids: (x.similar_games ?? []).filter(Number.isInteger).slice(0, 30),
-          detailed: true,
-        }
-      : {}),
-    fetched_at: new Date().toISOString(),
-  };
-}
 
 /** A maior arte oficial; sem arte, a primeira captura de tela. */
 function arteDoTopo(x: any): string {
@@ -155,23 +74,6 @@ function trailerDoJogo(x: any): string {
     videos[0];
   return escolhido?.video_id ?? '';
 }
-
-/**
- * Busca jogos com a classificação indicativa. Se o IGDB recusar os campos de classificação
- * (mudança na API deles), busca de novo sem eles para o app não parar.
- */
-async function consultarJogos(extras: string, resto: string): Promise<any[]> {
-  try {
-    return await igdb('games', `fields ${CAMPOS_BASE}, ${CAMPOS_IDADE}${extras}; ${resto}`);
-  } catch (e) {
-    if (!String((e as Error).message).includes('400')) throw e;
-    console.warn('igdb: classificação indicativa recusada, buscando sem ela');
-    return igdb('games', `fields ${CAMPOS_BASE}${extras}; ${resto}`);
-  }
-}
-
-const ehJogoValido = (x: any) =>
-  x?.name && !TIPOS_DLC.has(x.game_type) && !(x.themes ?? []).some((t: any) => t.id === TEMA_EROTICO);
 
 // ---------- ações ----------
 async function buscar(qBruto: string, userId: string) {
@@ -206,7 +108,9 @@ async function jogo(idBruto: unknown, userId: string) {
   const semIds = salvo?.platforms?.length && !salvo?.platform_ids?.length;
   // E as de antes da etapa 5 não têm a arte do topo nem o trailer
   const semTopo = salvo?.header_image_id === null || salvo?.trailer_youtube_id === null;
-  if (salvo?.detailed && !semIds && !semTopo && Date.now() - new Date(salvo.fetched_at).getTime() < CACHE_JOGO_MS) {
+  // As de antes da 035 não têm as empresas (undefined = a 035 ainda não rodou)
+  const semEmpresas = salvo?.companies === null;
+  if (salvo?.detailed && !semIds && !semTopo && !semEmpresas && Date.now() - new Date(salvo.fetched_at).getTime() < CACHE_JOGO_MS) {
     return { jogo: salvo };
   }
 
@@ -279,6 +183,94 @@ async function parecidos(idBruto: unknown, userId: string) {
   }
   const lista = ids.map((n) => mapa.get(n)).filter(Boolean);
   return { itens: escolherParecidos(g?.genres ?? [], lista, menorDeIdade(privado?.birth_date)) };
+}
+
+// ---------- desenvolvedoras e publicadoras ----------
+const EMPRESA_VALIDADE_MS = 7 * 24 * 60 * 60 * 1000;
+const JOGOS_POR_CONSULTA = 500; // máximo do IGDB
+const MAX_CONSULTAS_JOGOS = 5;
+
+/** A empresa guardada no banco; sem ela (ou com mais de 7 dias), busca no IGDB com todos os jogos. */
+async function carregarEmpresa(id: number, userId: string) {
+  const { data: salva, error } = await admin.from('companies').select('*').eq('igdb_id', id).maybeSingle();
+  if (error) throw new Error(`banco: companies: ${error.message}`);
+  if (salva && Date.now() - new Date(salva.fetched_at).getTime() < EMPRESA_VALIDADE_MS) return salva;
+
+  const { data: dentro } = await admin.rpc('igdb_rate_hit', { p_user: userId, p_max: BUSCAS_POR_MINUTO });
+  if (dentro === false) return salva ?? { limite: true };
+  try {
+    const [x] = await igdb('companies', `fields ${CAMPOS_EMPRESA}; where id = ${id}; limit 1;`);
+    if (!x?.name) return salva ?? null;
+    const jogos: JogoDaEmpresa[] = [];
+    for (let i = 0; i < MAX_CONSULTAS_JOGOS; i++) {
+      const brutos = await consultarJogos(
+        ', total_rating_count, hypes, release_dates.date, release_dates.date_format',
+        `where involved_companies.company = (${id}) & version_parent = null; sort id asc; limit ${JOGOS_POR_CONSULTA}; offset ${i * JOGOS_POR_CONSULTA};`,
+      );
+      jogos.push(...brutos.filter(ehJogoValido).map((b) => jogoDaEmpresa(b, id, ehAdulto(b))).filter((j) => j !== null));
+      if (brutos.length < JOGOS_POR_CONSULTA) break;
+    }
+    const linha = {
+      ...montarEmpresa(x),
+      games: jogos,
+      developed: jogos.filter((j) => j.dev).map((j) => j.id),
+      published: jogos.filter((j) => j.pub).map((j) => j.id),
+      fetched_at: new Date().toISOString(),
+    };
+    const { error: erroGravar } = await admin.from('companies').upsert(linha, { onConflict: 'igdb_id' });
+    if (erroGravar) console.error('empresa: gravar:', erroGravar.message);
+    console.log(`empresa: ${id}, ${jogos.length} jogos`);
+    return linha;
+  } catch (e) {
+    if (!salva) throw e;
+    console.warn('empresa: IGDB falhou, usando a guardada:', (e as Error).message);
+    return salva;
+  }
+}
+
+/** Menores não veem jogos adultos. Sem conseguir ler a data de nascimento, esconde também. */
+async function escondeAdultos(userId: string) {
+  const { data, error } = await admin.from('profile_private').select('birth_date').eq('id', userId).maybeSingle();
+  if (error) console.error('empresa: idade:', error.message);
+  return !!error || menorDeIdade(data?.birth_date);
+}
+
+async function empresa(idBruto: unknown, userId: string) {
+  const id = Number(idBruto);
+  if (!Number.isInteger(id) || id <= 0) return { erro: 'id_invalido' };
+  const [e, semAdultos] = await Promise.all([carregarEmpresa(id, userId), escondeAdultos(userId)]);
+  if (!e) return { erro: 'nao_encontrado', mensagem: 'Desenvolvedora não encontrada.' };
+  if (e.limite) return { erro: 'limite', mensagem: 'Muitos pedidos em pouco tempo. Espere um minuto.' };
+  const { data: resumo, error } = await admin.rpc('company_summary', { p_company: id, p_user: userId });
+  if (error) console.error('empresa: resumo:', error.message);
+  const { games, developed: _d, published: _p, fetched_at: _f, ...ficha } = e;
+  const abre = (papel: 'dev' | 'pub') => paginaDeJogos(games, { papel, ordem: 'populares', inicio: 0, semAdultos });
+  return { empresa: ficha, resumo: resumo ?? {}, dev: abre('dev'), pub: abre('pub') };
+}
+
+async function empresaJogos(corpo: any, userId: string) {
+  const id = Number(corpo.id);
+  if (!Number.isInteger(id) || id <= 0) return { erro: 'id_invalido' };
+  const [e, semAdultos] = await Promise.all([carregarEmpresa(id, userId), escondeAdultos(userId)]);
+  if (!e || e.limite) return { erro: 'limite', mensagem: 'Muitos pedidos em pouco tempo. Espere um minuto.' };
+  return paginaDeJogos(e.games, { papel: corpo.papel === 'pub' ? 'pub' : 'dev', ordem: String(corpo.ordem), inicio: Number(corpo.inicio) || 0, semAdultos });
+}
+
+async function buscarEmpresas(qBruto: string, userId: string) {
+  // O "*" é o curinga do IGDB
+  const q = limpar(String(qBruto ?? '').replace(/\*/g, ' ')).toLowerCase().slice(0, 60);
+  if (q.length < 2) return { itens: [] };
+  // Em maiúsculas para nunca bater com uma busca de jogo, que é sempre em minúsculas
+  const chave = `EMPRESA:${q}`;
+  const { data: cache } = await admin.from('igdb_search_cache').select('results, fetched_at').eq('q', chave).maybeSingle();
+  if (cache && Date.now() - new Date(cache.fetched_at).getTime() < CACHE_BUSCA_MS) return { itens: cache.results };
+
+  const { data: dentro } = await admin.rpc('igdb_rate_hit', { p_user: userId, p_max: BUSCAS_POR_MINUTO });
+  if (dentro === false) return { erro: 'limite', mensagem: 'Muitas buscas em pouco tempo. Espere um minuto.' };
+  const brutos = await igdb('companies', `fields name, country, logo.image_id, developed, published; where name ~ *"${q}"*; limit 500;`);
+  const itens = ordenarEmpresas(brutos, q);
+  await admin.from('igdb_search_cache').upsert({ q: chave, results: itens, fetched_at: new Date().toISOString() });
+  return { itens };
 }
 
 // ---------- loja (preços do GG.deals) ----------
@@ -816,6 +808,9 @@ Deno.serve(async (req) => {
     if (corpo.acao === 'capas') return resposta(await capas(corpo.id, usuario.user.id));
     if (corpo.acao === 'parecidos') return resposta(await parecidos(corpo.id, usuario.user.id));
     if (corpo.acao === 'loja') return resposta(await loja(corpo.id, usuario.user.id));
+    if (corpo.acao === 'empresa') return resposta(await empresa(corpo.id, usuario.user.id));
+    if (corpo.acao === 'empresa_jogos') return resposta(await empresaJogos(corpo, usuario.user.id));
+    if (corpo.acao === 'buscar_empresas') return resposta(await buscarEmpresas(corpo.q, usuario.user.id));
     if (corpo.acao === 'sugestao') {
       const inicio = Date.now();
       const r: any = await sugestao(usuario.user.id, corpo.trocar === true);
