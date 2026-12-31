@@ -4,6 +4,7 @@ import { router, useFocusEffect } from 'expo-router';
 import { Aviso, Tela, Texto } from '../components/ui';
 import { Cabecalho } from '../components/Cabecalho';
 import { BotoesMarcacao } from '../components/CompanhiaJogo';
+import { Denunciar } from '../components/Denunciar';
 import { Avatar, BotaoPequeno } from '../components/social';
 import { atualizarContagens } from '../lib/contagens';
 import { destinoNotificacao, marcarNotificacoesLidas, minhasNotificacoes, tempoRelativo, textoNotificacao } from '../lib/social';
@@ -68,6 +69,11 @@ export default function Notificacoes() {
                   <View accessibilityElementsHidden style={{ width: 12, height: 12, borderRadius: 6, backgroundColor: cores.destaque, borderWidth: 2, borderColor: cores.borda }} />
                 )}
               </Pressable>
+              {n.type === 'game_share' && n.share_message ? (
+                <View style={{ paddingLeft: 42, marginTop: -6, alignItems: 'flex-start' }}>
+                  <Denunciar tipo="share" alvo={String(n.share_id)} descricao={tr('esta mensagem')} />
+                </View>
+              ) : null}
               {n.type === 'play_tag' && n.tag_status === 'pending' ? (
                 <View style={{ paddingLeft: 52, paddingBottom: 12 }}>
                   <BotoesMarcacao jogoId={n.game_id} pessoaId={n.actor_id} username={n.actor_username} aoResponder={(aceitou, msg) => respondida(n, aceitou, msg)} />

@@ -75,6 +75,18 @@ export const IconePredio = (p) => (
 export const IconeFechar = (p) => (
   <Base {...p}><Path d="M6 6l12 12M18 6L6 18" /></Base>
 );
+export const IconeEditar = (p) => (
+  <Base {...p}><Path d="M4 20l1-4.5L16.5 4l3.5 3.5L8.5 19zM14 6.5L17.5 10" /></Base>
+);
+export const IconeLista = (p) => (
+  <Base {...p}><Path d="M4 6h16M4 12h9M4 18h9M18 13v8M14 17h8" /></Base>
+);
+export const IconeLink = (p) => (
+  <Base {...p}><Path d="M10 14a4 4 0 0 0 5.7 0l3.1-3.1a4 4 0 0 0-5.7-5.7L12 6.3M14 10a4 4 0 0 0-5.7 0l-3.1 3.1a4 4 0 0 0 5.7 5.7l1.1-1.1" /></Base>
+);
+export const IconeImagem = (p) => (
+  <Base {...p}><Path d="M7 3h10a1 1 0 0 1 1 1v16a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1zM6 16l4-4 3 3 2-2 3 3" /><Circle cx="13.5" cy="8" r="1.3" /></Base>
+);
 export const IconeEnviar = (p) => (
   <Base {...p}><Path d="M12 20V5M5.5 11.5L12 5l6.5 6.5" /></Base>
 );

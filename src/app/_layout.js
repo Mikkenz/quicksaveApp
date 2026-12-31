@@ -97,6 +97,8 @@ function Navegacao() {
           <Stack.Screen name="(tabs)" />
           {/* Vindo de "O que jogar", o cartão sai pelo lado e a página surge no lugar dele */}
           <Stack.Screen name="jogo/[id]" options={({ route }) => (route.params?.de === 'jogar' ? { animation: 'fade' } : {})} />
+          <Stack.Screen name="jogo/imagem/[id]" />
+          <Stack.Screen name="indicar/[id]" />
           <Stack.Screen name="registro/[id]" options={{ presentation: 'modal' }} />
           <Stack.Screen name="editar-perfil" />
           <Stack.Screen name="u/[username]" />

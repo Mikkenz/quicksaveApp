@@ -3,14 +3,17 @@ import { ActivityIndicator, View } from 'react-native';
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { Aviso, Botao, Rotulo, Tela, Texto } from '../../components/ui';
 import { Cabecalho } from '../../components/Cabecalho';
+import { JogosIndicados } from '../../components/JogosIndicados';
 import { BotaoPequeno, LinhaPessoa, ListaAtividades } from '../../components/social';
 import { useAuth } from '../../lib/auth';
 import { atualizarContagens } from '../../lib/contagens';
 import {
   apagarGrupo,
+  apagarIndicacao,
   avisosDoGrupo,
   convidarParaGrupo,
   feedGrupo,
+  indicacoesDoGrupo,
   meusAmigos,
   meusGrupos,
   membrosDoGrupo,
@@ -32,6 +35,7 @@ export default function Grupo() {
   const [grupo, setGrupo] = useState(undefined);
   const [membros, setMembros] = useState([]);
   const [amigos, setAmigos] = useState([]);
+  const [indicacoes, setIndicacoes] = useState([]);
   const [painel, setPainel] = useState(null); // 'pessoas' | 'convidar'
   const [confirmar, setConfirmar] = useState(null);
   const [erro, setErro] = useState(null);
@@ -41,10 +45,11 @@ export default function Grupo() {
   const { recarregar: recarregarFeed } = feed;
 
   const carregar = useCallback(async () => {
-    const [gs, ms] = await Promise.all([meusGrupos(), membrosDoGrupo(grupoId)]);
+    const [gs, ms, is] = await Promise.all([meusGrupos(), membrosDoGrupo(grupoId), indicacoesDoGrupo(grupoId)]);
     const g = gs.find((x) => x.id === grupoId) || null;
     setGrupo(g);
     setMembros(ms);
+    setIndicacoes(is);
     if (g?.my_status === 'member') recarregarFeed();
   }, [grupoId, recarregarFeed]);
 
@@ -189,6 +194,8 @@ export default function Grupo() {
           </View>
         </View>
       ) : null}
+
+      <JogosIndicados itens={indicacoes} aoTirar={(i) => acao(apagarIndicacao(i))} />
 
       <Rotulo>{tr('Atividade do grupo')}</Rotulo>
       <ListaAtividades
