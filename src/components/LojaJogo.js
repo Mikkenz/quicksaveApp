@@ -7,9 +7,9 @@ import { tempoRelativo } from '../lib/social';
 import { useTheme } from '../theme';
 import { LOCAL, tr } from '../lib/idioma';
 
-// Consoles e PC que têm loja digital (ids do IGDB): Xbox One e Series, PS4 e PS5, Switch 1 e 2
-const COM_LOJA = [6, 48, 49, 130, 167, 169, 508];
-const CORES = { 6: '#000000', 49: '#107c10', 169: '#107c10', 48: '#003791', 167: '#003791', 130: '#cc0011', 508: '#cc0011' };
+// Consoles e PC que têm loja digital (ids do IGDB): Xbox 360, One e Series, PS4 e PS5, Switch 1 e 2
+const COM_LOJA = [6, 12, 48, 49, 130, 167, 169, 508];
+const CORES = { 6: '#000000', 12: '#107c10', 49: '#107c10', 169: '#107c10', 48: '#003791', 167: '#003791', 130: '#cc0011', 508: '#cc0011' };
 // O aparelho novo também roda os jogos do anterior
 const RODA_TAMBEM = { 167: 48, 169: 49, 508: 130 };
 
