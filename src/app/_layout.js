@@ -105,6 +105,8 @@ function Navegacao() {
           <Stack.Screen name="atividade/[id]" />
           <Stack.Screen name="notificacoes" />
           <Stack.Screen name="buscar" />
+          <Stack.Screen name="calendario" />
+          <Stack.Screen name="desenvolvedora/[id]" />
           <Stack.Screen name="comunidade/nova" />
           <Stack.Screen name="comunidade/[slug]" />
           <Stack.Screen name="comunidade/gerenciar/[slug]" />

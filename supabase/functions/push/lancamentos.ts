@@ -1,4 +1,4 @@
-// Uma vez por dia: acha os jogos que saíram e avisa quem segue a desenvolvedora ou a publicadora.
+// Uma vez por dia: avisa quem marcou "Quero jogar" nos jogos que saíram, e quem segue a desenvolvedora ou a publicadora.
 import { criarIgdb, ehAdulto, ehJogoValido, empresasDoJogo, formatar } from '../_shared/igdb.ts';
 
 const DIA = 86_400;
@@ -16,7 +16,14 @@ export function saiuMesmo(x: any): boolean {
   return (x.release_dates ?? []).some((d: any) => d?.date === x.first_release_date && d.date_format === DATA_EXATA);
 }
 
+/** Quem marcou "Quero jogar" primeiro; quem também segue a empresa não recebe de novo. */
 export async function avisarLancamentos(admin: any) {
+  const { data: daLista, error } = await admin.rpc('notify_wishlist_releases');
+  if (error) console.error('notify_wishlist_releases:', error.message);
+  return Number(daLista ?? 0) + (await avisarSeguidores(admin));
+}
+
+async function avisarSeguidores(admin: any) {
   const { data: seguidas, error } = await admin.rpc('followed_companies');
   if (error) throw new Error(`followed_companies: ${error.message}`);
   const ids: number[] = seguidas ?? [];

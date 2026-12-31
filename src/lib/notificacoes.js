@@ -18,7 +18,7 @@ export const TIPOS_AVISO = [
   { chave: 'groups', rotulo: tr('Grupos e comunidades') },
   { chave: 'weekly', rotulo: tr('Lembrete da semana') },
   { chave: 'rewind', rotulo: tr('Rewind pronto') },
-  { chave: 'releases', rotulo: tr('Lançamentos de quem você segue') },
+  { chave: 'releases', rotulo: tr('Lançamentos') },
 ];
 
 let tokenDesteCelular = null;

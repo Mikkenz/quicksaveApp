@@ -5,6 +5,7 @@ import { Aviso, Botao, Rotulo, Tela, Texto } from '../../components/ui';
 import { CabecalhoAba } from '../../components/Cabecalho';
 import { Capa, Opcoes } from '../../components/jogos';
 import { IconeBuscar, IconeSino } from '../../components/icons';
+import { Calendario } from '../../components/Calendario';
 import { CartaoReview, ListaAtividades, Selo } from '../../components/social';
 import { useAuth } from '../../lib/auth';
 import { atualizarContagens, useContagens } from '../../lib/contagens';
@@ -23,8 +24,9 @@ import { tr } from '../../lib/idioma';
 const DIAS_DESTAQUE_REWIND = 5;
 
 const ABAS = [
-  { valor: 'amigos', rotulo: tr('Amigos') },
-  { valor: 'popular', rotulo: tr('Popular') },
+  { valor: 'amigos', rotulo: tr('Amigos'), largura: -8 },
+  { valor: 'popular', rotulo: tr('Popular'), largura: -6 },
+  { valor: 'lancamentos', rotulo: tr('Lançamentos'), largura: 9 },
 ];
 
 function BotaoBuscar() {
@@ -174,13 +176,13 @@ export default function Inicio() {
           </View>
         }
       >
-        <Opcoes rotulo={tr('O que mostrar')} opcoes={ABAS} valor={aba} onChange={setAba} colunas={2} />
+        <Opcoes rotulo={tr('O que mostrar')} opcoes={ABAS} valor={aba} onChange={setAba} colunas={3} apertado />
       </CabecalhoAba>
       <AvisoVersao />
       <AvisoNotificacoes />
       <AvisoSuspensa />
       {rewind ? <CartaoRewindLista r={rewind} destaque /> : null}
-      {aba === 'amigos' ? <FeedAmigos /> : <Popular />}
+      {aba === 'amigos' ? <FeedAmigos /> : aba === 'popular' ? <Popular /> : <Calendario />}
     </Tela>
   );
 }

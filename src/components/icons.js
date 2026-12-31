@@ -60,6 +60,18 @@ export const IconePlay = (p) => (
 export const IconeCadeado = (p) => (
   <Base {...p}><Path d="M6 11h12v9H6zM8.5 11V8a3.5 3.5 0 0 1 7 0v3" /></Base>
 );
+export const IconeAvancar = (p) => (
+  <Base {...p}><Path d="M9 5l7 7-7 7" /></Base>
+);
+export const IconeFiltro = (p) => (
+  <Base {...p}><Path d="M4 7h9M19 7h1M4 17h1M11 17h9" /><Circle cx="16" cy="7" r="2.6" /><Circle cx="8" cy="17" r="2.6" /></Base>
+);
+export const IconeCalendario = (p) => (
+  <Base {...p}><Path d="M4 6h16v14H4zM4 10.5h16M8 3v4M16 3v4" /></Base>
+);
+export const IconePredio = (p) => (
+  <Base {...p}><Path d="M3 21h18M5 21V4h9v17M14 9h5v12M8 8h3M8 12h3M8 16h3" /></Base>
+);
 export const IconeFechar = (p) => (
   <Base {...p}><Path d="M6 6l12 12M18 6L6 18" /></Base>
 );
