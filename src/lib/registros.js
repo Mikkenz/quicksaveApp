@@ -1,4 +1,5 @@
 import { supabase } from './supabase';
+import { conferirDepois } from './conquistas';
 import { MESES_LONGOS, decimal, diaEMes, ingles, tr } from './idioma';
 
 // largura: em inglês, "Beat" cede espaço para "Dropped" caber em uma linha
@@ -59,6 +60,7 @@ export async function salvarRegistro(userId, gameId, campos) {
     console.warn('salvarRegistro:', error.message);
     return { erro: tr('Não foi possível salvar agora. Tente de novo.') };
   }
+  conferirDepois();
   return { registro: data };
 }
 

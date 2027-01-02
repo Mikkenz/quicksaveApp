@@ -1,5 +1,6 @@
 // Listas de jogos (supabase/migrations/031_listas.sql). As funções do banco checam quem pode ver e mudar.
 import { supabase } from './supabase';
+import { conferirDepois } from './conquistas';
 import { tr } from './idioma';
 
 export const MAX_JOGOS_LISTA = 100;
@@ -27,7 +28,10 @@ const MENSAGENS = {
 
 async function rpc(nome, args) {
   const { data, error } = await supabase.rpc(nome, args);
-  if (!error) return { dados: data };
+  if (!error) {
+    if (nome === 'save_list' || nome === 'set_list_game') conferirDepois();
+    return { dados: data };
+  }
   const msg = error.message || '';
   const chave = Object.keys(MENSAGENS).find((k) => msg.includes(k));
   if (!chave) console.warn('listas:', nome, msg);

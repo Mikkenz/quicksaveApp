@@ -1,6 +1,7 @@
 // Amizades, grupos, feed, reações, comentários, curtidas e notificações.
 // Tudo passa por funções do banco (supabase/migrations/004_social.sql), que checam quem pode o quê.
 import { supabase } from './supabase';
+import { conferirDepois } from './conquistas';
 import { listasDosAmigos } from './listas';
 import { diaEMes, tr } from './idioma';
 
@@ -35,9 +36,13 @@ function traduzir(error, padrao = tr('Não foi possível fazer isso agora. Tente
   return chave ? MENSAGENS[chave] : padrao;
 }
 
+// O que pode liberar uma conquista ou cumprir uma missão da semana
+const CONTAM = ['respond_friend_request', 'send_friend_request', 'add_comment'];
+
 async function rpc(nome, args, padraoErro) {
   const { data, error } = await supabase.rpc(nome, args);
   if (error) return { erro: traduzir(error, padraoErro) };
+  if (CONTAM.includes(nome)) conferirDepois();
   return { dados: data };
 }
 

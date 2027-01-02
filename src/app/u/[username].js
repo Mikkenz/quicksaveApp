@@ -4,6 +4,7 @@ import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { Aviso, Tela, Texto, Titulo } from '../../components/ui';
 import { Cabecalho } from '../../components/Cabecalho';
 import { ConteudoPerfil } from '../../components/ConteudoPerfil';
+import { ConquistasDaPessoa } from '../../components/conquistas';
 import { Denunciar } from '../../components/Denunciar';
 import { SelosPlataformas } from '../../components/SeletorPlataformas';
 import { minhasPlataformas } from '../../lib/plataformas';
@@ -133,7 +134,9 @@ export default function PerfilPublico() {
       ) : perfil.limited ? (
         <Aviso tipo="info">{tr('O perfil completo de {0} aparece só para amigos.', nome)}</Aviso>
       ) : (
-        <ConteudoPerfil userId={perfil.id} />
+        <ConteudoPerfil userId={perfil.id}>
+          <ConquistasDaPessoa userId={perfil.id} nome={perfil.username} />
+        </ConteudoPerfil>
       )}
     </Tela>
   );

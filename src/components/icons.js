@@ -87,6 +87,30 @@ export const IconeLink = (p) => (
 export const IconeImagem = (p) => (
   <Base {...p}><Path d="M7 3h10a1 1 0 0 1 1 1v16a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1zM6 16l4-4 3 3 2-2 3 3" /><Circle cx="13.5" cy="8" r="1.3" /></Base>
 );
+export const IconeMoeda = (p) => (
+  <Base {...p}><Circle cx="12" cy="12" r="9" /><Path d="M12 7.5l4 4.5-4 4.5L8 12z" /></Base>
+);
+export const IconePrateleira = (p) => (
+  <Base {...p}><Path d="M3 20h18M5 20V6h4v14M9 9h4v11M14.2 9.3l3.6-1 3 11.2" /></Base>
+);
+export const IconeRelogio = (p) => (
+  <Base {...p}><Circle cx="12" cy="12" r="9" /><Path d="M12 7v5l3.5 2" /></Base>
+);
+export const IconeFormas = (p) => (
+  <Base {...p}><Path d="M12 3l4.5 7.5h-9zM13.5 14h7v7h-7z" /><Circle cx="6.5" cy="17.5" r="3.5" /></Base>
+);
+export const IconeControle = (p) => (
+  <Base {...p}><Path d="M7 7h10a5 5 0 0 1 4.8 6.2l-.8 3.3a2.3 2.3 0 0 1-4 .9L15 15H9l-2 2.4a2.3 2.3 0 0 1-4-.9l-.8-3.3A5 5 0 0 1 7 7zM8 9.5v3M6.5 11h3M15.5 11h1.5" /></Base>
+);
+export const IconeCartucho = (p) => (
+  <Base {...p}><Path d="M5 3h14v14h-2v4H7v-4H5zM8.5 6.5h7v6h-7zM10 21v-2M14 21v-2" /></Base>
+);
+export const IconeCerto = (p) => (
+  <Base {...p}><Path d="M5 12.5l4.5 4.5L19 7.5" /></Base>
+);
+export const IconeAlfinete = ({ cheio, ...p }) => (
+  <Base {...p}><Path d="M9 3.5h6M10 3.5v6L6.5 14h11L14 9.5v-6M12 14v6.5" fill={cheio ? p.cor : 'none'} /></Base>
+);
 export const IconeEnviar = (p) => (
   <Base {...p}><Path d="M12 20V5M5.5 11.5L12 5l6.5 6.5" /></Base>
 );

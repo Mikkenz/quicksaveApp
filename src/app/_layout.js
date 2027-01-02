@@ -11,6 +11,7 @@ import { DMMono_400Regular, DMMono_500Medium } from '@expo-google-fonts/dm-mono'
 import { AuthProvider, useAuth } from '../lib/auth';
 import { tratarLinkDeRecuperacao } from '../lib/conta';
 import { PUSH_DISPONIVEL, ativarPush, ouvirToques, statusPermissao } from '../lib/notificacoes';
+import { AvisoConquista } from '../components/AvisoConquista';
 import { ThemeProvider, useTheme } from '../theme';
 
 SplashScreen.preventAutoHideAsync();
@@ -18,7 +19,7 @@ SplashScreen.preventAutoHideAsync();
 SplashScreen.setOptions({ fade: true, duration: 300 });
 
 function Navegacao() {
-  const { carregando, logado, perfilCompleto } = useAuth();
+  const { carregando, logado, perfilCompleto, sessao } = useAuth();
   const { cores, escuro } = useTheme();
   const { width: larguraTela } = useWindowDimensions();
 
@@ -125,12 +126,14 @@ function Navegacao() {
           <Stack.Screen name="conta" />
           <Stack.Screen name="semana" />
           <Stack.Screen name="o-que-jogar" />
+          <Stack.Screen name="conquistas" />
         </Stack.Protected>
         {/* Aberta pelo link do e-mail, logado ou não */}
         <Stack.Protected guard={recuperando}>
           <Stack.Screen name="redefinir-senha" />
         </Stack.Protected>
       </Stack>
+      {dentro ? <AvisoConquista key={sessao?.user?.id} /> : null}
       </View>
       </View>
     </>

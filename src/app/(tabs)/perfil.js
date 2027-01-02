@@ -3,6 +3,7 @@ import { Pressable, View } from 'react-native';
 import { router } from 'expo-router';
 import { Aviso, Botao, Tela, Texto, Titulo } from '../../components/ui';
 import { ConteudoPerfil } from '../../components/ConteudoPerfil';
+import { MinhasConquistas } from '../../components/conquistas';
 import { MenuPerfil } from '../../components/MenuPerfil';
 import { SelosPlataformas } from '../../components/SeletorPlataformas';
 import { RewindsNoPerfil } from '../../components/rewind/NoPerfil';
@@ -47,6 +48,7 @@ export default function Perfil() {
 
       <ConteudoPerfil userId={userId} meu>
         {menorDeIdade ? <Aviso tipo="info">{tr('Como você tem menos de 18 anos, seus registros ficam visíveis só para amigos e grupos.')}</Aviso> : null}
+        <MinhasConquistas />
         <Botao titulo={tr('O que jogar')} variante="primario" onPress={() => router.push('/o-que-jogar')} />
         <RewindsNoPerfil />
       </ConteudoPerfil>
