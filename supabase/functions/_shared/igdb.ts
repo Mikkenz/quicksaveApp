@@ -3,6 +3,7 @@
 
 // Tipos que não são um jogo inteiro (DLC, expansão, pacote, mod, episódio, temporada, pack, update)
 export const TIPOS_DLC = new Set([1, 2, 3, 5, 6, 7, 13, 14]);
+const TIPO_PACOTE = 3;
 export const TEMA_EROTICO = 42;
 
 const esperar = (ms: number) => new Promise((r) => setTimeout(r, ms));
@@ -62,6 +63,15 @@ export function formatar(x: any, detalhado: boolean) {
 
 export const ehJogoValido = (x: any) =>
   x?.name && !TIPOS_DLC.has(x.game_type) && !(x.themes ?? []).some((t: any) => t.id === TEMA_EROTICO);
+
+/**
+ * Resultados da busca: também mostra os pacotes, porque é assim que o IGDB marca as coletâneas
+ * (ex.: Ace Attorney Trilogy). Edições especiais de outro jogo vão para o fim.
+ */
+export function resultadosDaBusca(brutos: any[]): any[] {
+  const servem = brutos.filter((x) => ehJogoValido(x?.game_type === TIPO_PACOTE ? { ...x, game_type: 0 } : x));
+  return [...servem.filter((x) => !x.version_parent), ...servem.filter((x) => x.version_parent)];
+}
 
 /** Acesso ao IGDB, com o token da Twitch guardado no banco (admin = cliente com a chave de serviço). */
 export function criarIgdb(admin: any) {
