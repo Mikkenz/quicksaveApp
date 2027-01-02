@@ -13,7 +13,7 @@ import { createClient } from 'npm:@supabase/supabase-js@2';
 import { criarConsulta, descobrirPaginas, idsDaSteam, precosDasPaginas, versoesDoJogo } from './loja.ts';
 import { type Candidato, escolher, filtroIgdb, horasDoTempo, lerPedido } from './jogar.ts';
 import { escolherParecidos } from './parecidos.ts';
-import { criarIgdb, ehAdulto, ehJogoValido, formatar } from '../_shared/igdb.ts';
+import { criarIgdb, ehAdulto, ehJogoValido, formatar, resultadosDaBusca } from '../_shared/igdb.ts';
 import { CAMPOS_EMPRESA, type JogoDaEmpresa, jogoDaEmpresa, montarEmpresa, ordenarEmpresas, paginaDeJogos } from './empresas.ts';
 
 const CORS = {
@@ -76,11 +76,15 @@ function trailerDoJogo(x: any): string {
 }
 
 // ---------- ações ----------
+// Muda quando o filtro da busca muda, para não usar as listas guardadas com a regra antiga
+const VERSAO_BUSCA = 'v2:';
+
 async function buscar(qBruto: string, userId: string) {
   const q = limpar(String(qBruto ?? '')).toLowerCase().slice(0, 60);
   if (q.length < 2) return { itens: [] };
 
-  const { data: cache } = await admin.from('igdb_search_cache').select('results, fetched_at').eq('q', q).maybeSingle();
+  const chave = VERSAO_BUSCA + q;
+  const { data: cache } = await admin.from('igdb_search_cache').select('results, fetched_at').eq('q', chave).maybeSingle();
   if (cache && Date.now() - new Date(cache.fetched_at).getTime() < CACHE_BUSCA_MS) {
     return { itens: cache.results, cache: true };
   }
@@ -88,14 +92,14 @@ async function buscar(qBruto: string, userId: string) {
   const { data: dentro } = await admin.rpc('igdb_rate_hit', { p_user: userId, p_max: BUSCAS_POR_MINUTO });
   if (dentro === false) return { erro: 'limite', mensagem: 'Muitas buscas em pouco tempo. Espere um minuto.' };
 
-  const brutos = await consultarJogos('', `search "${q}"; limit 30;`);
-  const itens = brutos.filter(ehJogoValido).slice(0, 20).map((x) => formatar(x, false));
+  const brutos = await consultarJogos(', version_parent', `search "${q}"; limit 30;`);
+  const itens = resultadosDaBusca(brutos).slice(0, 20).map((x) => formatar(x, false));
 
   if (itens.length) {
     // Grava os jogos (sem apagar a ficha completa de quem já tinha)
     await admin.from('games').upsert(itens, { onConflict: 'igdb_id', ignoreDuplicates: false });
   }
-  await admin.from('igdb_search_cache').upsert({ q, results: itens, fetched_at: new Date().toISOString() });
+  await admin.from('igdb_search_cache').upsert({ q: chave, results: itens, fetched_at: new Date().toISOString() });
   return { itens };
 }
 
